@@ -648,7 +648,6 @@
           <div class="actions">
             ${A.db && A.db.financialsByClient ? `<a class="btn ghost" href="#/financial?clientId=${esc(encodeURIComponent(client.id))}">${icon("external")}View in Financials</a>` : ""}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-client-pursuit" data-client-id="${esc(client.id)}">${icon("plus")}New pursuit</button>` : ""}
-            ${A.aiAssistant ? A.aiAssistant.recordButtonHtml("client", client.id, client.name, true) : ""}
             ${editable ? `<button type="button" class="btn ghost" data-client-edit>${icon("edit")}Edit client</button>` : ""}
           </div>
         </div>
@@ -670,7 +669,8 @@
         })}
       </div>
       <div id="client-tab-panel" role="tabpanel" aria-labelledby="client-tabs-${esc(activeTab)}"></div>
-      ${legacyTabs ? `<div data-client-files-host></div>` : ""}`;
+      ${legacyTabs ? `<div data-client-files-host></div>` : ""}
+      ${A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? `<div class="client-ask-ai">${A.aiAssistant.boxHtml("client", client.id)}</div>` : ""}`;
 
     const editBtn = el.querySelector("[data-client-edit]");
     if (editBtn) editBtn.addEventListener("click", () => openClientForm(client, () => renderClientHome(el, client.id), {

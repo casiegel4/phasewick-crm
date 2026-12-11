@@ -1,51 +1,158 @@
-/* In-app AI assistant ("Ask AI"): right-side drawer + top-bar & record-page launchers.
-   Gated on bootstrap.aiAssistant and Admin/Editor/Manager role. Conversation lives only in memory for the open page.
-   CSP: script-src 'self' — no inline handlers; all message text goes through textContent. */
+/* "Ask AI" box: a small helper panel on client, pursuit, partner and contact pages, plus a top-bar button that opens
+   the same box for questions about the whole visible pipeline. One text field and an Ask button; one plain-text answer
+   with short numbered links to the records it used. Each question stands alone: no chats, history, memory or model
+   picker, and clearing the field clears the answer. Gated on bootstrap.aiAssistant and the Admin/Editor/Manager role;
+   the server checks the same role and only reads records the user can already see.
+   CSP: script-src 'self'; no inline handlers, and every answer and label goes through textContent. */
 (function () {
   "use strict";
   const A = window.App;
   const esc = s => A.esc(s);
   const icon = (n, cls) => (A.icon ? A.icon(n, cls) : "");
 
-  const PIPELINE_STARTERS = [
-    "What is due in the next 14 days?",
-    "Which opportunities have no next step?",
-    "Summarize the pipeline by stage"
-  ];
-  const recordStarters = type => [
-    type === "pursuit" ? "Summarize this opportunity" : `Summarize this ${type}`,
-    "What should the next step be?"
-  ];
-
-  const MAX_HISTORY = 6;
-  const focusables = el => Array.from(
-    el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
-  ).filter(n => !n.hidden && n.offsetParent !== null);
-
-  // In-memory conversation store keyed by "<type>:<id>" (never persisted).
-  const convos = Object.create(null);
-  let state = null; // { backdrop, el, opener, ctx, busy, onDocKey }
-
-  const ctxKey = ctx => (ctx.type === "pipeline" ? "pipeline" : `${ctx.type}:${ctx.id}`);
-  const getMessages = ctx => {
-    const k = ctxKey(ctx);
-    if (!convos[k]) convos[k] = [];
-    return convos[k];
-  };
-
   const ASSISTANT_ROLES = new Set(["Admin", "Editor", "Manager"]);
+  const NOUN = { __proto__: null, client: "client", pursuit: "pursuit", partner: "partner", contact: "contact", pipeline: "pipeline" };
+  let seq = 0;
+  let pop = null; // { el, opener, onKey, onDown } for the top-bar box
 
   function enabled() {
     return !!(A.db && A.db.aiAssistant === true && A.user && ASSISTANT_ROLES.has(A.user.role));
   }
 
+  const placeholder = type => type === "pipeline" ? "Ask about your pipeline..." : `Ask about this ${NOUN[type] || "record"}...`;
+
+  /** Markup for one Ask AI box. `type` is client, pursuit, partner, contact or pipeline. */
+  function boxHtml(type, id) {
+    if (!enabled() || !NOUN[type]) return "";
+    const n = ++seq;
+    const idAttr = type === "pipeline" ? "" : ` data-ai-id="${esc(id)}"`;
+    return `<section class="ask-ai-box" data-ai-box data-ai-type="${esc(type)}"${idAttr} aria-labelledby="ask-ai-h-${esc(n)}">` +
+      `<h2 class="ask-ai-h" id="ask-ai-h-${esc(n)}">${icon("ai")}<span>Ask AI</span></h2>` +
+      `<form class="ask-ai-form" data-ai-form novalidate>` +
+        `<label class="sr-only" for="ask-ai-q-${esc(n)}">${esc(placeholder(type).replace(/\.\.\.$/, ""))}</label>` +
+        `<input type="text" class="ask-ai-input" id="ask-ai-q-${esc(n)}" data-ai-input maxlength="2000" autocomplete="off" placeholder="${esc(placeholder(type))}">` +
+        `<button type="submit" class="btn ask-ai-btn" data-ai-ask>Ask</button>` +
+      `</form>` +
+      `<div class="ask-ai-out" data-ai-out aria-live="polite">` +
+        `<p class="ask-ai-msg" data-ai-msg hidden></p>` +
+        `<p class="ask-ai-answer" data-ai-answer hidden></p>` +
+        `<ol class="ask-ai-sources" data-ai-sources aria-label="Records used" hidden></ol>` +
+      `</div>` +
+      `<p class="ask-ai-note">Uses only records you can see. Answers can be wrong, so check the record.</p>` +
+    `</section>`;
+  }
+
+  const sourceHref = s => {
+    const id = encodeURIComponent(String(s.id));
+    if (s.type === "client") return `#/clients/${id}`;
+    if (s.type === "file") return s.clientId ? `#/clients/${encodeURIComponent(String(s.clientId))}/files` : "";
+    if (s.type === "pursuit" || s.type === "partner" || s.type === "contact") return `#/${s.type}/${id}`;
+    return "";
+  };
+
+  function clear(box) {
+    const ans = box.querySelector("[data-ai-answer]"), list = box.querySelector("[data-ai-sources]"), msg = box.querySelector("[data-ai-msg]");
+    if (ans) { ans.textContent = ""; ans.hidden = true; }
+    if (list) { list.textContent = ""; list.hidden = true; }
+    if (msg) { msg.textContent = ""; msg.hidden = true; msg.className = "ask-ai-msg"; }
+  }
+
+  function showMessage(box, text, tone) {
+    const msg = box.querySelector("[data-ai-msg]");
+    if (!msg) return;
+    msg.className = `ask-ai-msg${tone ? ` is-${tone}` : ""}`;
+    msg.textContent = text;
+    msg.hidden = !text;
+  }
+
+  function showAnswer(box, res) {
+    const ans = box.querySelector("[data-ai-answer]"), list = box.querySelector("[data-ai-sources]");
+    if (ans) { ans.textContent = String(res.answer || "").trim() || "No answer came back. Try asking another way."; ans.hidden = false; }
+    if (!list) return;
+    list.textContent = "";
+    const sources = Array.isArray(res.sources) ? res.sources : [];
+    sources.forEach(s => {
+      const href = sourceHref(s);
+      const li = document.createElement("li");
+      const num = document.createElement("span");
+      num.className = "ask-ai-src-n";
+      num.textContent = `[${s.n}]`;
+      li.appendChild(num);
+      const link = document.createElement(href ? "a" : "span");
+      link.className = "ask-ai-src";
+      if (href) link.setAttribute("href", href);
+      link.textContent = String(s.label || "Record");
+      li.appendChild(link);
+      list.appendChild(li);
+    });
+    list.hidden = !sources.length;
+    if (res.truncated) showMessage(box, "There was a lot of data, so only part of it was used.", "muted");
+  }
+
+  function setBusy(box, on) {
+    box.dataset.busy = on ? "1" : "";
+    const btn = box.querySelector("[data-ai-ask]");
+    if (btn) {
+      btn.disabled = on;
+      btn.setAttribute("aria-busy", String(on));
+      btn.textContent = on ? "Asking…" : "Ask";
+    }
+  }
+
+  async function ask(box) {
+    if (!box || box.dataset.busy === "1") return;
+    const input = box.querySelector("[data-ai-input]");
+    const q = String((input && input.value) || "").trim();
+    clear(box);
+    if (!q) { showMessage(box, "Type a question first.", "muted"); return; }
+    const type = box.dataset.aiType;
+    const context = type === "pipeline" ? { type: "pipeline" } : { type, id: type === "client" ? Number(box.dataset.aiId) : box.dataset.aiId };
+    setBusy(box, true);
+    showMessage(box, "Looking at the records…", "muted");
+    try {
+      const res = await A.api("POST", "/api/ai/ask", { question: q, context });
+      // The field may have been cleared while waiting: a cleared box stays clear.
+      if (input && !String(input.value || "").trim()) { clear(box); return; }
+      showMessage(box, "", "");
+      showAnswer(box, res || {});
+    } catch (err) {
+      const code = err && (err.code || (err.data && err.data.code));
+      const status = err && err.status;
+      const text = (A.ui && A.ui.errorText ? A.ui.errorText(err) : (err && err.message)) || "";
+      if (code === "ai_not_set_up" || status === 503) {
+        showMessage(box, text || "AI isn't set up on this site yet. Ask an Admin to add an AI key.", "info");
+      } else if (status === 429) {
+        showMessage(box, text || "You're asking a little fast. Wait a minute and try again.", "info");
+      } else {
+        showMessage(box, text || "Couldn't get an answer. Try again.", "bad");
+      }
+    } finally {
+      setBusy(box, false);
+    }
+  }
+
+  // One set of listeners for every box on the page, so boxes rendered later need no wiring.
+  document.addEventListener("submit", e => {
+    const form = e.target && e.target.closest ? e.target.closest("[data-ai-form]") : null;
+    if (!form) return;
+    e.preventDefault();
+    ask(form.closest("[data-ai-box]"));
+  });
+  document.addEventListener("input", e => {
+    const input = e.target && e.target.closest ? e.target.closest("[data-ai-input]") : null;
+    if (!input) return;
+    const box = input.closest("[data-ai-box]");
+    if (box && !String(input.value || "").trim()) clear(box);
+  });
+
+  // ---------- top-bar button: the same box for the whole visible pipeline ----------
   function syncTopButton() {
     const topRight = document.querySelector(".top-right");
     if (!topRight) return;
     let btn = document.getElementById("ask-ai-btn");
     if (!enabled()) {
       if (btn) btn.remove();
-      if (state) close(false);
+      if (pop) close(false);
       return;
     }
     if (!btn) {
@@ -55,6 +162,8 @@
       btn.className = "top-btn top-ai-btn";
       btn.dataset.action = "ask-ai";
       btn.setAttribute("aria-label", "Ask AI");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", "ask-ai-pop");
       btn.title = "Ask AI";
       btn.innerHTML = `${icon("ai")}<span class="top-ai-lbl">Ask AI</span>`;
       const themeBtn = document.getElementById("theme-btn");
@@ -63,295 +172,57 @@
     }
   }
 
-  function recordButtonHtml(type, id, label, asBtn) {
-    if (!enabled()) return "";
-    if (asBtn) {
-      return `<button type="button" class="btn ghost" data-action="ask-ai-record" data-ai-type="${esc(type)}" data-ai-id="${esc(id)}" data-ai-label="${esc(label || "")}">${icon("ai")}Ask AI</button>`;
-    }
-    return `<button type="button" class="rec-act" data-action="ask-ai-record" data-ai-type="${esc(type)}" data-ai-id="${esc(id)}" data-ai-label="${esc(label || "")}"><span class="rec-act-ic" aria-hidden="true">${icon("ai")}</span><span class="rec-act-lbl">Ask AI</span></button>`;
-  }
-
-  function setError(msg) {
-    if (!state) return;
-    const box = state.el.querySelector("[data-ai-error]");
-    if (!box) return;
-    box.textContent = msg || "";
-    box.hidden = !msg;
-  }
-
-  function renderContextBar() {
-    if (!state) return;
-    const lbl = state.el.querySelector("[data-ai-ctx-text]");
-    const sw = state.el.querySelector("[data-ai-use-pipeline]");
-    if (lbl) lbl.textContent = state.ctx.type === "pipeline" ? "Whole pipeline" : (state.ctx.label || `${state.ctx.type} ${state.ctx.id}`);
-    if (sw) sw.hidden = state.ctx.type === "pipeline";
-  }
-
-  function renderMessages() {
-    if (!state) return;
-    const list = state.el.querySelector("[data-ai-messages]");
-    const clearBtn = state.el.querySelector("[data-ai-clear]");
-    if (!list) return;
-    const msgs = getMessages(state.ctx);
-    if (clearBtn) clearBtn.hidden = msgs.length === 0;
-    list.textContent = "";
-
-    if (!msgs.length) {
-      const wrap = document.createElement("div");
-      wrap.className = "ai-empty";
-      const intro = document.createElement("p");
-      intro.className = "muted small ai-empty-lead";
-      intro.textContent = state.ctx.type === "pipeline"
-        ? "Ask a question about your visible pipeline, or try one of these:"
-        : "Ask a question about this record, or try one of these:";
-      wrap.appendChild(intro);
-
-      const starters = document.createElement("div");
-      starters.className = "ai-starters";
-      const items = state.ctx.type === "pipeline" ? PIPELINE_STARTERS : recordStarters(state.ctx.type);
-      items.forEach(q => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "ai-starter";
-        b.dataset.aiStarter = q;
-        b.textContent = q;
-        starters.appendChild(b);
-      });
-      wrap.appendChild(starters);
-      list.appendChild(wrap);
-      return;
-    }
-
-    msgs.forEach(m => {
-      const row = document.createElement("div");
-      row.className = `ai-msg ai-msg-${m.role}`;
-      const bubble = document.createElement("div");
-      bubble.className = "ai-bubble";
-      bubble.textContent = m.text;
-      row.appendChild(bubble);
-      if (m.role === "assistant" && m.truncated) {
-        const meta = document.createElement("div");
-        meta.className = "ai-msg-meta muted small";
-        meta.textContent = "Context was shortened to fit the input limit.";
-        row.appendChild(meta);
-      }
-      list.appendChild(row);
-    });
-    list.scrollTop = list.scrollHeight;
-  }
-
-  function setBusy(on) {
-    if (!state) return;
-    state.busy = on;
-    const btn = state.el.querySelector("[data-ai-send]");
-    const input = state.el.querySelector("[data-ai-input]");
-    if (btn) {
-      btn.disabled = on;
-      btn.setAttribute("aria-busy", String(on));
-      btn.textContent = on ? "Thinking…" : "Send";
-    }
-    if (input) input.disabled = on;
-  }
-
-  async function submitQuestion(raw) {
-    if (!state || state.busy) return;
-    const q = String(raw || "").trim();
-    if (!q) return;
-    setError("");
-    const msgs = getMessages(state.ctx);
-    const history = msgs.slice(-MAX_HISTORY).map(m => ({ role: m.role, text: m.text }));
-    const activeCtx = state.ctx;
-    const ctxPayload = activeCtx.type === "pipeline"
-      ? { type: "pipeline" }
-      : { type: activeCtx.type, id: activeCtx.id };
-
-    msgs.push({ role: "user", text: q });
-    renderMessages();
-    const input = state.el.querySelector("[data-ai-input]");
-    if (input) input.value = "";
-    setBusy(true);
-
-    try {
-      const res = await A.api("POST", "/api/ai/ask", {
-        question: q,
-        context: ctxPayload,
-        history
-      });
-      msgs.push({ role: "assistant", text: String(res.answer || ""), truncated: !!res.truncated });
-      if (state && state.ctx === activeCtx) {
-        if (res.contextLabel && activeCtx.type !== "pipeline") activeCtx.label = res.contextLabel;
-        renderContextBar();
-        renderMessages();
-      }
-    } catch (err) {
-      // Remove the unanswered user turn so history stays clean and put the text back for retry.
-      msgs.pop();
-      if (state && state.ctx === activeCtx) {
-        renderMessages();
-        if (input && !input.value) input.value = q;
-        setError((err && err.message) || "Could not get an answer. Try again.");
-      }
-    } finally {
-      if (state) {
-        setBusy(false);
-        const inp = state.el.querySelector("[data-ai-input]");
-        if (inp) inp.focus();
-      }
-    }
-  }
-
   function close(restore) {
-    if (!state) return;
-    const cur = state;
-    state = null;
-    document.removeEventListener("keydown", cur.onDocKey);
-    cur.backdrop.remove();
+    if (!pop) return;
+    const cur = pop;
+    pop = null;
+    document.removeEventListener("keydown", cur.onKey);
+    document.removeEventListener("mousedown", cur.onDown);
     cur.el.remove();
-    if (restore !== false) {
-      if (A.restoreFocus) A.restoreFocus(cur.opener);
-      else if (cur.opener && cur.opener.focus) cur.opener.focus();
-    }
+    const btn = document.getElementById("ask-ai-btn");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (restore !== false && cur.opener && cur.opener.focus) cur.opener.focus();
   }
 
-  function open(ctxIn, openerEl) {
+  function open(openerEl) {
     if (!enabled()) return null;
-    const ctx = ctxIn && ctxIn.type && ctxIn.type !== "pipeline"
-      ? { type: ctxIn.type, id: ctxIn.id, label: ctxIn.label || "" }
-      : { type: "pipeline", label: "Whole pipeline" };
-
-    if (state) {
-      state.ctx = ctx;
-      setError("");
-      renderContextBar();
-      renderMessages();
-      const inp = state.el.querySelector("[data-ai-input]");
-      if (inp) inp.focus();
-      return { el: state.el, close: () => close(true) };
-    }
-
-    const opener = openerEl || document.activeElement;
-    const backdrop = document.createElement("div");
-    backdrop.className = "ai-drawer-backdrop";
-    backdrop.dataset.aiClose = "";
-
-    const el = document.createElement("aside");
-    el.className = "ai-drawer";
-    el.id = "ai-drawer";
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-modal", "true");
-    el.setAttribute("aria-labelledby", "ai-drawer-title");
-    el.innerHTML =
-      `<header class="ai-drawer-head">` +
-        `<h2 id="ai-drawer-title" tabindex="-1">${icon("ai")}<span>Ask AI</span></h2>` +
-        `<div class="ai-drawer-head-actions">` +
-          `<button type="button" class="btn ghost sm" data-ai-clear hidden>Clear</button>` +
-          `<button type="button" class="icon-btn bare" data-ai-close aria-label="Close Ask AI" title="Close">${icon("x")}</button>` +
-        `</div>` +
-      `</header>` +
-      `<div class="ai-ctx-bar">` +
-        `<span class="ai-ctx-label">About: <strong data-ai-ctx-text></strong></span>` +
-        `<button type="button" class="link-btn small" data-ai-use-pipeline hidden>Use whole pipeline</button>` +
-      `</div>` +
-      `<div class="ai-messages" data-ai-messages role="log" aria-live="polite" aria-label="Conversation"></div>` +
-      `<div class="ai-error" data-ai-error role="alert" hidden></div>` +
-      `<form class="ai-composer" data-ai-form>` +
-        `<textarea class="ai-input" data-ai-input rows="2" maxlength="2000" placeholder="Ask a question… (Enter to send, Shift+Enter for new line)" aria-label="Ask AI a question"></textarea>` +
-        `<div class="ai-composer-foot">` +
-          `<p class="ai-disclaimer muted small">AI answers can be wrong. Check the record before acting.</p>` +
-          `<button type="submit" class="btn ai-send-btn" data-ai-send>Send</button>` +
-        `</div>` +
-      `</form>`;
-
-    const onDocKey = e => {
-      if (!state) return;
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) {
-        e.preventDefault();
-        close(true);
-        return;
-      }
-      if (e.key === "Tab") {
-        const f = focusables(el);
-        if (!f.length) return;
-        const first = f[0], last = f[f.length - 1], act = document.activeElement;
-        if (!el.contains(act)) { e.preventDefault(); first.focus(); return; }
-        if (e.shiftKey && act === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && act === last) { e.preventDefault(); first.focus(); }
-      }
+    if (pop) { const inp = pop.el.querySelector("[data-ai-input]"); if (inp) inp.focus(); return pop.el; }
+    const el = document.createElement("div");
+    el.className = "ask-ai-pop";
+    el.id = "ask-ai-pop";
+    el.innerHTML = boxHtml("pipeline") +
+      `<button type="button" class="icon-btn bare ask-ai-close" data-ai-close aria-label="Close Ask AI" title="Close">${icon("x")}</button>`;
+    const onKey = e => {
+      if (e.key === "Escape" && pop && !e.defaultPrevented) { e.preventDefault(); close(true); }
     };
-
-    backdrop.addEventListener("click", () => close(true));
+    const onDown = e => {
+      if (!pop) return;
+      const t = e.target;
+      if (t && pop.el.contains(t)) return;
+      if (t && t.closest && t.closest("#ask-ai-btn")) return;
+      close(false);
+    };
     el.addEventListener("click", e => {
-      const target = e.target;
-      if (!target || !target.closest) return;
-      if (target.closest("[data-ai-close]")) { close(true); return; }
-      if (target.closest("[data-ai-use-pipeline]")) {
-        if (!state || state.busy) return;
-        state.ctx = { type: "pipeline", label: "Whole pipeline" };
-        setError("");
-        renderContextBar();
-        renderMessages();
-        return;
-      }
-      if (target.closest("[data-ai-clear]")) {
-        if (!state || state.busy) return;
-        convos[ctxKey(state.ctx)] = [];
-        setError("");
-        renderMessages();
-        const inp = el.querySelector("[data-ai-input]");
-        if (inp) inp.focus();
-        return;
-      }
-      const starter = target.closest("[data-ai-starter]");
-      if (starter) {
-        submitQuestion(starter.dataset.aiStarter);
-      }
+      if (e.target && e.target.closest && e.target.closest("[data-ai-close]")) close(true);
     });
-
-    const form = el.querySelector("[data-ai-form]");
-    const input = el.querySelector("[data-ai-input]");
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      submitQuestion(input.value);
-    });
-    input.addEventListener("keydown", e => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        submitQuestion(input.value);
-      }
-    });
-
-    document.body.appendChild(backdrop);
     document.body.appendChild(el);
-    document.addEventListener("keydown", onDocKey);
-    state = { backdrop, el, opener, ctx, busy: false, onDocKey };
-    renderContextBar();
-    renderMessages();
-    if (window.requestAnimationFrame) {
-      window.requestAnimationFrame(() => { if (state && state.el === el) el.classList.add("open"); });
-    } else {
-      el.classList.add("open");
-    }
-    input.focus();
-    return { el, close: () => close(true) };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    pop = { el, opener: openerEl || document.activeElement, onKey, onDown };
+    const btn = document.getElementById("ask-ai-btn");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    const inp = el.querySelector("[data-ai-input]");
+    if (inp) inp.focus();
+    return el;
   }
 
   document.addEventListener("click", e => {
-    const btn = e.target && e.target.closest ? e.target.closest('[data-action="ask-ai"], [data-action="ask-ai-record"]') : null;
+    const btn = e.target && e.target.closest ? e.target.closest('[data-action="ask-ai"]') : null;
     if (!btn) return;
     e.preventDefault();
-    if (btn.dataset.action === "ask-ai-record") {
-      open({ type: btn.dataset.aiType, id: btn.dataset.aiId, label: btn.dataset.aiLabel || "" }, btn);
-    } else {
-      open({ type: "pipeline", label: "Whole pipeline" }, btn);
-    }
+    if (pop) close(true);
+    else open(btn);
   });
 
-  A.aiAssistant = {
-    enabled,
-    syncTopButton,
-    recordButtonHtml,
-    open,
-    close,
-    isOpen: () => !!state
-  };
+  A.aiAssistant = { enabled, boxHtml, syncTopButton, open, close, isOpen: () => !!pop };
 })();
