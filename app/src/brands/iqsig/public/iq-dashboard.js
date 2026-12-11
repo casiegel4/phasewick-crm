@@ -133,7 +133,7 @@
         <div class="iq-hero-text"><p class="iq-eyebrow">${esc(A.fmtLong(A.TODAY))}</p><h1 id="iq-hero-h">${esc(greet)}${firstName ? `, ${esc(firstName)}` : ""}</h1>
           <p class="iq-hero-sub">${attention.length ? "Needs your attention today:" : "Nothing urgent today."} ${A.demoMode() ? "Numbers are computed from the sample records." : ""}</p>
           ${attention.length ? `<div class="iq-hero-pills">${attention.join("")}</div>` : ""}</div>
-        ${A.can("create") ? `<div class="iq-hero-actions"><a class="iq-btn secondary" href="#/respond">${icon("timer")}Respond-by queue</a><button type="button" class="iq-btn" data-action="new-pursuit">${icon("plus")}New pursuit</button></div>` : ""}
+        ${A.can("create") ? `<div class="iq-hero-actions"><a class="iq-btn secondary" href="#/respond">${icon("timer")}Respond-by queue</a><button type="button" class="iq-btn cta" data-action="new-pursuit">${icon("plus")}New pursuit</button></div>` : ""}
       </section>`;
 
       const kpis = [

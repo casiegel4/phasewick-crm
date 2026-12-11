@@ -134,7 +134,7 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
     vm.createContext({ Object, Array, String, Number, Math })
   );
   const h = fn(App, esc, App.icon, () => true, {});
-  assert.ok(h.whyScore({ stage: "Capture" }).includes("score-ring-svg score-ring-ok"));
+  assert.ok(h.whyScore({ stage: "Capture" }).includes('class="score-meter" role="meter"') && h.whyScore({ stage: "Capture" }).includes('<table class="why-table">'), "record page: meter + factor table");
   assert.ok(h.scoreBadge({ stage: "Capture" }).includes("score-badge-ring"));
   dayDelta = -1;
   assert.ok(h.dueHTML({ due: "2026-12-20", stage: "Capture" }).includes("due-overdue"));

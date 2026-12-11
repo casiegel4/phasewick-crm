@@ -1,7 +1,7 @@
 /* IQ Sig Dashboard layout (IQ Sig layer). Styles for the IQ Sig-only Dashboard view in iq-dashboard.js: hero band,
    KPI cards with weekly column trends, a main/side board, and the feed. Loaded only by the iqsig build. */
 
-.iq-dash { display: flex; flex-direction: column; gap: var(--iq-gap-lg); padding-top: 20px; }
+.iq-dash { display: flex; flex-direction: column; gap: var(--iq-gap-lg); }
 
 /* ---------- hero ---------- */
 .iq-hero {
@@ -10,12 +10,11 @@
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 24px 28px;
-  border-radius: var(--iq-r-lg);
+  padding: var(--iq-s-3);
+  border-radius: var(--iq-r);
   border: 1px solid var(--iq-line);
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--iq-orange) 12%, transparent) 0%, transparent 45%),
-    linear-gradient(135deg, var(--iq-indigo-50) 0%, var(--iq-surface) 60%);
+  border-top: 4px solid var(--iq-action);
+  background: var(--iq-surface);
   box-shadow: var(--iq-sh-1);
 }
 .iq-hero h1 { margin: 2px 0 6px; color: var(--iq-ink); font-size: var(--iq-fs-hero); line-height: 34px; font-weight: 700; letter-spacing: -.02em; }

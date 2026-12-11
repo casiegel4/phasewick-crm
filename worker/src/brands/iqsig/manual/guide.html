@@ -2,13 +2,13 @@
 :root { --teal:#33286b; --teal-50:#EFEDF8; --orange:#E8761F; --ink:#242B33; --muted:#5B6672; --line:#DDE3E8; --navy:#14306B; --red:#C8102E; --amber:#9A6A00; --amber-50:#FFF6E0; }
 * { box-sizing:border-box; }
 html { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-body { font-family:"Inter", system-ui, sans-serif; color:var(--ink); font-size:10.3pt; line-height:1.55; margin:0; font-feature-settings:"cv11","ss01"; }
+body { font-family:"IBM Plex Sans", system-ui, sans-serif; color:var(--ink); font-size:10.3pt; line-height:1.55; margin:0; }
 p { margin:0 0 .65em; } strong { font-weight:600; color:#1b2128; }
 code { font-family:"JetBrains Mono", ui-monospace, monospace; font-size:.88em; background:#F1F4F6; padding:.05em .35em; border-radius:4px; }
 a { color:var(--teal); text-decoration:none; }
 /* toc */
 .toc { page-break-after:always; break-inside:avoid; }
-.toc h2 { font-family:"Inter Tight","Inter"; font-size:22pt; margin:0 0 10px; letter-spacing:-.01em; }
+.toc h2 { font-family:"IBM Plex Sans"; font-size:22pt; margin:0 0 10px; letter-spacing:-.01em; }
 .toc ol { list-style:none; padding:0; margin:0; columns:1; }
 .toc li a { display:flex; gap:14px; padding:5px 0; border-bottom:1px solid var(--line); color:var(--ink); font-size:10.6pt; }
 .toc .tn { color:var(--teal); font-weight:700; width:26px; font-variant-numeric:tabular-nums; }
@@ -17,7 +17,7 @@ a { color:var(--teal); text-decoration:none; }
 /* chapters */
 .chapter { page-break-before:always; }
 .chapter.flow { page-break-before:auto; margin-top:28px; }
-h1 { font-family:"Inter Tight","Inter",sans-serif; font-size:22pt; line-height:1.15; margin:0 0 14px; letter-spacing:-.015em; font-weight:700; padding-bottom:12px; border-bottom:3px solid var(--teal); border-image:linear-gradient(90deg,var(--teal) 0 82%,var(--orange) 82% 100%) 1; display:flex; align-items:baseline; gap:12px; }
+h1 { font-family:"IBM Plex Sans",sans-serif; font-size:22pt; line-height:1.15; margin:0 0 14px; letter-spacing:-.015em; font-weight:700; padding-bottom:12px; border-bottom:3px solid var(--teal); border-image:linear-gradient(90deg,var(--teal) 0 82%,var(--orange) 82% 100%) 1; display:flex; align-items:baseline; gap:12px; }
 h1 .num { font-size:12pt; color:#fff; background:var(--teal); border-radius:6px; padding:2px 7px; position:relative; top:-3px; font-variant-numeric:tabular-nums; }
 h2 { font-size:13.5pt; margin:20px 0 6px; color:var(--teal); font-weight:650; break-after:avoid; }
 h2 + p, h2 + ul, h2 + ol { break-before:avoid; }
@@ -56,7 +56,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 
 <figure class="fig"><img src="assets/01-login.png" alt=""><figcaption><span>Figure 1</span>The sign-in page, with the Phasewick mark, the sign-in form, and the sample-data footer note.</figcaption></figure>
 
-<p>Open the sign-in page and enter your email and password. Phasewick remembers you with a secure browser cookie once you're in, so you won't need to sign in again every time you open the app — a session lasts about 12 hours before you're asked to sign in again.</p>
+<p>On a wide screen the sign-in page is split in two: a dark indigo panel with a short description of Phasewick on the left, and the sign-in form on the right. On a tablet or phone only the form shows. Open the sign-in page and enter your email and password. Phasewick remembers you with a secure browser cookie once you're in, so you won't need to sign in again every time you open the app — a session lasts about 12 hours before you're asked to sign in again.</p>
 <h2>Your first sign-in</h2>
 <p>If an administrator creates an account for you, they give you a starting password directly. Sign in with it as normal. If Phasewick shows a screen titled <strong>Choose a new password</strong>, enter the starting password, then a new one of your choosing twice, and press <strong>Change password</strong>. You can't go on until you have. Otherwise, changing a starting password is not forced, but it is good practice to do it right away from <strong>Account security</strong> in the account menu.</p>
 <h2>Password rules</h2>
@@ -78,14 +78,20 @@ figure.fig.wide2 img { max-height:4.2in; }
 <figure class="fig"><img src="assets/03-nav.png" alt=""><figcaption><span>Figure 3</span>The left-hand sidebar with every navigation item, and the account menu open in the top-right corner.</figcaption></figure>
 
 <h2>The sidebar</h2>
-<p>The left-hand sidebar groups every page you can reach into four sections. On this install, with every role that can see each item, the sidebar reads, top to bottom:</p>
+<blockquote class="note"><p><strong>Note</strong> Some screenshots in this guide show the earlier layout (a light sidebar and a three-column record page). The pages, buttons and steps are the same; only the look and the sidebar grouping changed.</p></blockquote>
+<p>The dark indigo sidebar on the left lists every page you can reach. <strong>Home</strong> and <strong>Dashboard</strong> sit at the top, and the rest are grouped into five sections. On this install, with every role that can see each item, the sidebar reads, top to bottom:</p>
 <ul>
-<li><strong>Work:</strong> <strong>Dashboard</strong>, <strong>Pipeline</strong>, <strong>Clients</strong>, <strong>Financial</strong>, <strong>Roadmap</strong>, <strong>Respond-by</strong>, <strong>Follow-ups</strong>, <strong>Calendar</strong></li>
-<li><strong>Records:</strong> <strong>Partners</strong>, <strong>Contacts</strong></li>
-<li><strong>Data:</strong> <strong>Import</strong>, <strong>Activity log</strong></li>
-<li><strong>Admin:</strong> <strong>Settings</strong></li>
+<li><strong>Capture:</strong> <strong>Pipeline</strong>, <strong>Pursuits</strong> (the Pipeline as one table), <strong>Proposals</strong>, <strong>Respond-by</strong>, <strong>Follow-ups</strong>, <strong>Calendar</strong></li>
+<li><strong>Relationships:</strong> <strong>Clients</strong>, <strong>Partners</strong>, <strong>Contacts</strong></li>
+<li><strong>Planning:</strong> <strong>Roadmap</strong>, <strong>Financials</strong></li>
+<li><strong>Data:</strong> <strong>Import</strong>, <strong>Integrations</strong>, <strong>Activity log</strong></li>
+<li><strong>Admin:</strong> <strong>Users</strong>, <strong>Settings</strong></li>
 </ul>
-<p>You won't see every item if your role doesn't allow it — for example, <strong>Import</strong>, <strong>Activity log</strong> and <strong>Settings</strong> are hidden for roles that can't use them (see "Roles and permissions" below). The sidebar can be collapsed to icons only on narrower screens; on a phone it becomes a drawer you open with the menu button in the top bar.</p>
+<p>The page you are on is marked with an orange bar. You won't see every item if your role doesn't allow it — for example, <strong>Import</strong>, <strong>Integrations</strong>, <strong>Activity log</strong>, <strong>Users</strong> and <strong>Settings</strong> are hidden for roles that can't use them (see "Roles and permissions" below). With the keyboard, Tab moves into the sidebar and the Up and Down arrow keys move between its links. On a tablet or phone the sidebar becomes a drawer you open with the menu button in the top bar.</p>
+<h2>The top bar</h2>
+<p>The white bar across the top shows where you are (for example <strong>Capture / Pipeline / the pursuit's name</strong>; select a part to go back to it), the search box, the orange <strong>Create</strong> button, a small <strong>Ask AI</strong> button when AI help is on, and your account menu.</p>
+<h2>Home</h2>
+<p><strong>Home</strong> is the first page you land on after signing in. It greets you, shows today's date and your <strong>Today</strong> list, and adds four panels: <strong>Upcoming deadlines</strong>, <strong>Recent activity</strong>, <strong>Pipeline by stage</strong> (a table with a bar for each stage and the totals), and <strong>Go to</strong> links. Users who can add records also see <strong>Open pipeline</strong> and <strong>New pursuit</strong> at the top.</p>
 <h2>The account menu</h2>
 <p>Click your name in the top-right corner to open the account menu. It shows your name and role, and two links: <strong>Account security</strong> (your own password and two-step sign-in) and <strong>Sign out</strong>.</p>
 <h2>Quick create</h2>
@@ -103,7 +109,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 
 <figure class="fig"><img src="assets/02-dashboard.png" alt=""><figcaption><span>Figure 5</span>The Dashboard, showing the KPI strip and all of its cards.</figcaption></figure>
 
-<p><strong>Dashboard</strong> is the first page you land on after signing in. Every number on it is calculated by the server from the live records, not typed in by anyone.</p>
+<p><strong>Dashboard</strong> holds the full set of numbers and cards; open it from the top of the sidebar. Every number on it is calculated by the server from the live records, not typed in by anyone.</p>
 <h2>The top strip</h2>
 <p>Five tiles summarize where things stand:</p>
 <ul>
@@ -146,7 +152,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 <figure class="fig"><img src="assets/06-pursuit.png" alt=""><figcaption><span>Figure 8</span>A pursuit record page, showing the About card, the match score, and the record's tabs.</figcaption></figure>
 
 <p>Opening a pursuit shows its own page with an <strong>Overview</strong> tab (open by default), a <strong>Proposal</strong> tab (covered next), and an <strong>Activity</strong> tab that holds the pursuit's full history — a timeline of every change made to it.</p>
-<p>The Overview tab brings together: the key details ("About this pursuit"), the <strong>Match score</strong> card explaining the number, key dates, the financial figures, a <strong>Follow-ups</strong> card for reminders tied to this pursuit, and a <strong>Contracts and task orders</strong> card if any contracts are linked to it. A right-hand column shows the teaming <strong>Team</strong> and linked <strong>Contacts</strong>.</p>
+<p>The page has two columns. The wide left column holds the title and the tabs. The Overview tab brings together the AI suggestion, the financial figures, a <strong>Follow-ups</strong> card for reminders tied to this pursuit, and a <strong>Contracts and task orders</strong> card if any contracts are linked to it. The right-hand column keeps the essentials in view: <strong>Key facts</strong> (agency, solicitation, NAICS, route, owner and the rest), the <strong>Match score</strong>, <strong>Deadlines</strong> (response due and Q&amp;A cutoff), the teaming <strong>Team</strong>, the linked <strong>Contacts</strong> and the <strong>Ask AI</strong> box.</p>
 <h2>The match score</h2>
 <p>Every pursuit carries a match score from 0 to 100, worked out automatically by the server every time pursuits are loaded — nobody types it in, and it is <strong>not</strong> produced by AI. It's a sample scoring model built around your company's "Our profile" settings (its NAICS codes, set-aside eligibility and contract vehicles), the pursuit itself, and the partners on it:</p>
 <table>

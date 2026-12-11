@@ -137,19 +137,29 @@ test("route parse: the id is location.hash.split('/')[2], URL-decoded, query dro
 });
 
 test("route table: record routes resolve to their own view and keep the list page highlighted in the rail", () => {
-  const lines = ["const ROUTE_ALIASES", "const NAV_ACTIVE", "const rawRoute", "A.route =", "const navRoute"].map(s => {
+  const lines = ["const ROUTE_ALIASES", "const NAV_ACTIVE", "const rawRoute", "A.route ="].map(s => {
     const m = new RegExp(`^  ${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m").exec(client);
     assert.ok(m, s);
     return m![0];
   });
+  const navBlock = /^  const navRoute = \(\) => \{[\s\S]*?\n  \};$/m.exec(client)?.[0];
+  assert.ok(navBlock, "navRoute");
+  lines.push(navBlock!);
   const A: any = { views: { dashboard: {}, pipeline: {}, partners: {}, contacts: {}, settings: {}, pursuit: {}, partner: {}, contact: {} } };
   const location = { hash: "" };
   const run = vm.runInContext(`(function (A, location) { ${lines.join("\n")}; return { navRoute }; })`, vm.createContext({ Object }));
   const { navRoute } = run(A, location);
   for (const [hash, route, nav] of [["#/pursuit/p1", "pursuit", "pipeline"], ["#/partner/pa1", "partner", "partners"], ["#/contact/c1?x", "contact", "contacts"], ["#/pipeline", "pipeline", "pipeline"],
-    ["#/users", "settings", "settings"], ["#/nope/p1", "dashboard", "dashboard"], ["", "dashboard", "dashboard"], ["#/constructor", "dashboard", "dashboard"]]) {
+    ["#/users", "settings", "settings"], ["#/nope/p1", "dashboard", "dashboard"], ["", "dashboard", "dashboard"], ["#/constructor", "dashboard", "dashboard"],
+    ["#/pursuits", "pipeline", "pursuits"]]) {
     location.hash = hash;
     assert.equal(A.route(), route, hash); assert.equal(navRoute(), nav, `${hash} highlights ${nav}`);
+  }
+  // Admins: Users and Integrations in the rail are Settings sections, so each one is marked on its own section.
+  A.can = (k: string) => k === "manageUsers";
+  for (const [hash, nav] of [["#/settings/users", "users"], ["#/settings/permissions", "users"], ["#/settings/integrations", "integrations"], ["#/settings/profile", "settings"], ["#/settings", "users"]]) {
+    location.hash = hash;
+    assert.equal(A.route(), "settings", hash); assert.equal(navRoute(), nav, `${hash} highlights ${nav}`);
   }
   const fn = /function renderNav\(\) \{([\s\S]*?)\n  \}\n/.exec(client)?.[1] ?? "";
   assert.match(fn, /const r = navRoute\(\);/, "the rail marks aria-current from navRoute");
@@ -157,7 +167,7 @@ test("route table: record routes resolve to their own view and keep the list pag
 });
 
 // ================= pursuit record page =================
-test("pursuit view is registered and renders the three-column layout with back link, escaped title and tag row", () => {
+test("pursuit view is registered and renders the two-column layout (title and tabs, then the right rail) with back link, escaped title and tag row", () => {
   const w = wire("Admin", DATA());
   const html = w.render();
   assert.equal(w.A.views.pursuit.title, "Pursuit");
@@ -200,7 +210,7 @@ test("permission gating: a Viewer sees no Edit, Move, AI or Delete and gets the 
 test("about card: filled rows shown; empty rows behind Show empty fields; notes card only when there are notes", () => {
   const html = wire("Admin", DATA()).render();
   const about = html.slice(html.indexOf('id="rec-about"'), html.indexOf('id="rec-notes"'));
-  assert.match(about, /aria-expanded="true" aria-controls="rec-about-body"[^>]*><svg data-i="chevronDown"><\/svg><span>About this pursuit<\/span>/);
+  assert.match(about, /aria-expanded="true" aria-controls="rec-about-body"[^>]*><svg data-i="chevronDown"><\/svg><span>Key facts<\/span>/);
   const mainLabels = [...about.split("Show empty fields")[0].matchAll(/<dt>([^<]+)<\/dt>/g)].map(m => m[1]);
   assert.deepEqual(mainLabels, ["Agency", "Solicitation", "Notice type", "Route", "Owner", "Priority", "Bid decision", "Due"]);
   assert.match(about, /Show empty fields \(\d+\)/);
@@ -210,14 +220,17 @@ test("about card: filled rows shown; empty rows behind Show empty fields; notes 
   assert.ok(!wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, notes: "" }] }).render().includes('id="rec-notes"'));
 });
 
-test("overview: Match score from whyScore, a separate AI card titled exactly 'AI suggestion (not the official score)' with its host, and key dates", () => {
+test("right rail: Key facts, Match score from whyScore and Deadlines; overview: a separate AI card titled exactly 'AI suggestion (not the official score)' with its host", () => {
   const html = wire("Admin", DATA()).render();
   const ov = html.slice(html.indexOf('id="rec-overview"'), html.indexOf('id="rec-activity"'));
-  assert.match(ov, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
+  const rail = html.slice(html.indexOf('<aside class="rec-right" aria-label="Key facts">'));
+  assert.ok(rail.indexOf('id="rec-about"') >= 0 && rail.indexOf('id="rec-about"') < rail.indexOf('id="rec-score"') && rail.indexOf('id="rec-score"') < rail.indexOf('id="rec-dates"'), "Key facts, then Match score, then Deadlines");
+  assert.match(rail, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
+  assert.match(rail, /<span>Deadlines<\/span>/);
   assert.match(ov, /<span>AI suggestion \(not the official score\)<\/span><\/button><\/h2><div class="card-actions"><span class="tag ai" title="Suggested by AI">AI<\/span><\/div>/);
   assert.match(ov, /<div class="ai-sugg-host" data-id="p1"><div class="why ai-sugg" data-ai="p1"><\/div><\/div>/, "ai-score updates this host");
-  assert.ok(ov.indexOf("Match score") < ov.indexOf("AI suggestion"), "official score first");
-  assert.match(ov, /<span class="kd-lbl">Response due<\/span><strong>Long 2026-11-02<\/strong><\/div><span class="tag warn">3 days left<\/span>/);
+  assert.ok(!ov.includes("<span>Match score</span>"), "the official score sits in the rail, the AI card in the overview");
+  assert.match(rail, /<span class="kd-lbl">Response due<\/span><strong>Long 2026-11-02<\/strong><\/div><span class="tag warn">3 days left<\/span>/);
 });
 
 test("tabs: Overview and Activity with tab roles and per-tab panels; Activity holds the month-grouped history with Expand all", () => {
@@ -402,7 +415,9 @@ test("partner page, sections 3 to 6: folder link under the name, agreement boxes
   c.A.isHttpUrl = isHttpUrl;
   const ch = c.render("partner");
   assert.ok(!ch.includes("TA: ") && !ch.includes("NDA: ") && !ch.includes('id="rec-agr"') && !ch.includes('data-action="partner-status"'), "no agreement fields for a consortium");
-  const card = ch.slice(ch.indexOf('id="rec-cons"'), ch.indexOf('class="rec-main"'));
+  const consAt = ch.indexOf('id="rec-cons"');
+  assert.ok(consAt > ch.indexOf('<aside class="rec-right"'), "the consortium card sits in the right rail");
+  const card = ch.slice(consAt, ch.indexOf("</section>", consAt));
   assert.deepEqual([...card.matchAll(/<dt>([^<]+)<\/dt>/g)].map(m => m[1]), ["Consortium name", "Consortium type", "Date joined", "Consortium owner", "Official website"]);
   assert.ok(card.includes("Example &lt;b&gt;Consortium&lt;/b&gt;") && card.includes("Owner &lt;Org&gt;") && card.includes("Long 2025-04-01"));
   assert.ok(ch.includes('<p class="rec-ident rec-web"><a class="web-link" href="https://consortium.example.org" target="_blank" rel="noopener noreferrer">'), "official website link, apart from SharePoint");
@@ -590,10 +605,11 @@ test("source: record pages use only existing actions, read cached data, and wire
   assert.match(client, /function bindMenu\(btn, menu\) \{\n    for \(let i = menus\.length - 1; i >= 0; i--\) if \(!menus\[i\]\.btn\.isConnected\) menus\.splice\(i, 1\);/, "menus from earlier renders are dropped");
 });
 
-test("record layout CSS: 300 / 1fr / 320 grid, right column wraps under 1180px, single column under 900px; collapsible and timeline styles", () => {
-  assert.match(css, /\.record-grid \{ display: grid; grid-template-columns: 300px minmax\(0, 1fr\) 320px; gap: var\(--sp-4\); align-items: start; \}/);
-  assert.match(css, /@media \(max-width: 1180px\) \{ \.record-grid \{ grid-template-columns: 280px minmax\(0, 1fr\); \} \.rec-right \{ grid-column: 1 \/ -1;/);
-  assert.match(css, /@media \(max-width: 900px\) \{ \.record-grid \{ grid-template-columns: 1fr; \} \}/);
+test("record layout CSS: two columns (main + 360px right rail), a narrower rail under 1180px, single column under 900px; collapsible and timeline styles", () => {
+  assert.match(css, /\.record-grid \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 360px; grid-template-rows: auto 1fr; grid-template-areas: "left rail" "main rail"; gap: var\(--sp-6\); align-items: start; \}/);
+  assert.match(css, /\.record-grid > \.rec-right \{ grid-area: rail; \}/);
+  assert.match(css, /@media \(max-width: 1180px\) \{ \.record-grid \{ grid-template-columns: minmax\(0, 1fr\) 300px; gap: var\(--sp-4\); \} \}/);
+  assert.match(css, /@media \(max-width: 900px\) \{\n  \.record-grid \{ grid-template-columns: minmax\(0, 1fr\); grid-template-rows: none; grid-template-areas: "left" "main" "rail"; \}/);
   assert.match(css, /\.ui-card \.card-toggle\[aria-expanded="false"\] \.i \{ transform: rotate\(-90deg\); \}/);
   assert.match(css, /\.tl-list\.is-collapsed \.tl-text \{[^}]*-webkit-line-clamp: 1/);
   assert.match(css, /\.not-set \{ color: var\(--faint\); font-style: italic; \}/);

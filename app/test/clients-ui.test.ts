@@ -231,7 +231,7 @@ test("flag off: no Clients nav entry, no dashboard handles/API calls, clients vi
   const view = new FakeEl("div");
   App.views.clients.render(view);
   assert.ok(view.innerHTML.includes("Clients view is not enabled"));
-  assert.ok(clientJs.includes('if (group === "Work" && A.db && A.db.clientsEnabled)'), "Clients nav gated behind clientsEnabled");
+  assert.ok(clientJs.includes('if (group === "Relationships" && A.db && A.db.clientsEnabled)'), "Clients nav gated behind clientsEnabled");
 });
 
 test("layout-dnd applyOrder: ignores unknown/missing ids and keeps unlisted/new items at default indices", () => {

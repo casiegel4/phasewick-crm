@@ -1,96 +1,155 @@
-/* IQ Sig app shell (IQ Sig layer). The signed-in layout of the IQ Sig product: a labelled lavender navigation rail with
-   an indigo active item and an orange marker, a workspace app bar above each page (added by iq-shell.js), and a wider,
-   airier page frame. Loaded only by the iqsig build after iq-tokens.css. Sign-in pages (iq-auth) are not touched here.
-   Font sizes stay on the shared whole-pixel scale. */
+/* Phasewick app shell (IQ Sig layer). The signed-in layout: a white top bar (logo, breadcrumbs, global search, Create,
+   a small Ask AI button and the account menu), a fixed deep indigo sidebar grouped as Capture, Relationships,
+   Planning, Data and Admin with the active page marked in orange, and a light gray page with white panels. Loaded only
+   by the iqsig build after iq-tokens.css. Sign-in pages (iq-auth) are styled in iq-components.css. Spacing is on the
+   8px grid; font sizes come from the --iq-fs-* scale. */
 
 /* ---------- frame ---------- */
+body.iq-app { font-family: var(--iq-font); }
 body.iq-app:not(.iq-auth) { background: var(--iq-bg); color: var(--iq-ink); }
 body.iq-app:not(.iq-auth) #shell { background: var(--iq-bg); }
-body.iq-app:not(.iq-auth) #view { max-width: 1320px; margin: 0 auto; padding: 8px 32px 48px; }
+body.iq-app:not(.iq-auth) #view { max-width: 1440px; margin: 0 auto; padding: var(--iq-s-3) var(--iq-s-4) var(--iq-s-6); }
+@media (max-width: 1100px) {
+  body.iq-app:not(.iq-auth) #view { padding: var(--iq-s-3) var(--iq-s-3) var(--iq-s-5); }
+}
 @media (max-width: 760px) {
-  body.iq-app:not(.iq-auth) #view { padding: 4px 14px 40px; }
+  body.iq-app:not(.iq-auth) #view { padding: var(--iq-s-2) var(--iq-s-2) var(--iq-s-5); }
 }
 
-/* ---------- navigation rail: always open and labelled on desktop ---------- */
+/* ---------- top bar ---------- */
+body.iq-app:not(.iq-auth) .topbar {
+  gap: var(--iq-s-2);
+  padding: 0 var(--iq-s-3) 0 var(--iq-s-2);
+  background: var(--iq-surface);
+  border-bottom: 1px solid var(--iq-line);
+  box-shadow: var(--iq-sh-1);
+}
+/* The logo sits over the sidebar column, so the breadcrumbs line up with the page. */
+@media (min-width: 901px) {
+  body.iq-app:not(.iq-auth) .topbar .brand { width: calc(var(--rail-w-open) - var(--iq-s-3)); }
+}
+body.iq-app:not(.iq-auth) .topbar .brand-name { font-size: var(--iq-fs-title); font-weight: 700; letter-spacing: -.01em; }
+
+/* Breadcrumbs: Group / Page / Record. The page is a link; the last item is the current page. */
+.crumbs { display: none; min-width: 0; flex: 0 1 auto; }
+body.iq-app .crumbs { display: block; }
+.crumbs ol { display: flex; align-items: center; gap: var(--iq-s-1); margin: 0; padding: 0; list-style: none; min-width: 0; color: var(--iq-ink-2); font-size: var(--iq-fs-small); line-height: var(--iq-lh-small); }
+.crumbs li { display: flex; align-items: center; gap: var(--iq-s-1); min-width: 0; white-space: nowrap; }
+.crumbs li + li::before { content: "/"; color: var(--iq-line-strong); }
+.crumbs a { color: var(--iq-ink-2); text-decoration: none; border-radius: var(--iq-r-xs); }
+.crumbs a:hover { color: var(--iq-action); text-decoration: underline; }
+.crumbs a:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: 2px; box-shadow: none; }
+.crumbs [aria-current="page"] { color: var(--iq-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+.crumbs li:last-child { min-width: 0; overflow: hidden; }
+@media (max-width: 1100px) {
+  body.iq-app .crumbs li:not(:last-child) { display: none; }
+}
+@media (max-width: 760px) {
+  body.iq-app .crumbs { display: none; }
+}
+
+/* Global search fills the middle of the bar. */
+body.iq-app:not(.iq-auth) .top-search { flex: 1 1 320px; max-width: 520px; margin-left: auto; }
+body.iq-app:not(.iq-auth) .top-search input {
+  height: 40px;
+  border-radius: var(--iq-r);
+  border-color: var(--iq-control-line);
+  background: var(--iq-surface-2);
+  font-size: var(--iq-fs-small);
+}
+body.iq-app:not(.iq-auth) .top-search input:focus { border-color: var(--iq-ring); background: var(--iq-surface); }
+body.iq-app:not(.iq-auth) .top-right { margin-left: var(--iq-s-2); gap: var(--iq-s-1); }
+
+/* Create is the key action in the bar: orange with dark ink. Ask AI is a small quiet button. */
+body.iq-app:not(.iq-auth) .top-create {
+  height: 40px;
+  padding: 0 var(--iq-s-2) 0 12px;
+  border-radius: var(--iq-r);
+  background: var(--iq-cta);
+  color: var(--iq-on-cta);
+}
+body.iq-app:not(.iq-auth) .top-create:hover,
+body.iq-app:not(.iq-auth) .top-create[aria-expanded="true"] { background: var(--iq-cta-hover); }
+body.iq-app:not(.iq-auth) .top-ai-btn {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--iq-control-line);
+  border-radius: var(--iq-r);
+  color: var(--iq-ink);
+  font-size: var(--iq-fs-label);
+}
+body.iq-app:not(.iq-auth) .top-ai-btn .i { width: 14px; height: 14px; color: var(--iq-action); }
+body.iq-app:not(.iq-auth) .topbar :focus-visible { box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
+@media (max-width: 1100px) {
+  body.iq-app:not(.iq-auth) .top-ai-btn .top-ai-lbl { display: none; }
+}
+
+/* ---------- sidebar: deep indigo, always open and labelled from 901px ---------- */
 body.iq-app:not(.iq-auth) #rail {
-  background: var(--iq-rail);
-  border-right: 1px solid var(--iq-line);
+  background: var(--iq-rail-bg);
+  border-right: 1px solid var(--iq-rail-line);
+  color: var(--iq-rail-ink);
+  padding: var(--iq-s-2) 0 var(--iq-s-3);
 }
 @media (min-width: 901px) {
   body.iq-app:not(.iq-auth) .shell { grid-template-columns: var(--rail-w-open) minmax(0, 1fr); }
   body.iq-app:not(.iq-auth) .rail,
   body.iq-app:not(.iq-auth) .rail:is(:hover, :focus-within) { width: var(--rail-w-open); box-shadow: none; }
   body.iq-app:not(.iq-auth) .rail .lbl { opacity: 1; }
-  body.iq-app:not(.iq-auth) .rail .nav-eyebrow { max-height: 24px; opacity: 1; padding-bottom: 4px; }
+  body.iq-app:not(.iq-auth) .rail .nav-eyebrow { max-height: 24px; opacity: 1; padding-bottom: var(--iq-s-half); }
   body.iq-app:not(.iq-auth) .rail .count { position: static; margin-left: auto; box-shadow: none; }
 }
+body.iq-app:not(.iq-auth) .nav-group + .nav-group { margin-top: var(--iq-s-1); padding-top: var(--iq-s-2); border-top: 0; }
 body.iq-app:not(.iq-auth) .nav-eyebrow {
-  color: var(--iq-ink-3);
+  padding-left: var(--iq-s-3);
+  color: var(--iq-rail-muted);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-body.iq-app:not(.iq-auth) #rail a { border-radius: var(--iq-r-sm); color: var(--iq-ink-2); }
-body.iq-app:not(.iq-auth) #rail a:hover { background: var(--iq-action-soft); color: var(--iq-ink); }
-body.iq-app:not(.iq-auth) #rail a[aria-current="page"] {
-  position: relative;
-  background: var(--iq-rail-active);
-  color: var(--iq-action);
-  font-weight: 600;
-  box-shadow: var(--iq-sh-1), inset 0 0 0 1px var(--iq-line);
+body.iq-app:not(.iq-auth) #rail a {
+  height: 40px;
+  margin: 2px var(--iq-s-1);
+  padding: 0 var(--iq-s-2);
+  gap: 12px;
+  border-radius: var(--iq-r);
+  color: var(--iq-rail-ink);
+  font-weight: 500;
 }
-body.iq-app:not(.iq-auth) #rail a[aria-current="page"]::before { display: none; }
-body.iq-app:not(.iq-auth) #rail a[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
+body.iq-app:not(.iq-auth) #rail a .i { width: 18px; height: 18px; }
+body.iq-app:not(.iq-auth) #rail a:hover { background: var(--iq-rail-hover); color: var(--iq-rail-active-ink); }
+body.iq-app:not(.iq-auth) #rail a[aria-current="page"] {
+  background: var(--iq-rail-active-bg);
+  color: var(--iq-rail-active-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+body.iq-app:not(.iq-auth) #rail a[aria-current="page"]::before {
+  display: block;
+  left: calc(-1 * var(--iq-s-1));
   top: 8px;
   bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--iq-orange);
+  width: 4px;
+  background: var(--iq-rail-marker);
 }
-
-/* ---------- workspace app bar (iq-shell.js) ---------- */
-.iq-appbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  margin: 0 auto;
-  max-width: 1320px;
-  padding: 10px 32px;
-  border-bottom: 1px solid var(--iq-line);
-  background: color-mix(in srgb, var(--iq-bg) 88%, transparent);
+body.iq-app:not(.iq-auth) #rail a:focus-visible { outline: 2px solid var(--iq-rail-ring); outline-offset: -2px; box-shadow: none; }
+body.iq-app:not(.iq-auth) .rail .count {
+  border-color: transparent;
+  background: var(--iq-cta);
+  color: var(--iq-on-cta);
+  font-weight: 700;
 }
-.iq-appbar[hidden] { display: none; }
-.iq-appbar-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
-.iq-appbar-ws {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--iq-pill);
-  background: var(--iq-action-soft);
-  color: var(--iq-action);
-  font-weight: 600;
-  font-size: var(--iq-fs-label);
-  white-space: nowrap;
-}
-.iq-appbar-ws::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--iq-orange); }
-.iq-appbar-sep { color: var(--iq-line-strong); }
-.iq-appbar-title { color: var(--iq-ink); font-weight: 600; font-size: var(--iq-fs-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iq-appbar-date { margin-left: auto; color: var(--iq-ink-3); font-size: var(--iq-fs-label); white-space: nowrap; }
-@media (max-width: 760px) {
-  .iq-appbar { padding: 10px 14px; min-height: 52px; }
-  .iq-appbar-date { display: none; }
+@media (forced-colors: active) {
+  body.iq-app:not(.iq-auth) #rail a[aria-current="page"] { outline: 2px solid Highlight; }
 }
 
 /* ---------- page heading ---------- */
-body.iq-app:not(.iq-auth) .page-head h1 { color: var(--iq-ink); letter-spacing: -.015em; }
-body.iq-app:not(.iq-auth) .page-head p { color: var(--iq-ink-2); }
+body.iq-app:not(.iq-auth) .page-head { margin-bottom: var(--iq-s-3); gap: var(--iq-s-2); }
+body.iq-app:not(.iq-auth) .page-head h1 { color: var(--iq-ink); font-size: var(--iq-fs-page); line-height: var(--iq-lh-page); font-weight: 600; letter-spacing: -.01em; }
+body.iq-app:not(.iq-auth) .page-head p { margin-top: var(--iq-s-half); color: var(--iq-ink-2); }
+body.iq-app:not(.iq-auth) .home-head h1 { font-size: var(--iq-fs-hero); line-height: var(--iq-lh-hero); }
 
 @media print {
-  .iq-appbar { display: none !important; }
+  .crumbs { display: none !important; }
 }

@@ -2,21 +2,24 @@
    shared styles.css. Every IQ Sig component sheet (iq-shell.css, iq-components.css,
    iq-dashboard.css) reads these --iq-* tokens and nothing from the shared sheets.
 
-   Palette: Phasewick indigo (deep #2b2250, action #3a2f72, link #4a3d9a, lavender #efeaff) with orange #ff8a3d as a
-   small highlight only, on cool indigo-tinted neutrals (the shared sheets use warm neutrals). Contrast targets (WCAG AA):
-   body text 4.5:1 on --iq-surface and --iq-bg, control borders and focus rings 3:1. */
+   Palette: deep indigo for the sidebar (--iq-rail-bg) and primary buttons (--iq-action), orange only for highlights
+   and the key call to action (--iq-cta), on white panels and a very light gray page (--iq-bg). Type is IBM Plex Sans
+   on one scale (--iq-fs-*), spacing on an 8px grid (--iq-s-*), panels have a small radius and a subtle shadow.
+   Contrast targets (WCAG AA), checked by app/test/palette-contrast.test.ts: text 4.5:1 on the surface it sits on,
+   control borders and focus rings 3:1. */
 
 body.iq-app {
   /* Surfaces */
-  --iq-bg: #f5f6fb;
-  --iq-bg-tint: #eeeff8;
+  --iq-bg: #f6f7fa;
+  --iq-bg-tint: #eeeff5;
   --iq-surface: #ffffff;
   --iq-surface-2: #f8f8fd;
   --iq-surface-sunk: #f1f1f9;
-  --iq-rail: #f0f0f8;
-  --iq-rail-active: #ffffff;
+  --iq-rail: #221b4b;
+  --iq-rail-active: #3b3280;
   --iq-line: #e3e3f0;
   --iq-line-strong: #cbcbe0;
+  --iq-control-line: #85839f;
 
   /* Text */
   --iq-ink: #1a1733;
@@ -35,6 +38,22 @@ body.iq-app {
   --iq-orange: #ff8a3d;
   --iq-orange-ink: #a8520a;
   --iq-orange-soft: #fff1e3;
+
+  /* Sidebar: deep indigo with light text; the active item is a lighter indigo with an orange marker */
+  --iq-rail-bg: #221b4b;
+  --iq-rail-ink: #dcd8f4;
+  --iq-rail-muted: #a9a2db;
+  --iq-rail-hover: #2f2766;
+  --iq-rail-active-bg: #3b3280;
+  --iq-rail-active-ink: #ffffff;
+  --iq-rail-line: #3a3270;
+  --iq-rail-ring: #ffffff;
+  --iq-rail-marker: #ff8a3d;
+
+  /* Key call to action: orange with dark ink */
+  --iq-cta: #e06a17;
+  --iq-cta-hover: #ec7a2a;
+  --iq-on-cta: #1b1033;
 
   /* Roles */
   --iq-action: var(--iq-indigo-700);
@@ -60,28 +79,38 @@ body.iq-app {
   --iq-chart-hi: #ff8a3d;
 
   /* Shape and depth */
-  --iq-r-xs: 6px;
-  --iq-r-sm: 8px;
-  --iq-r: 12px;
-  --iq-r-lg: 16px;
+  --iq-r-xs: 4px;
+  --iq-r-sm: 6px;
+  --iq-r: 8px;
+  --iq-r-lg: 12px;
   --iq-pill: 999px;
   --iq-sh-1: 0 1px 2px rgba(27, 21, 64, .05);
   --iq-sh-2: 0 1px 2px rgba(27, 21, 64, .05), 0 6px 18px rgba(27, 21, 64, .06);
   --iq-sh-3: 0 12px 32px rgba(27, 21, 64, .14);
 
-  /* Type (whole pixels on the shared scale) */
-  --iq-fs-hero: 28px;
-  --iq-fs-title: 18px;
-  --iq-fs-card: 15px;
-  --iq-fs-body: 14px;
-  --iq-fs-small: 13px;
-  --iq-fs-label: 12px;
-  --iq-fs-kpi: 30px;
+  /* Type scale (IBM Plex Sans, whole pixels; line heights on the 4px half-step) */
+  --iq-font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  --iq-fs-hero: 28px;  --iq-lh-hero: 36px;
+  --iq-fs-page: 24px;  --iq-lh-page: 32px;
+  --iq-fs-title: 18px; --iq-lh-title: 24px;
+  --iq-fs-card: 16px;  --iq-lh-card: 24px;
+  --iq-fs-body: 14px;  --iq-lh-body: 20px;
+  --iq-fs-small: 13px; --iq-lh-small: 20px;
+  --iq-fs-label: 12px; --iq-lh-label: 16px;
+  --iq-fs-kpi: 32px;   --iq-lh-kpi: 40px;
 
-  /* Spacing */
+  /* Spacing on an 8px grid (--iq-s-half is the one 4px step, for tight inline gaps) */
+  --iq-s-half: 4px;
+  --iq-s-1: 8px;
+  --iq-s-2: 16px;
+  --iq-s-3: 24px;
+  --iq-s-4: 32px;
+  --iq-s-5: 40px;
+  --iq-s-6: 48px;
   --iq-gap: 16px;
   --iq-gap-lg: 24px;
-  --iq-pad: 20px;
+  --iq-pad: 16px;
+  --iq-row-h: 48px;
 }
 
 [data-theme="dark"] body.iq-app,
@@ -91,10 +120,25 @@ html[data-theme="dark"] body.iq-app {
   --iq-surface: #1b1a2b;
   --iq-surface-2: #201f33;
   --iq-surface-sunk: #16152a;
-  --iq-rail: #161527;
-  --iq-rail-active: #25233b;
+  --iq-rail: #14112b;
+  --iq-rail-active: #2c2658;
+
+  --iq-rail-bg: #14112b;
+  --iq-rail-ink: #d6d2ef;
+  --iq-rail-muted: #a49dd3;
+  --iq-rail-hover: #211c44;
+  --iq-rail-active-bg: #2c2658;
+  --iq-rail-active-ink: #ffffff;
+  --iq-rail-line: #2a2452;
+  --iq-rail-ring: #ffffff;
+  --iq-rail-marker: #ff9a50;
+
+  --iq-cta: #ff9a50;
+  --iq-cta-hover: #ffad70;
+  --iq-on-cta: #1b1033;
   --iq-line: #2d2b45;
   --iq-line-strong: #3f3c5e;
+  --iq-control-line: #6f6c93;
 
   --iq-ink: #ecebf7;
   --iq-ink-2: #b6b3cf;
@@ -147,4 +191,10 @@ html[data-theme="dark"] body.iq-app {
   --muted: var(--iq-ink-2);
   --faint: var(--iq-ink-3);
   --rail: var(--iq-rail);
+  --topbar-h: 56px;
+  --rail-w-open: 240px;
+  --r-2: var(--iq-r);
+  --radius: var(--iq-r);
+  --radius-sm: var(--iq-r-sm);
+  --radius-lg: var(--iq-r-lg);
 }
