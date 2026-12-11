@@ -389,7 +389,7 @@ test("Empty-site Match: calm copy instead of a weak-fit verdict until the profil
   assert.match(client, /const PROFILE_UNSET = "Rough guide until your profile is set\. Add your NAICS codes in Our profile to sharpen it\.";/);
   assert.match(client, /const scoreTip = \(s, band\) => profileSparse\(\) \?/);
   assert.match(client, /const sr = profileSparse\(\) \? " out of 100, rough guide until your profile is set" : ` out of 100, \$\{band\} fit`;/);
-  assert.match(client, /<strong>\$\{sparse \? "Rough guide" : `\$\{esc\(s\.band\.label\)\} fit`\}/);
+  assert.match(client, /<span class="why-band">\$\{sparse \? "Rough guide" : `\$\{esc\(s\.band\.label\)\} fit`\}<\/span>/);
   assert.match(client, /profileSparse\(\) \? "top 5 open, rough until your NAICS codes are set" : "top 5 open, by match score"/);
   // Match itself stays, muted (P5)
   assert.match(client, /if \(profileSparse\(\)\) return "score-muted";/);

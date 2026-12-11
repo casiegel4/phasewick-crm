@@ -49,7 +49,7 @@
   function pages() {
     const out = [];
     const add = (id, label, ic, href) => { if (Object.prototype.hasOwnProperty.call(A.views || {}, id)) out.push({ id, label, icon: ic, href: href || `#/${id}` }); };
-    for (const [id, label, ic] of typeof A.navDestinations === "function" ? A.navDestinations() : []) add(id, label, ic);
+    for (const [id, label, ic, href, view] of typeof A.navDestinations === "function" ? A.navDestinations() : []) add(view || id, label, ic, href);
     add("account", "Account security", "lock");
     return out;
   }

@@ -186,14 +186,18 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
   );
   const h = fn(App, esc, App.icon, () => setAsides, {});
 
-  // Match-score ring + stacked factor breakdown
+  // Match-score badge ring in lists; on the record page a horizontal meter + a factor table
   const badge = h.scoreBadge({ stage: "Capture" });
   assert.ok(badge.includes("score-badge-ring") && badge.includes("score-ring-ok") && badge.includes("Match 82"));
 
   const why = h.whyScore({ stage: "Capture" });
-  assert.ok(why.includes("why-total b-green why-ring") && why.includes("score-ring-svg score-ring-ok"));
-  assert.ok(why.includes('class="why-stack"') && why.includes("why-stack-seg why-seg-ok"));
-  assert.ok(why.includes('data-chart-tip-title="NAICS fit"') && why.includes('data-chart-tip-value="30 / 30 pts"'));
+  assert.ok(why.includes('class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="82"') && why.includes("score-meter-fill score-meter-ok"));
+  assert.ok(why.includes('style="width:82%"') && why.includes("Fair 60") && why.includes("Strong 80"));
+  assert.ok(why.includes('<table class="why-table">') && why.includes('<caption class="sr-only">How the match score adds up</caption>'));
+  assert.ok(why.includes('<th scope="row"><span class="why-lbl"><span class="why-factor-dot is-ok" aria-hidden="true"></span>NAICS fit</span>'));
+  assert.ok(why.includes('<td class="num why-pts">30<span class="muted"> / 30</span></td>'), "points are right-aligned numbers");
+  assert.ok(why.includes('<tfoot><tr><th scope="row">Total</th>'));
+  assert.ok(!why.includes("score-ring-svg") && !why.includes('class="why-stack"'), "the record page no longer draws the ring or the stacked bar");
   assert.ok(why.includes("Partial &lt;script&gt;") && !why.includes("<script>"));
   assert.ok(why.includes("why-factor-dot is-ok") && why.includes("why-factor-dot is-warn"));
 
@@ -246,7 +250,7 @@ test("styles.css: new data-viz rules are token-only, reduced-motion safe, and ca
   assert.ok(idx > 0, "additive CSS block present");
   const added = css.slice(idx);
   assert.doesNotMatch(added, /#[0-9a-f]{3,8}\b/i, "no hardcoded hex colors so the light/dark tokens drive everything");
-  assert.doesNotMatch(added, /\bwhite\b/i, "no hardcoded white background");
+  assert.doesNotMatch(added, /(?<![-\w])white(?![-\w])/i, "no hardcoded white background (white-space is fine)");
   assert.match(added, /@media \(prefers-reduced-motion: no-preference\)[\s\S]*@keyframes skel-shimmer/);
   assert.match(added, /@media \(forced-colors: active\)/);
   assert.ok(added.includes(".score-ring-arc") && added.includes(".due-pill") && added.includes(".chart-popover") && added.includes(".funnel-stage-bar") && added.includes(".skel-shimmer"));

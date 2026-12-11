@@ -1,22 +1,42 @@
-/* Phasewick CRM. Plain CSS, no external assets (the Inter font files are served from /fonts). */
+/* Phasewick CRM. Plain CSS, no external assets (the IBM Plex Sans font files are served from /fonts). */
 
-/* ---------- Inter (self-hosted, SIL OFL 1.1, see /fonts/inter-LICENSE.txt). Variable weight 100-900, Latin + Latin
-   Extended. Served from this site, so the CSP default-src 'self' covers it and nothing loads from a third party. ---------- */
+/* ---------- IBM Plex Sans (self-hosted, SIL OFL 1.1, see /fonts/ibm-plex-sans-LICENSE.txt). Weights 400, 500, 600 and
+   700 plus italic 400, Latin-1 subset. Served from this site, so the CSP default-src 'self' covers it and nothing loads
+   from a third party. ---------- */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "IBM Plex Sans";
   font-style: normal;
+  font-weight: 400;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("/fonts/inter-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("/fonts/ibm-plex-sans-regular.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "IBM Plex Sans";
   font-style: normal;
+  font-weight: 500;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("/fonts/ibm-plex-sans-medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-semibold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-italic.woff2") format("woff2");
 }
 
 /* ---------- design tokens ---------- */
@@ -114,7 +134,7 @@
 /* ---------- base ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: "Inter Variable", Inter, "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-optical-sizing: auto; text-rendering: optimizeLegibility; }
+body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-optical-sizing: auto; text-rendering: optimizeLegibility; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--link); text-underline-offset: 2px; }
 h1 { font-size: var(--fs-page); line-height: var(--lh-page); margin: 0; font-weight: 700; letter-spacing: -.01em; }
@@ -1347,7 +1367,12 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .tl-list .tl-group:first-child .tl-month { margin-top: 0; }
 
 /* ---------- record pages (spec 5.3, 5.5, 5.6): left 300 / main / right 320, stacking on narrow screens ---------- */
-.record-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: var(--sp-4); align-items: start; }
+/* Record pages: two columns. The title and the tabbed sections on the left; a right rail with the key facts, the match
+   score, deadlines, team, contacts and Ask AI. */
+.record-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto 1fr; grid-template-areas: "left rail" "main rail"; gap: var(--sp-6); align-items: start; }
+.record-grid > .rec-left { grid-area: left; }
+.record-grid > .rec-main { grid-area: main; }
+.record-grid > .rec-right { grid-area: rail; }
 .rec-left, .rec-main, .rec-right, .rec-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; align-content: start; }
 .rec-left > *, .rec-main > *, .rec-right > *, .rec-panel > * { min-width: 0; max-width: 100%; }
 .rec-panel[hidden] { display: none; }
@@ -1430,17 +1455,23 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .mini-contact { display: flex; align-items: flex-start; gap: var(--sp-3); min-width: 0; }
 .mini-contact .grow { flex: 1; min-width: 0; }
 .mini-contact .line2 { font-size: var(--fs-meta); color: var(--muted); overflow-wrap: anywhere; margin-top: 1px; }
-@media (max-width: 1180px) { .record-grid { grid-template-columns: 280px minmax(0, 1fr); } .rec-right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); } }
-@media (max-width: 900px) { .record-grid { grid-template-columns: 1fr; } }
-/* UX batch 2 M2: in one column a pursuit read title, About, custom fields and notes before the match score. The left
-   column's cards now join the page grid so the title (and any read-only note) stays first, then the Overview tabs with the
-   match score, then the About and other left cards (all kept), then Team and Contacts. Screen only (print unchanged). */
+@media (max-width: 1180px) { .record-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--sp-4); } }
+/* Tablet and phone: one column. The title first, then the tabbed sections, then the rail's cards side by side where
+   they fit. */
+@media (max-width: 900px) {
+  .record-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "left" "main" "rail"; }
+  .record-grid > .rec-right { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+/* M2: on a phone or tablet the pursuit page shows the title, then the match score and deadlines, then the tabs, then
+   the rest of the rail (all kept). */
 @media screen and (max-width: 900px) {
-  .record-grid[data-kind="pursuit"] > .rec-left { display: contents; }
-  .record-grid[data-kind="pursuit"] > .rec-left > * { order: 2; }
-  .record-grid[data-kind="pursuit"] > .rec-left > .rec-title, .record-grid[data-kind="pursuit"] > .rec-left > .rec-note { order: 0; }
-  .record-grid[data-kind="pursuit"] > .rec-main { order: 1; }
-  .record-grid[data-kind="pursuit"] > .rec-right { order: 3; }
+  .record-grid[data-kind="pursuit"] { grid-template-areas: none; }
+  .record-grid[data-kind="pursuit"] > .rec-left, .record-grid[data-kind="pursuit"] > .rec-main { grid-area: auto; }
+  .record-grid[data-kind="pursuit"] > .rec-right { display: contents; }
+  .record-grid[data-kind="pursuit"] > .rec-left { order: 0; }
+  .record-grid[data-kind="pursuit"] > .rec-right > #rec-score, .record-grid[data-kind="pursuit"] > .rec-right > #rec-dates { order: 1; }
+  .record-grid[data-kind="pursuit"] > .rec-main { order: 2; }
+  .record-grid[data-kind="pursuit"] > .rec-right > * { order: 3; }
 }
 
 /* ---------- reduced motion: no transitions, animations, slides or shimmer; the spinner and skeletons stay as still shapes ---------- */
@@ -2288,8 +2319,14 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 @media (forced-colors: active) { .form-step-tab[aria-current="step"] { border-color: Highlight; } .form-step-tab.has-errors .form-step-n { border-color: Mark; } }
 
 /* ---------- Welcome page (home.js) and the Today list (today.js) ---------- */
-.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: var(--sp-6); align-items: start; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: var(--sp-6); align-items: start; }
+.home-col, .home-side { display: grid; gap: var(--sp-6); min-width: 0; align-content: start; }
 .home-main { display: grid; gap: var(--sp-4); min-width: 0; }
+.home-date { margin: 0 0 var(--sp-1); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.home-loading { margin: 0; }
+.home-stage-table tfoot th, .home-stage-table tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; font-weight: 600; }
+.home-stage-table tbody th { font-weight: 500; text-align: left; white-space: nowrap; }
+.home-bar-cell { width: 40%; }
 .home-links .card-head { margin-bottom: var(--sp-2); }
 .home-link-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .home-link { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 10px var(--sp-2); border-radius: var(--r-2); color: var(--text); text-decoration: none; }
@@ -2378,6 +2415,32 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .why-factor-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--neutral); }
 .why-factor-dot.is-ok { background: var(--ok); }
 .why-factor-dot.is-warn { background: var(--warn-dot); }
+/* Match score on a record page: a horizontal meter with the Fair (60) and Strong (80) lines, then the factor table. */
+.why-total-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.why-num { font-size: 28px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.why-band { margin-left: var(--sp-2); font-weight: 600; }
+.score-meter { position: relative; height: 10px; margin-top: var(--sp-2); border-radius: var(--pill); background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); }
+.score-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--pill); background: var(--primary); }
+.score-meter-ok { background: var(--ok); }
+.score-meter-warn { background: var(--warn-dot); }
+.score-meter-muted { background: var(--neutral); }
+.score-meter-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--line-strong); }
+.score-meter-scale { position: relative; height: 16px; margin-top: var(--sp-1); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); font-variant-numeric: tabular-nums; }
+.score-meter-scale > span { position: absolute; top: 0; }
+.score-meter-scale > span:first-child { left: 0; }
+.score-meter-scale > span:last-child { right: 0; }
+.score-meter-at { transform: translateX(-50%); white-space: nowrap; }
+.why-table { width: 100%; margin-top: var(--sp-3); border-collapse: collapse; font-size: var(--fs-table); line-height: var(--lh-table); }
+.why-table th, .why-table td { padding: var(--sp-2) 0; border-top: 1px solid var(--line-2); vertical-align: top; text-align: left; }
+.why-table thead th { border-top: 0; padding-top: 0; color: var(--muted); font-size: var(--fs-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.why-table tbody th { font-weight: 400; padding-right: var(--sp-2); }
+.why-table tbody th .why-reason { display: block; }
+.why-table .num { text-align: right; white-space: nowrap; }
+.why-table .bar-track { display: block; }
+.why-table .why-bar-cell { width: 64px; padding-right: var(--sp-2); padding-top: 14px; }
+.why-table tfoot th, .why-table tfoot td { border-top: 1px solid var(--line-strong); font-weight: 600; }
+.why-foot { display: flex; justify-content: flex-end; margin-top: var(--sp-3); }
+@media (forced-colors: active) { .score-meter { border: 1px solid CanvasText; } .score-meter-fill { forced-color-adjust: none; background: Highlight; } }
 
 /* 2. Color-tiered deadline countdown pills */
 .when.due-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--pill); font-size: 12px; line-height: 18px; font-weight: 600; border: 1px solid transparent; }

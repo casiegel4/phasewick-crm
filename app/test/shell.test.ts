@@ -51,14 +51,16 @@ test("the Sample data note stays in the page footer; the AI disclosure is behind
   assert.doesNotMatch(index, /side-foot|class="sidebar"|class="app"/);
 });
 
-test("rail groups are Work, Records, Data and Admin with the same routes and permission filters as before", () => {
+test("rail groups are Capture, Relationships, Planning, Data and Admin with the same routes and permission filters as before", () => {
   const groups = /const NAV_GROUPS = \[([\s\S]*?)\n  \];/.exec(client)?.[1] ?? "";
-  const order = ["Work", "Records", "Data", "Admin"].map(g => groups.indexOf(`["${g}", [`));
+  const order = ["", "Capture", "Relationships", "Planning", "Data", "Admin"].map(g => groups.indexOf(`["${g}", [`));
   assert.ok(order.every(i => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), "groups in order");
-  assert.match(groups, /\["Work", \[\["home", "Home", "home"\], \["dashboard", "Dashboard", "grid"\], \["pipeline", "Pipeline", "board"\], \["proposals", "Proposals", "doc"\], \["financial", "Financial", "chart"\], \["roadmap", "Roadmap", "roadmap"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
-  assert.match(groups, /\["Records", \[\["partners", "Partners", "partners"\], \["contacts", "Contacts", "user"\]\]\]/);
-  assert.match(groups, /\["import", "Import", "download", "import"\], \["activity", "Activity log", "log", "viewActivity"\]/);
-  assert.match(groups, /\["settings", "Settings", "sliders", "manageUsers"\]/);
+  assert.match(groups, /\["", \[\["home", "Home", "home"\], \["dashboard", "Dashboard", "grid"\]\]\]/);
+  assert.match(groups, /\["Capture", \[\["pipeline", "Pipeline", "board"\], \["pursuits", "Pursuits", "list", "", "#\/pursuits", "pipeline"\], \["proposals", "Proposals", "doc"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
+  assert.match(groups, /\["Relationships", \[\["partners", "Partners", "partners"\], \["contacts", "Contacts", "user"\]\]\]/);
+  assert.match(groups, /\["Planning", \[\["roadmap", "Roadmap", "roadmap"\], \["financial", "Financials", "chart"\]\]\]/);
+  assert.match(groups, /\["import", "Import", "download", "import"\], \["integrations", "Integrations", "globe", "manageUsers", "#\/settings\/integrations", "settings"\], \["activity", "Activity log", "log", "viewActivity"\]/);
+  assert.match(groups, /\["users", "Users", "user", "manageUsers", "#\/settings\/users", "settings"\], \["settings", "Settings", "sliders", "manageUsers", "#\/settings\/profile"\]/);
   const fn = /function renderNav\(\) \{([\s\S]*?)\n  \}\n/.exec(client)?.[1] ?? "";
   // Batch 3: the permission filter moved into navGroupItems, which the rail and the Cmd+K bar (A.navDestinations) share.
   const gate = /function navGroupItems\(group, items\) \{([\s\S]*?)\n  \}\n/.exec(client)?.[1] ?? "";

@@ -6,14 +6,17 @@
       as the IQ Sig Dashboard (iq-dashboard.js).
    Loaded only by the iqsig build. Light and dark both come from the --iq-* tokens. */
 
-/* ===== 1. Shared components, IQ Sig look ===== */
+/* ===== 1. Shared components, Phasewick look ===== */
+/* Panels: white, a 1px border, a small radius and a subtle shadow; padding on the 8px grid. */
 body.iq-app .card {
   background: var(--iq-surface);
   border: 1px solid var(--iq-line);
   border-radius: var(--iq-r);
   box-shadow: var(--iq-sh-1);
+  padding: var(--iq-s-3);
 }
-body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; letter-spacing: -.005em; }
+body.iq-app .card-head { margin-bottom: var(--iq-s-2); }
+body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 600; letter-spacing: 0; }
 body.iq-app .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
 body.iq-app .tile {
   background: var(--iq-surface);
@@ -23,7 +26,11 @@ body.iq-app .tile {
 }
 body.iq-app a.tile:hover { border-color: var(--iq-indigo-200); box-shadow: var(--iq-sh-2); }
 
+/* Buttons: one height and radius everywhere. Primary is indigo; .cta (the page's one key action) is orange;
+   ghost is the quiet secondary. */
 body.iq-app .btn {
+  height: 36px;
+  padding: 0 var(--iq-s-2);
   border-radius: var(--iq-r-sm);
   background: var(--iq-action);
   border-color: var(--iq-action);
@@ -32,41 +39,122 @@ body.iq-app .btn {
   box-shadow: var(--iq-sh-1);
 }
 body.iq-app .btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
+body.iq-app .btn.sm { height: 32px; padding: 0 12px; border-radius: var(--iq-r-sm); }
+body.iq-app .btn.cta { background: var(--iq-cta); border-color: var(--iq-cta); color: var(--iq-on-cta); }
+body.iq-app .btn.cta:hover { background: var(--iq-cta-hover); border-color: var(--iq-cta-hover); }
 body.iq-app .btn.ghost {
   background: var(--iq-surface);
-  border-color: var(--iq-line-strong);
+  border-color: var(--iq-control-line);
   color: var(--iq-ink);
   box-shadow: none;
 }
 body.iq-app .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
 body.iq-app .btn:focus-visible,
-body.iq-app .iq-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
+body.iq-app .iq-btn:focus-visible { outline: 2px solid var(--iq-ring) !important; outline-offset: 2px !important; box-shadow: none; }
 
 body.iq-app .badge,
 body.iq-app .tag { border-radius: var(--iq-pill); font-weight: 600; }
 
-body.iq-app .table-wrap,
-body.iq-app .table-card { border-radius: var(--iq-r); border-color: var(--iq-line); }
-body.iq-app .list-table thead th {
-  background: var(--iq-surface-sunk);
-  color: var(--iq-ink-3);
-  font-size: var(--iq-fs-label);
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--iq-line);
+/* Forms: 40px controls, one border color, an indigo focus ring. */
+body.iq-app .field label,
+body.iq-app .field > span:first-child { color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; }
+body.iq-app .field input:not([type="checkbox"]):not([type="radio"]),
+body.iq-app .field select,
+body.iq-app .field textarea {
+  min-height: 40px;
+  padding: var(--iq-s-1) 12px;
+  border-color: var(--iq-control-line);
+  border-radius: var(--iq-r-sm);
 }
-body.iq-app .list-table tbody tr:hover { background: var(--iq-indigo-50); }
-
-body.iq-app .seg { border-radius: var(--iq-r-sm); background: var(--iq-surface-sunk); border-color: var(--iq-line); }
-body.iq-app .seg [aria-pressed="true"] { background: var(--iq-surface); color: var(--iq-action); box-shadow: var(--iq-sh-1); }
-
 body.iq-app input:not([type="checkbox"]):not([type="radio"]):focus-visible,
 body.iq-app select:focus-visible,
 body.iq-app textarea:focus-visible { border-color: var(--iq-ring); }
 
-/* Sign-in and signed-out pages: same buttons and card as the app. */
-body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: var(--iq-line); box-shadow: var(--iq-sh-2); }
+/* Tables first: sticky header under the top bar, comfortable 48px rows, numbers right-aligned in tabular figures. */
+body.iq-app .table-wrap,
+body.iq-app .table-card { border-radius: var(--iq-r); border-color: var(--iq-line); box-shadow: var(--iq-sh-1); }
+body.iq-app .list-table thead th {
+  height: 40px;
+  padding-top: var(--iq-s-1);
+  padding-bottom: var(--iq-s-1);
+  background: var(--iq-surface-sunk);
+  color: var(--iq-ink-2);
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--iq-line-strong);
+}
+body.iq-app .list-table td { height: var(--iq-row-h); padding-top: var(--iq-s-1); padding-bottom: var(--iq-s-1); }
+body.iq-app .list-table tbody tr:hover { background: var(--iq-indigo-50); }
+body.iq-app .list-table tbody tr:focus-within { background: var(--iq-indigo-50); }
+body.iq-app th.num, body.iq-app td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+body.iq-app .seg { border-radius: var(--iq-r-sm); background: var(--iq-surface-sunk); border-color: var(--iq-line); }
+body.iq-app .seg [aria-pressed="true"] { background: var(--iq-surface); color: var(--iq-action); box-shadow: var(--iq-sh-1); }
+
+/* Empty and loading states: one calm pattern. */
+body.iq-app .empty { padding: var(--iq-s-5) var(--iq-s-3); }
+body.iq-app .empty .empty-icon { background: var(--iq-action-soft); color: var(--iq-action); }
+body.iq-app .empty strong { font-size: var(--iq-fs-card); }
+body.iq-app :is(.skel-line, .skel-shimmer) { background: var(--iq-surface-sunk); }
+
+/* Record pages: the title panel and the right rail. */
+body.iq-app .rec-title .rec-name { font-size: var(--iq-fs-page); line-height: var(--iq-lh-page); font-weight: 600; }
+body.iq-app .rec-right .card { padding: var(--iq-s-2) var(--iq-s-3) var(--iq-s-3); }
+body.iq-app .rec-right .props { grid-template-columns: minmax(0, 1fr); }
+
+/* ===== Sign-in and signed-out pages: a deep indigo brand panel beside a white form panel ===== */
+body.iq-app.iq-auth { background: var(--iq-bg); font-family: var(--iq-font); }
+body.iq-app.iq-auth .auth-page {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+  place-items: stretch;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body.iq-app.iq-auth .auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--iq-s-4);
+  padding: var(--iq-s-6) var(--iq-s-6) var(--iq-s-5);
+  background: var(--iq-rail-bg);
+  color: var(--iq-rail-ink);
+}
+body.iq-app.iq-auth .auth-aside-brand { display: flex; align-items: center; gap: 12px; color: var(--iq-rail-active-ink); font-size: var(--iq-fs-title); font-weight: 700; }
+body.iq-app.iq-auth .auth-aside-brand img { width: 40px; height: 40px; border-radius: var(--iq-r); }
+body.iq-app.iq-auth .auth-aside h2 { margin: 0 0 var(--iq-s-2); max-width: 18ch; color: var(--iq-rail-active-ink); font-size: var(--iq-fs-hero); line-height: var(--iq-lh-hero); font-weight: 600; letter-spacing: -.01em; }
+body.iq-app.iq-auth .auth-aside ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: var(--iq-fs-body); line-height: var(--iq-lh-body); }
+body.iq-app.iq-auth .auth-aside li { display: flex; gap: 12px; align-items: baseline; }
+body.iq-app.iq-auth .auth-aside li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--iq-rail-marker); transform: translateY(-1px); }
+body.iq-app.iq-auth .auth-aside-foot { margin: 0; color: var(--iq-rail-muted); font-size: var(--iq-fs-label); }
+body.iq-app.iq-auth .auth-card {
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 420px;
+  margin: var(--iq-s-5) var(--iq-s-3);
+  padding: var(--iq-s-5) var(--iq-s-4) var(--iq-s-3);
+  border-radius: var(--iq-r-lg);
+  border-color: var(--iq-line);
+  box-shadow: var(--iq-sh-2);
+}
+body.iq-app.iq-auth .auth-card h1 { font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); font-weight: 600; text-align: left; }
+body.iq-app.iq-auth .auth-brand { align-items: flex-start; text-align: left; padding-bottom: var(--iq-s-2); }
+body.iq-app.iq-auth .auth-brand .auth-mark { width: 40px; height: 40px; border-radius: var(--iq-r); margin-bottom: var(--iq-s-1); }
+body.iq-app.iq-auth .auth-brand .brand-name { font-size: var(--iq-fs-title); }
+body.iq-app.iq-auth .auth-submit { height: 40px; }
+@media (min-width: 901px) {
+  /* The brand panel already shows the logo and name. */
+  body.iq-app.iq-auth .auth-aside ~ .auth-card .auth-brand { display: none; }
+}
+@media (max-width: 900px) {
+  body.iq-app.iq-auth .auth-page { grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--iq-s-4) var(--iq-s-2); }
+  body.iq-app.iq-auth .auth-aside { display: none; }
+  body.iq-app.iq-auth .auth-card { margin: 0; }
+}
 
 /* ===== 2. IQ Sig components ===== */
 
@@ -86,7 +174,7 @@ body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: va
   gap: 10px;
   padding: 16px var(--iq-pad) 12px;
 }
-.iq-card-title { margin: 0; color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; line-height: 22px; }
+.iq-card-title { margin: 0; color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 600; line-height: var(--iq-lh-card); }
 .iq-card-sub { margin: 2px 0 0; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: 16px; }
 .iq-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .iq-card-body { padding: 0 var(--iq-pad) var(--iq-pad); min-width: 0; }
@@ -121,7 +209,9 @@ body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: va
   box-shadow: var(--iq-sh-1);
 }
 .iq-btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
-.iq-btn.secondary { background: var(--iq-surface); border-color: var(--iq-line-strong); color: var(--iq-ink); box-shadow: none; }
+.iq-btn.cta { background: var(--iq-cta); border-color: var(--iq-cta); color: var(--iq-on-cta); }
+.iq-btn.cta:hover { background: var(--iq-cta-hover); border-color: var(--iq-cta-hover); }
+.iq-btn.secondary { background: var(--iq-surface); border-color: var(--iq-control-line); color: var(--iq-ink); box-shadow: none; }
 .iq-btn.secondary:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
 .iq-btn.sm { height: 30px; padding: 0 10px; font-size: var(--iq-fs-label); }
 .iq-btn .i { width: 16px; height: 16px; }
@@ -151,26 +241,29 @@ body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: va
 /* Tables */
 .iq-table-wrap { overflow-x: auto; }
 .iq-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--iq-fs-small); }
-.iq-table th {
+.iq-table thead th {
   position: sticky;
   top: 0;
-  padding: 9px 12px;
+  height: 40px;
+  padding: var(--iq-s-1) 12px;
   background: var(--iq-surface-sunk);
-  border-bottom: 1px solid var(--iq-line);
-  color: var(--iq-ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
+  border-bottom: 1px solid var(--iq-line-strong);
+  color: var(--iq-ink-2);
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
+  letter-spacing: .04em;
   text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.iq-table td { padding: 11px 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); vertical-align: middle; }
+.iq-table td { height: var(--iq-row-h); padding: var(--iq-s-1) 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); vertical-align: middle; }
 .iq-table tr:last-child td { border-bottom: 0; }
 .iq-table tbody tr:hover td { background: var(--iq-indigo-50); }
 .iq-table th:first-child, .iq-table td:first-child { padding-left: var(--iq-pad); }
 .iq-table th:last-child, .iq-table td:last-child { padding-right: var(--iq-pad); }
 .iq-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.iq-table tbody th { padding: var(--iq-s-1) 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); font-weight: 500; text-align: left; }
+.iq-table tfoot th, .iq-table tfoot td { position: static; height: 40px; background: var(--iq-surface-2); border-top: 1px solid var(--iq-line-strong); border-bottom: 0; color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
 .iq-table .muted { color: var(--iq-ink-3); }
 .iq-cell-title {
   display: block;
@@ -194,7 +287,7 @@ body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: va
 .iq-list .grow { flex: 1 1 auto; min-width: 0; }
 
 /* Empty state */
-.iq-empty { padding: 18px var(--iq-pad) 22px; color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
+.iq-empty { padding: var(--iq-s-2) var(--iq-pad) var(--iq-s-3); color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
 .iq-empty strong { display: block; margin-bottom: 2px; color: var(--iq-ink); font-size: var(--iq-fs-body); }
 
 /* Charts */

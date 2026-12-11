@@ -117,7 +117,7 @@ test("Board/List switch lives in the view-tab row, keeps the pressed state and s
   assert.ok(client.includes("${indexTabs({ ...tabs, extra: seg })}"), "seg passed as the tab row's extra");
   assert.match(client, /const seg = `<div class="seg" role="group" aria-label="Layout">[\s\S]*?data-pmode="board"[\s\S]*?Board[\s\S]*?data-pmode="list"[\s\S]*?List/);
   assert.ok(/aria-pressed="\$\{mode === "board"\}"/.test(client) && /aria-pressed="\$\{mode === "list"\}"/.test(client), "aria-pressed reflects the mode");
-  assert.match(client, /A\.prefs\.pipeMode = b\.dataset\.pmode; A\.savePrefs\(\);\s*A\.render\(\);/);
+  assert.match(client, /A\.prefs\.pipeMode = b\.dataset\.pmode; A\.savePrefs\(\);[\s\S]{0,120}?if \(rawRoute\(\) === "pursuits" && b\.dataset\.pmode === "board"\) location\.hash = "#\/pipeline"; else A\.render\(\);/);
   assert.ok(/\.tabs-row \.seg \{/.test(css) && /\.tabs-row \{ display: flex/.test(css));
   assert.match(client, /<div class="tabs-row">\$\{A\.ui\.tabs\([\s\S]*?\$\{o\.extra/, "the tab row hosts the extra control");
 });

@@ -398,7 +398,7 @@ test("the match score and the capability rule are explained in the README and th
   assert.match(client, /NAICS fit 30, set-aside fit 25, route and vehicle fit 20, partner coverage 15, time to due date 10\. Strong is 80 or more, Fair 60 to 79, Weak under 60\./);
   assert.match(client, /const scoreInfoTip = \(s, band\) => `Match score \$\{s\.total\} of 100, \$\{band\} fit\. \$\{SCORE_HOW\(\)\} \$\{SCORE_NOTE\}`/, "the score tooltip carries the explanation");
   assert.match(client, /title="\$\{esc\(tip\)\}"/);
-  assert.match(client, /\["financial", "Financial", "chart"\]/);
+  assert.match(client, /\["financial", "Financials", "chart"\]/);
   assert.match(client, /"\$1 placeholder"/);
   assert.match(client, /const CAP_RULE = "Top three capabilities: /);
 });

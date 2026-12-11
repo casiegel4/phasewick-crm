@@ -1,4 +1,4 @@
-// Phasewick brand assets served by the Worker: favicon, app-info, Inter fonts and the brand sheet.
+// Phasewick brand assets served by the Worker: favicon, app-info, IBM Plex Sans fonts and the brand sheet.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -22,9 +22,9 @@ test("GET /api/app-info returns appName and demoMode", async () => {
   assert.deepEqual((await app.inject({ method: "GET", url: "/api/app-info" })).json(), { appName: "Phasewick", demoMode: false });
 });
 
-test("Inter font files and the IQ Sig look sheet are served 200 unauthenticated with the right content-type", async () => {
+test("IBM Plex Sans font files and the IQ Sig look sheet are served 200 unauthenticated with the right content-type", async () => {
   const { app } = await setup();
-  for (const url of ["/fonts/inter-latin.woff2", "/fonts/inter-latin-ext.woff2"]) {
+  for (const url of ["regular", "medium", "semibold", "bold", "italic"].map(w => `/fonts/ibm-plex-sans-${w}.woff2`)) {
     const res = await app.inject({ method: "GET", url });
     assert.equal(res.statusCode, 200, `GET ${url}`);
     assert.match(String(res.headers["content-type"]), /^font\/woff2/, `content-type of ${url}`);

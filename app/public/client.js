@@ -94,39 +94,34 @@
   const spLink = (url, label = "SharePoint folder") => (A.isHttpUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(label)}</a>` : "");
   // The server's valuation (src/pipeline.ts): a $1 placeholder is labelled as one, never shown as earned revenue.
   const valueText = v => (v.placeholder ? "$1 placeholder" : A.money(v.value));
+  // Match score on a record: a horizontal meter (0 to 100, with the Fair and Strong lines marked) and a table of the
+  // factors that add up to it, each with its points, a small bar and the reason.
   const whyScore = p => {
     const s = A.score(p);
     const tip = scoreTip(s, s.band.label.toLowerCase());
     const sparse = profileSparse();
     const factors = (s.factors || []).filter(f => SA() || f.key !== "setAside");
-    const ringSvg = A.charts && A.charts.scoreRing
-      ? A.charts.scoreRing({ score: s.total, max: 100, size: 68, stroke: 6, tone: scoreRingTone(s, sparse) })
-      : "";
-    const totalWeight = factors.reduce((sum, f) => sum + (Number(f.weight) || 0), 0) || 100;
-    const stackHtml = factors.length
-      ? `<div class="why-stack" role="img" aria-label="${esc(`Score breakdown: ${factors.map(f => `${f.label} ${f.points} of ${f.weight}`).join(", ")}`)}">${factors.map(f => {
-        const share = f.weight ? f.points / f.weight : 0;
-        const pct = Math.max(0, Math.round(((Number(f.points) || 0) / totalWeight) * 1000) / 10);
-        const segTone = share >= 1 ? "why-seg-ok" : share > 0 ? "why-seg-warn" : "why-seg-muted";
-        return pct > 0
-          ? `<span class="${esc(`why-stack-seg ${segTone} chart-tip-target`)}" style="width:${esc(`${pct}%`)}" data-chart-tip-title="${esc(f.label)}" data-chart-tip-value="${esc(`${f.points} / ${f.weight} pts`)}" data-chart-tip-meta="${esc(f.reason || "")}" data-chart-tip-swatch="${esc(segTone)}" tabindex="0"></span>`
-          : "";
-      }).join("")}</div>`
-      : "";
+    const total = Math.max(0, Math.min(100, Number(s.total) || 0));
+    const tone = scoreRingTone(s, sparse);
+    const meter = `<div class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${esc(total)}" aria-label="${esc(`Match score ${total} of 100`)}">
+        <span class="${esc(`score-meter-fill score-meter-${tone}`)}" style="width:${esc(`${total}%`)}"></span><span class="score-meter-tick" style="left:60%" aria-hidden="true"></span><span class="score-meter-tick" style="left:80%" aria-hidden="true"></span></div>
+      <div class="score-meter-scale" aria-hidden="true"><span>0</span><span class="score-meter-at" style="left:60%">Fair 60</span><span class="score-meter-at" style="left:80%">Strong 80</span><span>100</span></div>`;
+    const rows = factors.map(f => {
+      const share = f.weight ? f.points / f.weight : 0;
+      const dotCls = share >= 1 ? "is-ok" : share > 0 ? "is-warn" : "is-muted";
+      return `<tr><th scope="row"><span class="why-lbl"><span class="${esc(`why-factor-dot ${dotCls}`)}" aria-hidden="true"></span>${esc(f.label)}</span><span class="why-reason">${esc(f.reason)}</span></th>
+          <td class="why-bar-cell"><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--w:${esc(share * 100)}%;--bar:${share >= 1 ? "var(--c5)" : share > 0 ? "var(--c4)" : "var(--c6)"}"></span></span></td>
+          <td class="num why-pts">${esc(f.points)}<span class="muted"> / ${esc(f.weight)}</span></td></tr>`;
+    }).join("");
     return `<div class="why">
-      <div class="why-head"><div class="why-total ${esc(scoreToneCls(s))}${ringSvg ? " why-ring" : ""}" aria-hidden="true">${ringSvg}<span class="why-ring-val"><b>${esc(s.total)}</b><small>of 100</small></span></div>
-        <div class="grow"><strong>${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}<span class="sr-only">, match score ${esc(s.total)} out of 100</span></strong>
-          <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button>${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}</div>
-        <button type="button" class="btn ghost sm" data-action="edit-profile">${icon("sliders")}Our profile</button></div>
-      ${stackHtml}
-      <ul class="why-list">${factors.map(f => {
-        const share = f.weight ? f.points / f.weight : 0;
-        const dotCls = share >= 1 ? "is-ok" : share > 0 ? "is-warn" : "is-muted";
-        return `<li><div class="why-row"><span class="why-lbl"><span class="${esc(`why-factor-dot ${dotCls}`)}" aria-hidden="true"></span>${esc(f.label)}</span>
-          <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--w:${esc(share * 100)}%;--bar:${share >= 1 ? "var(--c5)" : share > 0 ? "var(--c4)" : "var(--c6)"}"></span></span>
-          <span class="why-pts"><span aria-hidden="true">${esc(f.points)}<span class="muted"> / ${esc(f.weight)}</span></span><span class="sr-only">${esc(f.points)} of ${esc(f.weight)} points</span></span></div>
-          <p class="why-reason">${esc(f.reason)}</p></li>`;
-      }).join("")}</ul></div>`;
+      <div class="why-head"><div class="grow"><div class="why-total-line"><strong class="${esc(`why-num ${scoreToneCls(s)}`)}">${esc(total)}</strong><span class="muted"> / 100</span>
+          <span class="why-band">${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}</span>
+          <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button></div>
+        ${meter}${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}</div></div>
+      ${factors.length ? `<table class="why-table"><caption class="sr-only">How the match score adds up</caption>
+        <thead><tr><th scope="col">Factor</th><th scope="col"><span class="sr-only">Share of the factor's points</span></th><th scope="col" class="num">Points</th></tr></thead>
+        <tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th><td></td><td class="num why-pts">${esc(total)}<span class="muted"> / 100</span></td></tr></tfoot></table>` : ""}
+      <div class="why-foot"><button type="button" class="btn ghost sm" data-action="edit-profile">${icon("sliders")}Our profile</button></div></div>`;
   };
   const empty = (ic, title, text, btn = "", sm) => `<div class="empty ${sm ? "sm" : ""}">${sm ? "" : `<div class="empty-icon">${icon(ic)}</div>`}<strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`;
   const when = iso => {
@@ -239,15 +234,33 @@
     };
   };
   // A click anywhere on a row opens the record, except on the row's own links, buttons and controls.
-  const bindRowOpen = (box, action) => box.addEventListener("click", e => {
-    const tr = e.target.closest("tr[data-id]");
-    if (!tr || e.target.closest(ROW_SKIP) || String(window.getSelection() || "")) return;
-    const btn = tr.querySelector(`[data-action="${action}"]`);
-    if (!btn) return;
-    btn.focus({ preventScroll: true });
-    actions[action](tr.dataset.id, btn);
-  });
+  const bindRowOpen = (box, action) => {
+    box.addEventListener("click", e => {
+      const tr = e.target.closest("tr[data-id]");
+      if (!tr || e.target.closest(ROW_SKIP) || String(window.getSelection() || "")) return;
+      const btn = tr.querySelector(`[data-action="${action}"]`);
+      if (!btn) return;
+      btn.focus({ preventScroll: true });
+      actions[action](tr.dataset.id, btn);
+    });
+    // Up and Down move between the rows' title buttons, so a long table can be walked from the keyboard.
+    box.addEventListener("keydown", e => rowArrowKeys(e, box, `tr[data-id] [data-action="${action}"]`));
+  };
 
+  // Arrow-key walk through a list of controls (table rows, sidebar links): Up and Down move one, Home and End jump to the
+  // ends. Tab still moves through every control as usual.
+  function rowArrowKeys(e, box, sel, withEnds) {
+    const keys = withEnds ? ["ArrowDown", "ArrowUp", "Home", "End"] : ["ArrowDown", "ArrowUp"];
+    if (!keys.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = $$(sel, box).filter(el => !el.hidden && !el.disabled);
+    const i = all.indexOf(e.target);
+    if (i < 0) return;
+    const next = e.key === "Home" ? all[0] : e.key === "End" ? all[all.length - 1] : all[i + (e.key === "ArrowDown" ? 1 : -1)];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  }
+  A.rowArrowKeys = rowArrowKeys;
   // Server field errors come back as { fields: { name: "Required." } }.
   const errorText = err => {
     const fields = err && err.data && err.data.fields;
@@ -497,7 +510,8 @@
     render(el) {
       const st = S.pipe;
       cfInitFilters("pursuits", st);
-      const mode = A.prefs.pipeMode === "list" ? "list" : "board";
+      const mode = pipeListMode() ? "list" : "board";
+      const onPursuits = rawRoute() === "pursuits";
       const tabs = { page: "pipeline", label: "Pipeline views", panel: "pipe-results", st, base: { owner: "", role: "", closed: false }, count: s => A.db.pursuits.filter(p => pursuitMatches(p, s)).length,
         presets: [{ key: "all", label: "All open", set: {} }, ...(myTeamId() ? [{ key: "mine", label: "Mine", set: { owner: myTeamId() } }] : []),
           { key: "prime", label: "Prime", set: { role: "Prime" } }, { key: "sub", label: "Sub", set: { role: "Sub" } }, { key: "closed", label: "Show closed", set: { closed: true } }] };
@@ -507,7 +521,7 @@
             </div>`;
       const moreN = pipeMoreActiveCount(st);
       el.innerHTML = `
-        <div class="page-head"><div><h1>Pipeline</h1><p>Every pursuit from first look to award.</p></div>
+        <div class="page-head"><div><h1>${onPursuits ? "Pursuits" : "Pipeline"}</h1><p>${onPursuits ? "Every pursuit in one table, soonest due first." : "Every pursuit from first look to award."}</p></div>
           <div class="actions">
             ${A.db && A.db.clientsEnabled ? `<a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>` : ""}
             ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export</button>` : ""}
@@ -568,12 +582,13 @@
         const b = e.target.closest("[data-pmode]");
         if (!b) return;
         A.prefs.pipeMode = b.dataset.pmode; A.savePrefs();
-        A.render();
+        // On #/pursuits the List layout is fixed, so Board opens the Pipeline page.
+        if (rawRoute() === "pursuits" && b.dataset.pmode === "board") location.hash = "#/pipeline"; else A.render();
       });
       update();
       bindRowOpen(el.querySelector("#pipe-results"), "open-pursuit");
       if (A.db && A.db.clientsEnabled && mode === "board" && A.clients && A.clients.fetchMainBoardOrder) {
-        A.clients.fetchMainBoardOrder().then(() => { if (el.isConnected && A.route() === "pipeline" && A.prefs.pipeMode !== "list") this.results(el); });
+        A.clients.fetchMainBoardOrder().then(() => { if (el.isConnected && A.route() === "pipeline" && !pipeListMode()) this.results(el); });
       }
     },
     results(el) {
@@ -613,7 +628,7 @@
         box.innerHTML = `<div class="card">${empty("board", "No pursuits yet", "Add the first opportunity you are tracking.", A.can("create") ? `<button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : "")}</div>`;
         return;
       }
-      if (A.prefs.pipeMode === "list") {
+      if (pipeListMode()) {
         if (!list.length) { box.innerHTML = `<div class="card">${empty("filter", "No pursuits match", "Try clearing a filter or the search.")}</div>`; return; }
         const sorted = list.slice().sort((a, b) => (A.isOpen(b) - A.isOpen(a)) || A.byDate("due")(a, b));
         const cellTip = (label, text) => text ? ` title="${esc(`${label}: ${text}`)}"` : "";
@@ -3150,9 +3165,11 @@
   const recTab = {};
   /** Opens a record page on one of its tabs (for example a pursuit's Proposal tab) the next time it renders. */
   A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
-  // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after Overview),
-  //      activityHtml (leave out for no Activity tab), rightHtml }
-  // The small Ask AI box sits at the end of the right column on pursuit, partner and contact pages (AI_ASSISTANT_ENABLED).
+  // o: { kind, id, titleHtml, noteHtml, leftHtml, railHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after
+  //      Overview), activityHtml (leave out for no Activity tab), rightHtml }
+  // Two columns: the title and the tabbed sections on the left, and a right rail with the key facts (leftHtml), then
+  // railHtml (a pursuit's match score and deadlines), then rightHtml (team, contacts) and the small Ask AI box
+  // (AI_ASSISTANT_ENABLED) at the end.
   const askBox = (kind, id) => (A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? A.aiAssistant.boxHtml(kind, id) : "");
   const recordPage = o => {
     const extra = (o.tabs || []).concat(o.activityHtml != null ? [{ key: "activity", label: "Activity", html: o.activityHtml }] : []);
@@ -3161,9 +3178,9 @@
       tabs: [{ key: "overview", label: "Overview", panel: "rec-overview" }].concat(extra.map(t => ({ key: t.key, label: t.label, count: t.count, panel: `rec-${t.key}` }))) })}</div>` : "";
     const panel = (key, html) => `<div class="rec-panel" id="rec-${esc(key)}"${hasTabs ? ` role="tabpanel" aria-labelledby="rec-tabs-${esc(key)}"` : ""}${key === tab ? "" : " hidden"}>${html}</div>`;
     return `<div class="record-grid" data-kind="${esc(o.kind)}">
-      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}${o.leftHtml || ""}</div>
+      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}</div>
       <div class="rec-main">${tabs}${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
-      <div class="rec-right">${o.rightHtml || ""}${askBox(o.kind, o.id)}</div></div>`;
+      <aside class="rec-right" aria-label="Key facts">${o.leftHtml || ""}${o.railHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
   };
   const bindRecord = (el, kind, id, onTab) => {
     A.ui.bindCards(el);
@@ -3243,10 +3260,10 @@
       el.innerHTML = recordPage({
         kind: "pursuit", id: p.id, titleHtml,
         noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role."),
-        leftHtml: recCard("rec-about", "About this pursuit", about) + cfCard("pursuit", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
-        overviewHtml: `<div class="rec-scores">${recCard("rec-score", "Match score", whyScore(p))}
-            ${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>
-          ${recCard("rec-dates", "Key dates", (A.isISO(p.due) || A.isISO(p.qaCutoff)) ? `<div class="key-dates">${A.isISO(p.due) ? `<div><span class="kd-lbl">Response due</span><strong>${esc(A.fmtLong(p.due))}</strong></div>${daysLeftTag(p) || dueHTML(p)}` : ""}${A.isISO(p.qaCutoff) ? `<div><span class="kd-lbl">Q&amp;A cutoff</span><strong>${esc(A.fmtLong(p.qaCutoff))}</strong></div>${A.isOpen(p) ? when(p.qaCutoff) : ""}` : ""}</div>` : `<p class="muted small">No due date set.</p>`)}
+        leftHtml: recCard("rec-about", "Key facts", about) + cfCard("pursuit", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
+        railHtml: recCard("rec-score", "Match score", whyScore(p)) +
+          recCard("rec-dates", "Deadlines", (A.isISO(p.due) || A.isISO(p.qaCutoff)) ? `<div class="key-dates">${A.isISO(p.due) ? `<div><span class="kd-lbl">Response due</span><strong>${esc(A.fmtLong(p.due))}</strong></div>${daysLeftTag(p) || dueHTML(p)}` : ""}${A.isISO(p.qaCutoff) ? `<div><span class="kd-lbl">Q&amp;A cutoff</span><strong>${esc(A.fmtLong(p.qaCutoff))}</strong></div>${A.isOpen(p) ? when(p.qaCutoff) : ""}` : ""}</div>` : `<p class="muted small">No due date set.</p>`),
+        overviewHtml: `<div class="rec-scores">${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>
           ${p.valuation ? recFinancial(p, canEdit) : ""}
           ${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
         tabs: A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : [],
@@ -3511,12 +3528,16 @@
 
   // ================= shell =================
   const APP_NAME = document.querySelector('meta[name="application-name"]')?.content || "Phasewick";
-  // Rail groups (spec 4.1). The third item is the icon, the fourth an optional permission; items the user may not use are left out.
+  // Sidebar groups. Each item is [id, label, icon, permission, href, view]: the permission is optional (items the user may
+  // not use are left out), href defaults to #/<id> and view (the page it opens) defaults to id. The first group has no
+  // heading. Clients joins Relationships when the Clients area is on.
   const NAV_GROUPS = [
-    ["Work", [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"], ["pipeline", "Pipeline", "board"], ["proposals", "Proposals", "doc"], ["financial", "Financial", "chart"], ["roadmap", "Roadmap", "roadmap"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
-    ["Records", [["partners", "Partners", "partners"], ["contacts", "Contacts", "user"]]],
-    ["Data", [["import", "Import", "download", "import"], ["activity", "Activity log", "log", "viewActivity"]]],
-    ["Admin", [["settings", "Settings", "sliders", "manageUsers"]]]
+    ["", [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"]]],
+    ["Capture", [["pipeline", "Pipeline", "board"], ["pursuits", "Pursuits", "list", "", "#/pursuits", "pipeline"], ["proposals", "Proposals", "doc"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
+    ["Relationships", [["partners", "Partners", "partners"], ["contacts", "Contacts", "user"]]],
+    ["Planning", [["roadmap", "Roadmap", "roadmap"], ["financial", "Financials", "chart"]]],
+    ["Data", [["import", "Import", "download", "import"], ["integrations", "Integrations", "globe", "manageUsers", "#/settings/integrations", "settings"], ["activity", "Activity log", "log", "viewActivity"]]],
+    ["Admin", [["users", "Users", "user", "manageUsers", "#/settings/users", "settings"], ["settings", "Settings", "sliders", "manageUsers", "#/settings/profile"]]]
   ];
   A.listMatch.partners = (p, st) => A.views.partners.matches(p, st);
   A.listMatch.contacts = (c, st) => A.views.contacts.matches(c, st);
@@ -3534,13 +3555,26 @@
   };
   A.quickCreateItems = quickCreateItems;
   // Old chat links (#/chat/<id>) land on the welcome page.
-  const ROUTE_ALIASES = { users: "settings", chat: "home" };
+  // #/pursuits is the Pipeline in its List layout.
+  const ROUTE_ALIASES = { users: "settings", chat: "home", pursuits: "pipeline" };
   // Record pages keep their list page highlighted in the rail.
   const NAV_ACTIVE = { __proto__: null, pursuit: "pipeline", partner: "partners", contact: "contacts" };
   // An empty hash (#/ or no hash) lands on the welcome page (home.js).
   const rawRoute = () => location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] || "home";
   A.route = () => { let r = (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute()) && ROUTE_ALIASES[rawRoute()]) || rawRoute(); return Object.prototype.hasOwnProperty.call(A.views, r) ? r : "dashboard"; };
-  const navRoute = () => { const r = A.route(); return Object.prototype.hasOwnProperty.call(NAV_ACTIVE, r) ? NAV_ACTIVE[r] : r; };
+  // The sidebar item to mark: Pursuits on #/pursuits, Users or Integrations on their Settings sections.
+  const navRoute = () => {
+    if (rawRoute() === "pursuits") return "pursuits";
+    const r = A.route();
+    if (r === "settings" && A.can && A.can("manageUsers")) {
+      const k = location.hash.replace(/^#\/?/, "").split("?")[0].split("/")[1] || "users";
+      return k === "integrations" ? "integrations" : k === "users" || k === "permissions" ? "users" : "settings";
+    }
+    return Object.prototype.hasOwnProperty.call(NAV_ACTIVE, r) ? NAV_ACTIVE[r] : r;
+  };
+  A.navRoute = navRoute;
+  // The Pipeline's layout: always List on #/pursuits, else the saved choice.
+  const pipeListMode = () => rawRoute() === "pursuits" || A.prefs.pipeMode === "list";
   // Same visibility as the sidebar DATA > Import item (role + route present).
   const canSeeImportNav = () => {
     if (!(A.can && A.can("import"))) return false;
@@ -3556,28 +3590,58 @@
     )) {
       shown.push(["settings", "Settings", "sliders"]);
     }
-    if (group === "Work" && A.db && A.db.clientsEnabled) {
-      const pi = shown.findIndex(n => n[0] === "pipeline");
-      shown.splice(pi >= 0 ? pi + 1 : shown.length, 0, ["clients", "Clients", "partners"]);
-    }
+    if (group === "Relationships" && A.db && A.db.clientsEnabled) shown.unshift(["clients", "Clients", "partners"]);
     return shown;
   }
-  // Batch 3 command bar: every rail destination this user can reach, as [id, label, icon], in built-in order.
-  A.navDestinations = () => NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items).map(n => [n[0], n[1], n[2]]));
+  const navHref = n => n[4] || `#/${n[0]}`;
+  // Batch 3 command bar: every rail destination this user can reach, as [id, label, icon, href, view], in built-in order.
+  A.navDestinations = () => NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items).map(n => [n[0], n[1], n[2], navHref(n), n[5] || n[0]]));
   function renderNav() {
     const r = navRoute();
     const urgent = A.respondUrgent ? A.respondUrgent() : 0, late = A.fuLateMine ? A.fuLateMine() : 0;
     const groupsHtml = NAV_GROUPS.map(([group, items], g) => {
       const shown = navGroupItems(group, items);
       if (!shown.length) return "";
-      return `<div class="nav-group" role="group" aria-labelledby="nav-g${esc(g)}"><div class="nav-eyebrow" id="nav-g${esc(g)}">${esc(group)}</div>${shown.map(([id, label, ic]) => {
+      const head = group ? ` role="group" aria-labelledby="nav-g${esc(g)}"><div class="nav-eyebrow" id="nav-g${esc(g)}">${esc(group)}</div>` : ">";
+      return `<div class="nav-group${group ? "" : " nav-group-top"}"${head}${shown.map(n => {
+        const [id, label, ic] = n;
         const wl = A.watchlistNewByPage ? A.watchlistNewByPage(id) : 0;
-        return `<a href="#/${esc(id)}" title="${esc(label)}"${id === r ? ' aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${esc(label)}</span>${id === "respond" && urgent ? `<span class="count" title="Overdue or due within 24 hours">${esc(A.fmtNum(urgent))}<span class="sr-only"> overdue or due within 24 hours</span></span>` : ""}${id === "followups" && late ? `<span class="count" title="Your overdue follow-ups">${esc(A.fmtNum(late))}<span class="sr-only"> of your follow-ups overdue</span></span>` : ""}${wl ? `<span class="count" title="New watchlist matches">${esc(A.fmtNum(wl))}<span class="sr-only"> new watchlist matches</span></span>` : ""}</a>`;
+        return `<a href="${esc(navHref(n))}" title="${esc(label)}"${id === r ? ' aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${esc(label)}</span>${id === "respond" && urgent ? `<span class="count" title="Overdue or due within 24 hours">${esc(A.fmtNum(urgent))}<span class="sr-only"> overdue or due within 24 hours</span></span>` : ""}${id === "followups" && late ? `<span class="count" title="Your overdue follow-ups">${esc(A.fmtNum(late))}<span class="sr-only"> of your follow-ups overdue</span></span>` : ""}${wl ? `<span class="count" title="New watchlist matches">${esc(A.fmtNum(wl))}<span class="sr-only"> new watchlist matches</span></span>` : ""}</a>`;
       }).join("")}</div>`;
     }).join("");
     $("#nav").innerHTML = groupsHtml;
   }
   A.renderNav = renderNav;
+  // Sidebar keyboard: Up and Down move between the links, Home and End jump to the first and last.
+  const navBox = document.getElementById("nav");
+  if (navBox) navBox.addEventListener("keydown", e => rowArrowKeys(e, navBox, "a[href]", true));
+
+  // Breadcrumbs in the top bar: the sidebar group, the page (a link), then the record's name on a record page.
+  function navTrail() {
+    const r = navRoute(), route = A.route();
+    let trail = [];
+    for (const [group, items] of NAV_GROUPS) {
+      const n = navGroupItems(group, items).find(x => x[0] === r);
+      if (n) { trail = (group ? [{ label: group }] : []).concat([{ label: n[1], href: navHref(n) }]); break; }
+    }
+    if (Object.prototype.hasOwnProperty.call(NAV_ACTIVE, route) || (route === "clients" && /^#\/?clients\/\d/.test(location.hash))) {
+      const t = String(document.title || ""), cut = t.lastIndexOf(" · ");
+      trail.push({ label: cut > 0 ? t.slice(0, cut) : t });
+    }
+    if (!trail.length) trail = [{ label: (A.views[route] && A.views[route].title) || APP_NAME }];
+    return trail;
+  }
+  A.navTrail = navTrail;
+  function renderCrumbs() {
+    const box = document.getElementById("crumbs");
+    if (!box || !A.db) return;
+    const trail = navTrail();
+    box.innerHTML = `<ol>${trail.map((c, i) => {
+      const last = i === trail.length - 1;
+      return `<li>${c.href && !last ? `<a href="${esc(c.href)}">${esc(c.label)}</a>` : `<span${last ? ' aria-current="page"' : ""}>${esc(c.label)}</span>`}</li>`;
+    }).join("")}</ol>`;
+  }
+  A.renderCrumbs = renderCrumbs;
 
   // ----- menus (Quick Create, account): button + role="menu"; arrows, Home/End, Esc returns focus to the button -----
   const menus = [];
@@ -3721,13 +3785,18 @@
     if (!A.db) return;
     const r = A.route();
     if (r !== "import") A.importQueryApplied = "";
-    if (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute())) history.replaceState(null, "", `#/${r}`);
+    // Old aliases are rewritten to the page's own hash; #/pursuits keeps its own.
+    if (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute()) && rawRoute() !== "pursuits") history.replaceState(null, "", `#/${r}`);
     renderNav();
     syncWhatsNew();
     const view = $("#view");
-    document.title = `${A.views[r].title} · ${APP_NAME}`;
-    Promise.resolve(A.views[r].render(view)).catch(err => { view.innerHTML = errorCard(err.message); });
+    document.title = `${rawRoute() === "pursuits" ? "Pursuits" : A.views[r].title} · ${APP_NAME}`;
+    renderCrumbs();
+    Promise.resolve(A.views[r].render(view)).then(renderCrumbs, err => { view.innerHTML = errorCard(err.message); renderCrumbs(); });
   };
+  // Record pages set their own title once loaded; the breadcrumb follows it.
+  const titleEl = document.querySelector("title");
+  if (titleEl && typeof MutationObserver === "function") new MutationObserver(() => renderCrumbs()).observe(titleEl, { childList: true, characterData: true, subtree: true });
 
   document.addEventListener("click", e => {
     const el = e.target.closest("[data-action]");
