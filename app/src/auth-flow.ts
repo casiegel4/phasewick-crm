@@ -8,7 +8,7 @@ import { logActivity, type Actor } from "./activity.js";
 import { can } from "./records.js";
 import { isLastActiveAdmin } from "./admin.js";
 import { OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget } from "./owner.js";
-import { isQaAccount, QA_PASSWORD_MSG } from "./qa-accounts.js";
+import { isQaAccount, lockdownBlocks, QA_PASSWORD_MSG } from "./qa-accounts.js";
 import { createLoginLimiter } from "./rate-limit.js";
 import type { Helpers } from "./features.js";
 import { createOidcClient, identityFrom, OidcError, type AuthConfig, type OidcClient } from "./oidc.js";
@@ -141,7 +141,7 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
     if (!ch || ch.kind !== kind) return null;
     if (ch.expires_at < Date.now()) { db.prepare("DELETE FROM auth_challenges WHERE token_hash = ?").run(hash); return null; }
     const user = userRow(ch.user_id);
-    if (!user || !user.active) { db.prepare("DELETE FROM auth_challenges WHERE token_hash = ?").run(hash); return null; }
+    if (!user || !user.active || lockdownBlocks(config, user.email)) { db.prepare("DELETE FROM auth_challenges WHERE token_hash = ?").run(hash); return null; }
     return { ch, hash, user };
   }
 
@@ -462,6 +462,8 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
       }
       const id = identityFrom(cfg, claims);
       if ("error" in id) return ssoFail(req, reply, id.error, id.error === "domain" ? "email domain not allowed" : id.error === "email_unverified" ? "email not verified by the provider" : `no usable ${cfg.emailClaim} claim`);
+      // Lockdown: refuse before any account is linked or created, so a blocked sign-in changes no user record.
+      if (lockdownBlocks(config, id.email)) return ssoFail(req, reply, "inactive", "account deactivated");
       let user = db.prepare("SELECT * FROM users WHERE sso_issuer = ? AND sso_subject = ?").get(cfg.issuer, id.sub) as any;
       if (!user) {
         user = db.prepare("SELECT * FROM users WHERE lower(email) = ?").get(id.email) as any;
@@ -479,6 +481,7 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
         logActivity(db, actor(user, req.ip), "sso_provision", "user", String(user.id), `Created user ${id.email} as ${role} on first ${cfg.label} sign-in`, { email: id.email, name: id.name, role });
       }
       if (!user.active) return ssoFail(req, reply, "inactive", "account deactivated", user);
+      if (lockdownBlocks(config, user.email)) return ssoFail(req, reply, "inactive", "account deactivated", user);
       // With a role claim, the provider's groups decide the role at every sign-in (never demoting the last active Admin or the account owner).
       if (id.role && id.role !== user.role && !(user.role === "Admin" && isLastActiveAdmin(db, user)) && !demotesOwner(user, id.role)) {
         db.prepare("UPDATE users SET role = ? WHERE id = ?").run(id.role, user.id);

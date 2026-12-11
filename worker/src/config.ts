@@ -8,7 +8,7 @@
 import type { Config } from "../../app/src/config.js";
 import { DEFAULT_AI_TIME_ZONE, resolveAiTimeZone } from "../../app/src/time-context.js";
 import { legacyList } from "../../app/src/legacy-features.js";
-import { parseQaAccountEmails } from "../../app/src/qa-accounts.js";
+import { parseLockdownAllowEmails, parseQaAccountEmails } from "../../app/src/qa-accounts.js";
 import { parseHardening } from "../../app/src/hardening.js";
 
 export type { Config };
@@ -96,6 +96,7 @@ export function loadConfig(envIn: EnvVars = {}, overrides: Partial<Config> = {})
     proposalProMaxTokens: clampInt(env("PROPOSAL_PRO_MAX_TOKENS"), 4000, 1000, 8000),
     legacyFeatures: legacyList(env("LEGACY_FEATURES")),
     qaAccountEmails: parseQaAccountEmails(env("QA_ACCOUNT_EMAILS")),
+    lockdownAllowEmails: parseLockdownAllowEmails(env("LOCKDOWN_ALLOW_EMAILS")),
     ...hardening,
     // The Worker reads the visitor's address from Cloudflare (cf-connecting-ip), never from a forwarded header.
     trustProxy: false,

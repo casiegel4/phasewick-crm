@@ -83,6 +83,8 @@ export interface Config {
   legacyFeatures: string[];
   /** Locked QA/test account emails (QA_ACCOUNT_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = no locks. */
   qaAccountEmails: string[];
+  /** Sign-in lockdown (LOCKDOWN_ALLOW_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = off, every active user can sign in. */
+  lockdownAllowEmails: string[];
   /** CUI_MODE=1: the server refuses to start without the settings CUI needs, AI stays off and MFA is required. See hardening.ts. */
   cuiMode: boolean;
   /** Minutes without activity before a session ends (SESSION_IDLE_MINUTES). 0 is off; CUI mode makes it 15 by default and at most 30. */
@@ -96,7 +98,7 @@ export interface Config {
 export const DEFAULT_APP_NAME = "Phasewick";
 import { DEFAULT_AI_TIME_ZONE, resolveAiTimeZone } from "./time-context.js";
 import { legacyList } from "./legacy-features.js";
-import { parseQaAccountEmails } from "./qa-accounts.js";
+import { parseLockdownAllowEmails, parseQaAccountEmails } from "./qa-accounts.js";
 import { parseHardening, parseTrustProxy } from "./hardening.js";
 export { DEFAULT_AI_TIME_ZONE } from "./time-context.js";
 export { legacyList, legacyOn, LEGACY_TOKENS, legacyBodyAttrs, type LegacyToken } from "./legacy-features.js";
@@ -176,6 +178,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     proposalProMaxTokens: clampInt(env.PROPOSAL_PRO_MAX_TOKENS, 4000, 1000, 8000),
     legacyFeatures: legacyList(env.LEGACY_FEATURES),
     qaAccountEmails: parseQaAccountEmails(env.QA_ACCOUNT_EMAILS),
+    lockdownAllowEmails: parseLockdownAllowEmails(env.LOCKDOWN_ALLOW_EMAILS),
     ...hardening,
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     ...overrides
