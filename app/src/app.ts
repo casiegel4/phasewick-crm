@@ -22,8 +22,7 @@ import { registerBackupRoutes } from "./backup.js";
 import { isLastActiveAdmin, registerAdminRoutes } from "./admin.js";
 import { exportColumns, registerCustomFieldRoutes } from "./custom.js";
 import { listSavedSearches, registerSavedSearchRoutes } from "./saved-searches.js";
-import { aiRoleOk, aiStatus, loadAiConfig, registerAiRoutes, type AiDeps } from "./ai.js";
-import { registerAiProviderRoutes, withAiProviderSettings } from "./ai-providers.js";
+import { aiKeyFromEnv, aiRoleOk, aiStatus, loadAiConfig, registerAiRoutes, type AiDeps } from "./ai.js";
 import { registerAiScoreRoute, withAiSuggestions } from "./ai-score.js";
 import { registerSearchRoutes } from "./search.js";
 import { logAiAssist } from "./ai-notice.js";
@@ -74,12 +73,10 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   }
   // The active brand layer's company proposal outline, if it has one (seeded once).
   seedBrandProposalTemplate(db, config);
-  // Settings > AI models (ai-providers.ts) can change the provider, model and key per call; with nothing saved there
-  // every call uses these env settings exactly as before.
-  const ai: AiDeps = withAiProviderSettings(db, {
-    config: loadAiConfig(process.env), apiKey: () => process.env.ANTHROPIC_API_KEY, fetch: (...a) => globalThis.fetch(...a),
-    secretKeyRaw: process.env.AI_KEY_ENCRYPTION_KEY || process.env.MFA_ENCRYPTION_KEY, ...extra.ai
-  });
+  // One AI provider and model per site, fixed by AI_PROVIDER and AI_MODEL; the key comes from the matching env secret.
+  const ai: AiDeps = {
+    config: loadAiConfig(process.env), apiKey: () => aiKeyFromEnv(process.env), fetch: (...a) => globalThis.fetch(...a), ...extra.ai
+  };
   const auth: AuthConfig = { ...loadAuthConfig(process.env, config.publicUrl), ...extra.auth };
   const sam: SamDeps = { config: loadSamConfig(process.env), apiKey: () => process.env.SAM_GOV_API_KEY, fetch: (...a) => globalThis.fetch(...a), ...extra.sam };
   const govwin: GovwinDeps = { credentials: govwinFromEnv(process.env), ...extra.govwin };
@@ -468,7 +465,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   registerCustomFieldRoutes(app, db, { requireUser, deny, actorOf });
   registerSavedSearchRoutes(app, db, { requireUser, deny, actorOf });
   const aiRuntime = registerAiRoutes(app, db, { requireUser, deny, actorOf }, ai, { assistantEnabled: config.aiAssistantEnabled });
-  registerAiProviderRoutes(app, db, { requireUser, deny, actorOf }, ai, aiRuntime);
   registerAiScoreRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime);
   registerAiImportRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.setAsidesEnabled);
   const memoryCfg: AiMemoryConfig = { enabled: config.aiMemoryEnabled, autoExtract: config.aiMemoryAutoExtract };

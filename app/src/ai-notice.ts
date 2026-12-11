@@ -103,6 +103,6 @@ export function logAiAssist(db: DB, actor: Actor, fillId: unknown, pursuitId: st
     const p = typeof proposal[k] === "string" ? proposal[k] : "", s = saved[k] == null ? "" : String(saved[k]);
     if (p && s === p) kept.push(k); else if (s !== p) edited.push(k);
   }
-  logActivity(db, actor, "ai_assist", "pursuit", pursuitId, `AI-assisted: fields pre-filled from a pasted notice by ${row.model}; reviewed and saved by ${actor.email}`, { kept, edited, model: row.model });
+  logActivity(db, actor, "ai_assist", "pursuit", pursuitId, `AI-assisted: fields pre-filled from a pasted notice; reviewed and saved by ${actor.email}`, { kept, edited, model: row.model });
   db.prepare("UPDATE ai_usage SET result = ? WHERE id = ?").run(JSON.stringify({ ...res, usedFor: pursuitId }), id);
 }

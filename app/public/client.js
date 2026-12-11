@@ -1007,7 +1007,7 @@
     return `<div class="why ai-sugg">
       <div class="why-head"><div class="why-total ${esc(band.cls)}${aiRing ? " why-ring" : ""}" aria-hidden="true">${aiRing}<span class="why-ring-val"><b>${esc(s.score)}</b><small>of 100</small></span></div>
         <div class="grow"><strong>${esc(band.label)} fit, suggested by AI<span class="sr-only">, AI suggested score ${esc(s.score)} out of 100</span></strong>
-          <p class="small muted">${esc(s.model)} · ${esc(fmtStamp(s.createdAt))}</p></div>
+          <p class="small muted">Suggested ${esc(fmtStamp(s.createdAt))}</p></div>
         ${s.stale ? '<span class="badge b-amber">Stale</span>' : ""}</div>
       <p class="ai-reason">${esc(s.reason)}</p>
       ${s.stale ? `<p class="callout small">${icon("clock")}<span>The pursuit changed after this suggestion.</span></p>` : ""}
@@ -2282,7 +2282,7 @@
   // LEGACY_FEATURES=settings-tabs (D42): Integrations section icon back to external.
   const SETTINGS_SECTIONS_BASE = () => {
     const intIcon = A.legacy && A.legacy("settings-tabs") ? "external" : "sliders";
-    return [["users", "Users", "user", "set-users"], ["permissions", "Role permissions", "lock", "set-perms"], ["profile", "Match-score profile", "sliders", "set-profile"], ["ai", "AI assistance", "ai", "set-ai"], ["aimodels", "AI models", "sliders", "set-ai-models"], ["agreements", "Agreement reminders", "clock", "set-agr"], ["backup", "Backup and restore", "download", "set-backup"], ["datamodel", "Data model", "board", "set-dm"], ["security", "Security", "lock", "set-sec"], ["integrations", "Integrations", intIcon, "set-int"]];
+    return [["users", "Users", "user", "set-users"], ["permissions", "Role permissions", "lock", "set-perms"], ["profile", "Match-score profile", "sliders", "set-profile"], ["ai", "AI assistance", "ai", "set-ai"], ["agreements", "Agreement reminders", "clock", "set-agr"], ["backup", "Backup and restore", "download", "set-backup"], ["datamodel", "Data model", "board", "set-dm"], ["security", "Security", "lock", "set-sec"], ["integrations", "Integrations", intIcon, "set-int"]];
   };
   // The Company profile section is appended only when its flag is on; with it off, Settings has
   // exactly the base sections. FOR-28 S1: in-app icons (not external-link) for Connections sections.
@@ -2292,8 +2292,8 @@
   // The optional Company profile section folds into General when its flag is on.
   // LEGACY_FEATURES=settings-tabs restores #49 tab names/split (Data & Backups, Integrations icon=external).
   const SETTINGS_TABS_BASE = () => (A.legacy && A.legacy("settings-tabs")
-    ? [["General", "sliders", ["profile", "ai", "aimodels", "agreements"]], ["Users & Permissions", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Data & Backups", "download", ["datamodel", "backup"]], ["Integrations", "external", ["integrations"]]]
-    : [["General", "sliders", ["profile", "ai", "aimodels", "agreements", "datamodel", "backup"]], ["People", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Connections", "list", ["integrations"]]]);
+    ? [["General", "sliders", ["profile", "ai", "agreements"]], ["Users & Permissions", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Data & Backups", "download", ["datamodel", "backup"]], ["Integrations", "external", ["integrations"]]]
+    : [["General", "sliders", ["profile", "ai", "agreements", "datamodel", "backup"]], ["People", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Connections", "list", ["integrations"]]]);
   const SETTINGS_TABS = () => {
     const tabs = SETTINGS_TABS_BASE().map(([label, ic, keys]) => [label, ic, keys.slice()]);
     if (A.db && A.db.companyProfile) tabs[0][2].splice(1, 0, "companyknowledge");
@@ -2305,7 +2305,6 @@
     profile: "The NAICS codes, set-asides and vehicles behind every match score.",
     companyknowledge: "Facts about your company the AI can use in its answers. Separate from the match-score profile.",
     ai: "Whether AI help is on, and how much of today's limit is used. Counted by the server.",
-    aimodels: "Which AI answers here: Claude directly or a model on OpenRouter, for everyday AI and for proposal drafts. Changes apply on the next AI request. Only Admins see this.",
     agreements: "How many days before a teaming agreement or NDA expires its renewal follow-up is added to Follow-ups due.",
     security: `Sign-in rules for everyone: two-step sign-in (MFA) and single sign-on. Your own password and MFA are in <a href="#/account">Account security</a>.`,
     datamodel: "Extra fields on partners, contacts and pursuits, shown in forms and on record pages.",
@@ -2353,7 +2352,7 @@
         datamodel: A.can("manageSchema") ? `<button type="button" class="btn sm" data-action="new-field">${icon("plus")}New field</button>` : ""
       };
       const skelRow = (kind, lbl) => (A.ui && A.ui.skeleton ? A.ui.skeleton(kind, { count: 3, label: lbl }) : '<p class="muted small">Loading…</p>');
-      const body = { users: `<div id="user-results">${skelRow("table", "Loading users…")}</div>`, permissions: `<div id="perm-results">${skelRow("table", "Loading permissions…")}</div>`, profile: `<div id="profile-editor"></div>`, companyknowledge: `<div id="company-knowledge-editor">${skelRow("text", "Loading company knowledge…")}</div>`, ai: `<div id="ai-usage">${skelRow("text", "Loading AI usage…")}</div>`, aimodels: `<div id="ai-models">${skelRow("text", "Loading AI models…")}</div>`, agreements: `<div id="agr-settings">${skelRow("text", "Loading agreement settings…")}</div>`, backup: `<div id="backup-tools"></div>`, datamodel: `<div id="dm-results">${skelRow("table", "Loading data model…")}</div>`, security: `<div id="sec-results">${skelRow("text", "Loading security settings…")}</div>`, integrations: `<div id="int-results">${skelRow("cards", "Loading integrations…")}</div>` };
+      const body = { users: `<div id="user-results">${skelRow("table", "Loading users…")}</div>`, permissions: `<div id="perm-results">${skelRow("table", "Loading permissions…")}</div>`, profile: `<div id="profile-editor"></div>`, companyknowledge: `<div id="company-knowledge-editor">${skelRow("text", "Loading company knowledge…")}</div>`, ai: `<div id="ai-usage">${skelRow("text", "Loading AI usage…")}</div>`, agreements: `<div id="agr-settings">${skelRow("text", "Loading agreement settings…")}</div>`, backup: `<div id="backup-tools"></div>`, datamodel: `<div id="dm-results">${skelRow("table", "Loading data model…")}</div>`, security: `<div id="sec-results">${skelRow("text", "Loading security settings…")}</div>`, integrations: `<div id="int-results">${skelRow("cards", "Loading integrations…")}</div>` };
       const section = k => {
         const [, label, , sid] = sections.find(x => x[0] === k);
         return `<section class="card set-sec set-main" id="${esc(sid)}" aria-labelledby="${esc(sid)}-h"><div class="card-head"><div class="set-title"><h2 id="${esc(sid)}-h" tabindex="-1">${esc(label)}</h2><p class="set-help">${SETTINGS_HELP[k]}</p></div>${action[k] || ""}</div>${body[k]}</section>`;
@@ -2364,7 +2363,7 @@
       const load = {
         profile: () => this.profile(el), companyknowledge: () => this.companyKnowledge(el), users: () => this.users(el), permissions: () => this.perms(el), backup: () => this.backup(el),
         datamodel: () => this.dataModel(el), security: () => (A.securitySettings ? A.securitySettings(el) : null),
-        integrations: () => (A.integrationsSettings ? A.integrationsSettings(el) : null), ai: () => this.aiUsage(el), aimodels: () => this.aiModels(el), agreements: () => this.agreements(el)
+        integrations: () => (A.integrationsSettings ? A.integrationsSettings(el) : null), ai: () => this.aiUsage(el), agreements: () => this.agreements(el)
       };
       await Promise.all(tab[2].map(k => load[k]()));
       // Scrolled once the sections above it have their full height.
@@ -2489,126 +2488,6 @@
       $$("[data-dm-entity]", box).forEach(b => b.addEventListener("click", () => { this.dmEntity = b.dataset.dmEntity; this.dataModel(el); }));
     },
     // ---------- end custom fields ----------
-    // Settings > AI models (Admin only, server-checked too): API keys per provider, the model for everyday AI and for
-    // proposal drafts, a Test button and today's calls. Saved keys never come back from the server; only their last four.
-    async aiModels(el) {
-      const box = $("#ai-models", el);
-      if (!box) return;
-      const LABEL = { anthropic: "Claude (Anthropic)", openrouter: "OpenRouter" };
-      const PREFIX = { anthropic: "sk-ant-", openrouter: "sk-or-" };
-      let s;
-      try { s = await A.api("GET", "/api/ai/providers"); } catch (err) { box.innerHTML = `<p class="small err-text">${esc(err.message)}</p>`; return; }
-      if (!box.isConnected) return;
-      const hasKey = p => !!(s.keys[p].saved && !s.keys[p].unreadable) || (p === "anthropic" && s.keys.anthropic.fromServer);
-      const lists = {};
-      await Promise.all(["anthropic", "openrouter"].filter(hasKey).map(async p => {
-        try { lists[p] = (await A.api("GET", `/api/ai/providers/models?provider=${p}`)).models; } catch (err) { lists[p] = { error: err.message }; }
-      }));
-      if (!box.isConnected) return;
-      const fid = A.uid("aim");
-      const per = n => (n == null ? "" : n > 0 && n < 0.01 ? "under $0.01" : `$${Math.round(Number(n) * 100) / 100}`);
-      const priceText = m => (m.priceIn == null || m.priceOut == null ? "" : m.priceIn === 0 && m.priceOut === 0 ? " · free" : ` · ${per(m.priceIn)} in / ${per(m.priceOut)} out per million tokens`);
-      const keyState = p => {
-        const k = s.keys[p];
-        if (k.saved && k.unreadable) return A.ui.tag("Paste again", { tone: "bad" });
-        if (k.saved) return A.ui.tag(`Saved, ends in ${k.hint}`, { tone: "ok" });
-        if (p === "anthropic" && k.fromServer) return A.ui.tag("Set on the server", { tone: "info" });
-        return A.ui.tag("Not set", { tone: "neutral" });
-      };
-      const keyBlock = p => `<div class="aim-key" data-aim-provider="${esc(p)}">
-          <div class="aim-key-head"><strong>${esc(LABEL[p])}</strong>${keyState(p)}</div>
-          <form class="aim-key-form sec-row" novalidate>
-            <label class="sr-only" for="${esc(fid)}-${esc(p)}">${esc(LABEL[p])} API key</label>
-            <input type="password" id="${esc(fid)}-${esc(p)}" name="key" autocomplete="off" spellcheck="false" placeholder="${esc(PREFIX[p])}…"${s.canSaveKeys ? "" : " disabled"}>
-            <button type="submit" class="btn sm"${s.canSaveKeys ? "" : " disabled"}>${s.keys[p].saved ? "Replace key" : "Save key"}</button>
-            ${s.keys[p].saved ? `<button type="button" class="btn ghost sm" data-aim-remove="${esc(p)}">Remove</button>` : ""}
-          </form>
-          <p class="small aim-key-status" role="status"></p></div>`;
-      const options = (tier, cur) => {
-        const dflt = tier === "pro" ? s.serverDefault.proModel : s.serverDefault.model;
-        const groups = ["anthropic", "openrouter"].filter(p => Array.isArray(lists[p])).map(p => {
-          const ids = new Set(lists[p].map(m => m.id));
-          const extra = cur.startsWith(p + ":") && !ids.has(cur.slice(p.length + 1)) ? `<option value="${esc(cur)}" selected>${esc(cur.slice(p.length + 1))}</option>` : "";
-          return `<optgroup label="${esc(LABEL[p])}">${extra}${lists[p].map(m => {
-            const v = `${p}:${m.id}`;
-            return `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(m.name + priceText(m))}</option>`;
-          }).join("")}</optgroup>`;
-        }).join("");
-        const orphan = cur !== "default" && !["anthropic", "openrouter"].some(p => cur.startsWith(p + ":") && Array.isArray(lists[p])) ? `<option value="${esc(cur)}" selected>${esc(cur.replace(":", ": "))}</option>` : "";
-        return `<option value="default"${cur === "default" ? " selected" : ""}>Server default (${esc(dflt)})</option>${orphan}${groups}`;
-      };
-      const listErrors = ["anthropic", "openrouter"].filter(p => lists[p] && lists[p].error).map(p => `<p class="small err-text">${esc(lists[p].error)}</p>`).join("");
-      const now = t => `${esc(LABEL[s.effective[t].provider])}, <span class="mono">${esc(s.effective[t].model)}</span>`;
-      const used = Number(s.usage.used || 0), cap = Math.max(Number(s.usage.cap || 0), 0), pct = cap ? Math.min(100, Math.round((used / cap) * 100)) : 0;
-      const modelField = (tier, label, help) => `<div class="field"><label class="lbl" for="${esc(fid)}-${esc(tier)}">${esc(label)}</label>
-          <div class="sec-row aim-pick"><select id="${esc(fid)}-${esc(tier)}" name="${esc(tier)}" aria-describedby="${esc(fid)}-${esc(tier)}-help">${options(tier, s[tier])}</select>
-          <button type="button" class="btn ghost sm" data-aim-test="${esc(tier)}">Test</button></div>
-          <p class="help" id="${esc(fid)}-${esc(tier)}-help">${esc(help)}</p><p class="small aim-test-status" data-aim-test-status="${esc(tier)}" role="status"></p></div>`;
-      box.innerHTML = `
-        ${s.offReason ? `<p class="callout small">${icon("ai")}<span>${esc(s.offReason)}</span></p>` : s.enabled ? "" : `<p class="callout small">${icon("ai")}<span>AI is off right now. Save a key and pick a model below, or ask whoever runs the server to turn AI on.</span></p>`}
-        ${(s.warnings || []).map(w => `<p class="callout small">${icon("ai")}<span>${esc(w)}</span></p>`).join("")}
-        <div class="bk-block"><h3>API keys</h3>
-          <p class="small muted">Paste a key once. It's checked with the provider, stored encrypted, and never shown again, only its last four characters.</p>
-          ${s.canSaveKeys ? "" : `<p class="callout small">${icon("lock")}<span>Keys can't be saved until encryption is turned on for this server. Ask whoever runs the server to set it up.</span></p>`}
-          ${keyBlock("anthropic")}${keyBlock("openrouter")}</div>
-        <div class="bk-block"><h3>Models</h3>${listErrors}
-          ${hasKey("anthropic") || hasKey("openrouter") ? "" : `<p class="small muted">Save a key above to see each provider's models.</p>`}
-          <form class="form aim-models" novalidate>
-            ${modelField("base", "Everyday AI", "Chat, notice summaries, match scores, imports and the rest.")}
-            ${modelField("pro", "Proposal drafts", "The long sectioned proposal drafts. Server default follows the Proposal draft model setting under AI help. Picking a model here replaces that setting and the per-draft choice.")}
-            ${hasKey("openrouter") ? `<label class="sec-row aim-zdr"><input type="checkbox" name="openrouterZdr"${s.openrouterZdr ? " checked" : ""}> <span>OpenRouter: only use providers that keep no data</span></label>
-              <p class="help">On by default. OpenRouter then sends requests only to providers that don't store prompts or train on them. Some models have no such provider, and Test will say so.</p>` : ""}
-            <div class="sec-row"><button type="submit" class="btn">Save models</button><p class="small aim-save-status" role="status"></p></div>
-          </form></div>
-        <div class="bk-block"><h3>Right now</h3>
-          <dl class="kv"><dt>Everyday AI</dt><dd>${now("base")}</dd><dt>Proposal drafts</dt><dd>${now("pro")}</dd></dl>
-          <div class="meter-wrap"><div class="meter-top"><span id="${esc(fid)}-meter" class="lbl">Today's calls</span><span class="small muted">${esc(A.fmtNum(used))} of ${esc(A.fmtNum(cap))}</span></div>
-            <div class="meter${pct >= 90 ? " is-high" : ""}" role="progressbar" aria-labelledby="${esc(fid)}-meter" aria-valuemin="0" aria-valuemax="${esc(cap)}" aria-valuenow="${esc(Math.min(used, cap))}" aria-valuetext="${esc(`${A.fmtNum(used)} of ${A.fmtNum(cap)} calls used today`)}"><span class="meter-bar" style="width:${esc(pct)}%"></span></div></div>
-          <p class="small muted ai-note">Every call counts toward the daily limit, Test calls too. It resets at midnight UTC.</p></div>`;
-      const reload = () => this.aiModels(el);
-      $$(".aim-key", box).forEach(row => {
-        const p = row.dataset.aimProvider, form = $("form", row), status = $(".aim-key-status", row);
-        form.addEventListener("submit", async e => {
-          e.preventDefault();
-          const input = form.elements.key, btn = $('button[type="submit"]', form);
-          if (!input.value.trim()) { status.textContent = "Paste the key first."; status.classList.add("err-text"); input.focus(); return; }
-          btn.disabled = true; status.classList.remove("err-text"); status.textContent = "Checking the key…";
-          try {
-            await A.api("PUT", `/api/ai/providers/keys/${p}`, { key: input.value.trim() });
-            input.value = "";
-            A.toast(`${LABEL[p]} key saved.`);
-            reload();
-          } catch (err) { input.value = ""; status.textContent = err.message; status.classList.add("err-text"); btn.disabled = false; }
-        });
-        const rm = $("[data-aim-remove]", row);
-        if (rm) rm.addEventListener("click", () => A.confirm({
-          title: `Remove the ${LABEL[p]} key?`, confirmLabel: "Remove key", danger: true,
-          message: `AI that uses ${esc(LABEL[p])} goes back to the server default until a key is saved again.`,
-          onConfirm: async () => { try { await A.api("DELETE", `/api/ai/providers/keys/${p}`); A.toast(`${LABEL[p]} key removed.`); reload(); } catch (err) { A.toast(err.message); } }
-        }));
-      });
-      const form = $(".aim-models", box), saveStatus = $(".aim-save-status", box);
-      const zdr = () => { const c = form.elements.openrouterZdr; return c ? c.checked : undefined; };
-      $$("[data-aim-test]", box).forEach(b => b.addEventListener("click", async () => {
-        const tier = b.dataset.aimTest, out = $(`[data-aim-test-status="${tier}"]`, box);
-        b.disabled = true; out.classList.remove("err-text"); out.textContent = "Testing…";
-        try {
-          const r = await A.api("POST", "/api/ai/providers/test", { choice: form.elements[tier].value, tier, openrouterZdr: zdr() });
-          out.textContent = r.ok ? `Works. ${r.model} answered in ${A.fmtNum(Math.round(r.ms / 100) / 10)} seconds.` : r.error;
-          if (!r.ok) out.classList.add("err-text");
-        } catch (err) { out.textContent = err.message; out.classList.add("err-text"); }
-        b.disabled = false;
-      }));
-      form.addEventListener("submit", async e => {
-        e.preventDefault();
-        const btn = $('button[type="submit"]', form);
-        btn.disabled = true; saveStatus.classList.remove("err-text"); saveStatus.textContent = "Saving…";
-        const body = { base: form.elements.base.value, pro: form.elements.pro.value };
-        if (zdr() !== undefined) body.openrouterZdr = zdr();
-        try { await A.api("PUT", "/api/ai/providers", body); A.toast("AI models saved."); reload(); }
-        catch (err) { saveStatus.textContent = err.message; saveStatus.classList.add("err-text"); btn.disabled = false; }
-      });
-    },
     async aiUsage(el) {
       const box = $("#ai-usage", el);
       let u;
@@ -2620,7 +2499,6 @@
         <div class="meter-wrap"><div class="meter-top"><span id="ai-meter-l" class="lbl">Today's calls</span><span class="small muted">${esc(n(used))} of ${esc(n(cap))}</span></div>
           <div class="meter${pct >= 90 ? " is-high" : ""}" role="progressbar" aria-labelledby="ai-meter-l" aria-valuemin="0" aria-valuemax="${esc(cap)}" aria-valuenow="${esc(Math.min(used, cap))}" aria-valuetext="${esc(`${n(used)} of ${n(cap)} calls used today`)}"><span class="meter-bar" style="width:${esc(pct)}%"></span></div></div>
         <dl class="kv">
-          <dt>Model</dt><dd>${esc(u.model)}</dd>
           <dt>Today</dt><dd>${esc(n(u.today.calls))} of ${esc(n(u.dailyCap))} calls, ${esc(n(u.today.inputTokens))} input / ${esc(n(u.today.outputTokens))} output tokens</dd>
           <dt>Last 30 days</dt><dd>${esc(n(u.last30.calls))} ${u.last30.calls === 1 ? "call" : "calls"}, ${cost > 0 && cost < 0.01 ? `under ${esc(A.fmtMoney(0.01))}` : `about ${esc(A.fmtMoney(cost))}`}</dd>
         </dl>

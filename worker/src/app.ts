@@ -29,7 +29,6 @@ import { isLastActiveAdmin, registerAdminRoutes } from "../../app/src/admin.js";
 import { exportColumns, registerCustomFieldRoutes } from "../../app/src/custom.js";
 import { listSavedSearches, registerSavedSearchRoutes } from "../../app/src/saved-searches.js";
 import { aiRoleOk, aiStatus, loadAiConfig, registerAiRoutes, type AiDeps } from "../../app/src/ai.js";
-import { registerAiProviderRoutes, withAiProviderSettings } from "../../app/src/ai-providers.js";
 import { registerAiScoreRoute, withAiSuggestions } from "../../app/src/ai-score.js";
 import { registerSearchRoutes } from "../../app/src/search.js";
 import { logAiAssist } from "../../app/src/ai-notice.js";
@@ -80,9 +79,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   }
   // The active brand layer's company proposal outline, if it has one (seeded once).
   seedBrandProposalTemplate(db, config);
-  // Settings > AI models (ai-providers.ts) can change the provider, model and key per call; with nothing saved there
-  // every call uses the env settings passed in extra.ai exactly as before.
-  const ai: AiDeps = withAiProviderSettings(db, { config: loadAiConfig({}), apiKey: () => undefined, fetch: (...a) => globalThis.fetch(...a), ...extra.ai });
+  // One AI provider and model per site, fixed by AI_PROVIDER and AI_MODEL (passed in extra.ai by index.ts).
+  const ai: AiDeps = { config: loadAiConfig({}), apiKey: () => undefined, fetch: (...a) => globalThis.fetch(...a), ...extra.ai };
   const auth: AuthConfig = { ...loadAuthConfig({}, config.publicUrl), ...extra.auth };
   const sam: SamDeps = { config: loadSamConfig({}), apiKey: () => undefined, fetch: (...a) => globalThis.fetch(...a), ...extra.sam };
   const govwin: GovwinDeps = { credentials: govwinFromEnv({}), ...extra.govwin };
@@ -461,7 +459,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   registerCustomFieldRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   registerSavedSearchRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   const aiRuntime = registerAiRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, { assistantEnabled: config.aiAssistantEnabled });
-  registerAiProviderRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime);
   registerAiScoreRoute(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime);
   registerAiImportRoute(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.setAsidesEnabled);
   const memoryCfg: AiMemoryConfig = { enabled: config.aiMemoryEnabled, autoExtract: config.aiMemoryAutoExtract };

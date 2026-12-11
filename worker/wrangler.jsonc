@@ -38,8 +38,10 @@
     // Auto-send stays off on iqsig (see docs/welcome-email.md) so we spend nothing.
     "FORCE_PASSWORD_CHANGE_ON_CREATE": "1",
     // Ask AI. Branding needs no var: APP_NAME stays "Phasewick" and APP_LOGO stays unset
-    // (Phasewick default). The ANTHROPIC_API_KEY secret is NOT in this file: until
-    // `wrangler secret put ANTHROPIC_API_KEY -c wrangler.jsonc` is run, every AI route answers 503 and nothing calls out.
+    // (Phasewick default). One AI provider and model per site: AI_PROVIDER (anthropic or openrouter) and AI_MODEL,
+    // both optional (default anthropic, claude-haiku-5-5). The key secret (ANTHROPIC_API_KEY, or OPENROUTER_API_KEY when
+    // AI_PROVIDER=openrouter) is NOT in this file: until `wrangler secret put ANTHROPIC_API_KEY -c wrangler.jsonc` is run,
+    // every AI route answers 503 ("AI isn't set up") and nothing calls out.
     "AI_ENABLED": "1",
     "AI_ASSISTANT_ENABLED": "1",
     "AI_DAILY_CAP": "150",

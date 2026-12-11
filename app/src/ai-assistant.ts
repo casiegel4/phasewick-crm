@@ -9,7 +9,7 @@ import { COLLECTIONS, canSeePursuit, getOne, list, type SessionUser } from "./re
 import { valuation } from "./pipeline.js";
 import { loadDefs, ownValue, type FieldDef } from "./custom.js";
 import { canSeeClient, enrichContactsWithClient, enrichPursuitsWithClient, getClientRow } from "./clients.js";
-import { AI_OFF_MESSAGE, aiEnabled, type AiDeps, type AiMessage, type AiRuntime } from "./ai.js";
+import { AI_NOT_SET_UP_MESSAGE, AI_OFF_MESSAGE, aiEnabled, type AiDeps, type AiMessage, type AiRuntime } from "./ai.js";
 import { nowContextLine } from "./time-context.js";
 import { appendMemoryToSystem, type AiMemoryConfig } from "./ai-memory.js";
 import { appendCompanyProfileToSystem } from "./company-profile.js";
@@ -500,7 +500,8 @@ export function registerAiAssistantRoute(
       return reply.code(403).send({ error: "Only Admins, Editors and Managers can use Ask AI.", code: "forbidden" });
     }
     if (!aiEnabled(deps)) {
-      return reply.code(503).send({ error: AI_OFF_MSG });
+      // AI allowed on this site but no key yet: a plain "isn't set up" message rather than "turned off".
+      return reply.code(503).send(deps.config.enabled ? { error: AI_NOT_SET_UP_MESSAGE, code: "ai_not_set_up" } : { error: AI_OFF_MSG });
     }
 
     const body = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;

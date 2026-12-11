@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, addUser, login, setup } from "./helpers.js";
-import { aiGate, createAiRuntime, extractJson, loadAiConfig, type AiConfig, type AiDeps } from "../src/ai.js";
+import { aiGate, aiKeyFromEnv, createAiRuntime, extractJson, loadAiConfig, type AiConfig, type AiDeps } from "../src/ai.js";
 
 const KEY = "test-key-not-real";
 const OFF = "AI features are turned off. Ask an Admin to turn on AI."; // FOR-28 G3: no env-var name on screen
+const NOT_SET_UP = "AI isn't set up on this site yet. Ask an Admin to add an AI key.";
 
 interface Sent { url: string; headers: Record<string, string>; body: any; signal?: AbortSignal }
 type Respond = (s: Sent) => Response | Promise<Response>;
@@ -35,12 +36,10 @@ async function rig(o: { config?: Partial<AiConfig>; env?: Record<string, string>
 
 test("loadAiConfig: defaults, AI_ENABLED, clamping, base URL", () => {
   const d = loadAiConfig({});
-  assert.deepEqual(d, { enabled: true, model: "claude-haiku-5-5", baseUrl: "https://api.anthropic.com", dailyCap: 200, perUserPerMinute: 6, timeoutMs: 20000,
-    maxInputChars: 12000, maxTokens: 1024, priceInPerMTok: 0.1, priceOutPerMTok: 0.5,
-    proModel: "claude-sonnet-5-5", proPriceInPerMTok: 2, proPriceOutPerMTok: 10 });
-  const pm = loadAiConfig({ AI_PRO_MODEL: "claude-haiku-5-5", AI_PRO_PRICE_IN_PER_MTOK: "0.1", AI_PRO_PRICE_OUT_PER_MTOK: "0.5" });
-  assert.equal(pm.proModel, "claude-haiku-5-5"); assert.equal(pm.proPriceInPerMTok, 0.1); assert.equal(pm.proPriceOutPerMTok, 0.5);
-  assert.equal(loadAiConfig({ AI_PRO_MODEL: "bad model; rm" }).proModel, "claude-sonnet-5-5");
+  assert.deepEqual(d, { enabled: true, provider: "anthropic", model: "claude-haiku-5-5", baseUrl: "https://api.anthropic.com", dailyCap: 200, perUserPerMinute: 6, timeoutMs: 20000,
+    maxInputChars: 12000, maxTokens: 1024, priceInPerMTok: 0.1, priceOutPerMTok: 0.5 });
+  // Old per-feature model settings are ignored: one model per site.
+  assert.ok(!("proModel" in loadAiConfig({ AI_PRO_MODEL: "claude-sonnet-5-5" })));
   for (const v of ["0", "false", "FALSE", " 0 "]) assert.equal(loadAiConfig({ AI_ENABLED: v }).enabled, false, v);
   for (const v of ["1", "true", ""]) assert.equal(loadAiConfig({ AI_ENABLED: v }).enabled, true, v);
   const c = loadAiConfig({ AI_DAILY_CAP: "-5", AI_RATE_PER_MINUTE: "100000", AI_TIMEOUT_MS: "abc", AI_MAX_TOKENS: "10", AI_MODEL: "bad model; rm", AI_PRICE_IN_PER_MTOK: "2.5" });
@@ -59,7 +58,7 @@ test("status: off without a key, no key details leak; bootstrap and /me carry AI
   const res = await a.get("/api/ai/status");
   assert.equal(res.statusCode, 200);
   const s = res.json();
-  assert.deepEqual(s, { enabled: false, model: null, canUse: true, features: ["fill_notice", "fit_score", "opportunity_match", "import_map", "report_organize"], reason: OFF });
+  assert.deepEqual(s, { enabled: false, model: null, canUse: true, features: ["fill_notice", "fit_score", "opportunity_match", "import_map", "report_organize"], reason: NOT_SET_UP });
   assert.deepEqual((await a.get("/api/bootstrap")).json().ai, { enabled: false, model: null, canUse: true });
   assert.equal((await a.get("/api/auth/me")).json().permissions.useAi, true);
   assert.deepEqual(await call(), { ok: false, status: 503, message: OFF });
@@ -141,36 +140,56 @@ test("request shape sent to the Messages API", async () => {
   for (const k of ["tools", "temperature", "top_p", "top_k", "thinking"]) assert.ok(!(k in s.body), k);
 });
 
-test("pro tier: sent to the pro model with server-side fallbacks; other calls stay on Haiku with no fallbacks", async () => {
-  const { rt, admin, call, sent, usage } = await rig({ env: { ANTHROPIC_BASE_URL: "http://127.0.0.1:9/" } });
-  assert.equal((await rt.call({ user: admin, feature: "proposal_draft", system: "Write one section.", prompt: "Section 1.", tier: "pro" })).ok, true);
+test("AI_MODEL sets the one model: a Sonnet-class model gets server-side fallbacks, Haiku never does", async () => {
+  const { call, sent, usage } = await rig({ env: { AI_MODEL: "claude-sonnet-5-5" } });
   assert.equal((await call()).ok, true);
-  const [pro, plain] = sent;
-  assert.equal(pro.body.model, "claude-sonnet-5-5");
-  assert.equal(pro.body.fallbacks, "default");
-  assert.equal(pro.headers["anthropic-beta"], "server-side-fallback-2026-07-01");
-  assert.deepEqual(pro.body.output_config, { effort: "low" });
-  for (const k of ["tools", "tool_choice", "temperature", "top_p", "top_k", "thinking"]) assert.ok(!(k in pro.body), k);
-  assert.equal(plain.body.model, "claude-haiku-5-5");
-  assert.ok(!("fallbacks" in plain.body));
-  assert.ok(!("anthropic-beta" in plain.headers));
-  assert.deepEqual(usage().map(r => r.model), ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+  assert.equal(sent[0].body.model, "claude-sonnet-5-5");
+  assert.equal(sent[0].body.fallbacks, "default");
+  assert.equal(sent[0].headers["anthropic-beta"], "server-side-fallback-2026-07-01");
+  assert.deepEqual(usage().map(r => r.model), ["claude-sonnet-5-5"]);
+  const plain = await rig();
+  assert.equal((await plain.call()).ok, true);
+  assert.equal(plain.sent[0].body.model, "claude-haiku-5-5");
+  assert.ok(!("fallbacks" in plain.sent[0].body));
+  assert.ok(!("anthropic-beta" in plain.sent[0].headers));
 });
 
-test("pro tier on Haiku (AI_PRO_MODEL) sends no fallbacks; usage prices pro rows at the pro rates", async () => {
-  const onHaiku = await rig({ env: { AI_PRO_MODEL: "claude-haiku-5-5" } });
-  assert.equal((await onHaiku.rt.call({ user: onHaiku.admin, feature: "proposal_draft", system: "s", prompt: "p", tier: "pro" })).ok, true);
-  assert.equal(onHaiku.sent[0].body.model, "claude-haiku-5-5");
-  assert.ok(!("fallbacks" in onHaiku.sent[0].body));
-  assert.ok(!("anthropic-beta" in onHaiku.sent[0].headers));
+test("AI_PROVIDER=openrouter: chat-completions shape, no-data-retention routing, default model, key from OPENROUTER_API_KEY", async () => {
+  const c = loadAiConfig({ AI_PROVIDER: "OpenRouter" });
+  assert.equal(c.provider, "openrouter");
+  assert.equal(c.model, "anthropic/claude-haiku-5-5");
+  assert.equal(c.baseUrl, "https://openrouter.ai/api/v1");
+  assert.equal(loadAiConfig({ AI_PROVIDER: "something-else" }).provider, "anthropic");
+  assert.equal(aiKeyFromEnv({ ANTHROPIC_API_KEY: "a-key", OPENROUTER_API_KEY: "o-key" }), "a-key");
+  assert.equal(aiKeyFromEnv({ AI_PROVIDER: "openrouter", ANTHROPIC_API_KEY: "a-key", OPENROUTER_API_KEY: "o-key" }), "o-key");
+  assert.equal(aiKeyFromEnv({ AI_PROVIDER: "openrouter", ANTHROPIC_API_KEY: "a-key" }), undefined);
+  assert.equal(aiKeyFromEnv({ ANTHROPIC_API_KEY: "  " }), undefined);
 
-  const { app, rt, admin, call } = await rig({ config: { priceInPerMTok: 1, priceOutPerMTok: 10, proPriceInPerMTok: 3, proPriceOutPerMTok: 15 } });
-  assert.equal((await call()).ok, true);
-  assert.equal((await rt.call({ user: admin, feature: "proposal_draft", system: "s", prompt: "p", tier: "pro" })).ok, true);
-  const u = (await (await login(app, ADMIN)).get("/api/ai/usage")).json();
-  assert.equal(u.model, "claude-haiku-5-5");
-  assert.equal(u.proModel, "claude-sonnet-5-5");
-  assert.equal(u.last30.approxCostUsd, Math.round(((120 * 1 + 34 * 10 + 120 * 3 + 34 * 15) / 1e6) * 10000) / 10000);
+  const { call, sent, usage } = await rig({
+    env: { AI_PROVIDER: "openrouter", OPENROUTER_BASE_URL: "http://127.0.0.1:9/api/v1" },
+    respond: () => json({ choices: [{ message: { content: "Hi from OpenRouter." }, finish_reason: "stop" }], usage: { prompt_tokens: 50, completion_tokens: 7 } })
+  });
+  const r = await call(undefined, "Notice text here.");
+  assert.equal(r.ok, true);
+  assert.equal(r.ok && r.text, "Hi from OpenRouter.");
+  assert.equal(sent[0].url, "http://127.0.0.1:9/api/v1/chat/completions");
+  assert.equal(sent[0].headers.authorization, `Bearer ${KEY}`);
+  assert.equal(sent[0].body.model, "anthropic/claude-haiku-5-5");
+  assert.deepEqual(sent[0].body.provider, { zdr: true, data_collection: "deny" });
+  assert.deepEqual(sent[0].body.messages, [{ role: "system", content: "Reply briefly." }, { role: "user", content: "Notice text here." }]);
+  assert.deepEqual(usage().map(x => [x.model, x.input_tokens, x.output_tokens]), [["anthropic/claude-haiku-5-5", 50, 7]]);
+});
+
+test("the old model-settings routes are gone", async () => {
+  const { app } = await rig();
+  const a = await login(app, ADMIN);
+  for (const [m, url] of [["GET", "/api/ai/pro-model"], ["PUT", "/api/ai/pro-model"], ["GET", "/api/ai/pro-draft-options"], ["GET", "/api/ai/providers"],
+    ["GET", "/api/ai/providers/models?provider=anthropic"], ["PUT", "/api/ai/providers"], ["PUT", "/api/ai/providers/keys/anthropic"], ["POST", "/api/ai/providers/test"]] as const) {
+    const res = m === "GET" ? await a.get(url) : await a.send(m, url, {});
+    assert.equal(res.statusCode, 404, `${m} ${url}`);
+  }
+  const u = (await a.get("/api/ai/usage")).json();
+  assert.ok(!("proModel" in u));
 });
 
 test("maxTokens per call cannot exceed the config; oversized input is refused before any call", async () => {

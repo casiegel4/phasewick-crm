@@ -8,7 +8,7 @@
 // against its SQLite storage. All database access is synchronous inside the object.
 import { DurableObject } from "cloudflare:workers";
 import { buildApp } from "./app.js";
-import { loadAiConfig, type AiDeps } from "../../app/src/ai.js";
+import { aiKeyFromEnv, loadAiConfig, type AiDeps } from "../../app/src/ai.js";
 import { loadAuthConfig } from "../../app/src/oidc.js";
 import { SCHEDULED_ACTOR, loadSamConfig, runSamSync, samConfigured, type SamDeps } from "../../app/src/sam.js";
 import { govwinFromEnv } from "../../app/src/govwin.js";
@@ -39,11 +39,9 @@ export interface Env {
 
 const samKey = (env: Env) => (typeof env.SAM_GOV_API_KEY === "string" && env.SAM_GOV_API_KEY.trim() ? env.SAM_GOV_API_KEY : undefined);
 export const samDepsFor = (env: Env): SamDeps => ({ config: loadSamConfig(env), apiKey: () => samKey(env), fetch: (...a) => globalThis.fetch(...a) });
-const envStr = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
 const aiDepsFor = (env: Env): AiDeps => ({
-  config: loadAiConfig(env), apiKey: () => envStr(env.ANTHROPIC_API_KEY), fetch: (...a) => globalThis.fetch(...a),
-  // Seals API keys saved in Settings > AI models. MFA_ENCRYPTION_KEY is the fallback.
-  secretKeyRaw: envStr(env.AI_KEY_ENCRYPTION_KEY) ?? envStr(env.MFA_ENCRYPTION_KEY)
+  // AI_PROVIDER picks the secret: ANTHROPIC_API_KEY (default) or OPENROUTER_API_KEY.
+  config: loadAiConfig(env), apiKey: () => aiKeyFromEnv(env), fetch: (...a) => globalThis.fetch(...a)
 });
 
 // Welcome and notification email: env.EMAIL is the optional send_email binding; without it (before Email Sending is

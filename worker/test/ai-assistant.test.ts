@@ -115,7 +115,12 @@ test("role gate: Admin, Editor and Manager allowed; Member and Viewer get 403; 5
   const off = await rig({ key: null });
   const offRes = await off.ask({ question: "Summarize pipeline." });
   assert.equal(offRes.statusCode, 503);
-  assert.equal(offRes.json().error, OFF);
+  assert.equal(offRes.json().error, "AI isn't set up on this site yet. Ask an Admin to add an AI key.", "no key: a polite not-set-up message");
+  assert.equal(offRes.json().code, "ai_not_set_up");
+  const disabled = await rig({ aiConfig: { enabled: false } });
+  const disabledRes = await disabled.ask({ question: "Summarize pipeline." });
+  assert.equal(disabledRes.statusCode, 503);
+  assert.equal(disabledRes.json().error, OFF, "AI_ENABLED=0 keeps the turned-off wording");
   const offMgr = await off.as("Manager");
   assert.equal((await off.ask({ question: "Hi" }, offMgr.client)).statusCode, 503, "Manager reaches 503 when AI is off");
   const offMember = await off.as("Member");

@@ -38,7 +38,7 @@ test("AL1: Show sign-ins switch; compact rows; Table default on desktop", () => 
 test("S1: four Settings tabs; in-app icons; FOR-22 owner sentence said once", () => {
   const client = read("client.js");
   // Default (LEGACY_FEATURES unset) keeps the four-tab IA; settings-tabs restores #49 names/icons.
-  assert.match(client, /\["General", "sliders", \["profile", "ai", "aimodels", "agreements", "datamodel", "backup"\]\]/);
+  assert.match(client, /\["General", "sliders", \["profile", "ai", "agreements", "datamodel", "backup"\]\]/);
   assert.match(client, /\["People", "user", \["users", "permissions"\]\]/);
   assert.match(client, /\["Connections", "list", \["integrations"\]\]/);
   assert.match(client, /A\.legacy\("settings-tabs"\)/);
