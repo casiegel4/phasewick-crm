@@ -1,0 +1,154 @@
+/* Phasewick brand layer for the Chat Home look (CHAT_HOME_ENABLED).
+   Loaded last, after chat-home-pages.css, by Phasewick pages (src/pages.ts).
+
+   The shared sheets recolor the app chrome to teal. This file swaps the same tokens, and the few rules that
+   hard-code the teal fill, for Phasewick's own palette from /brand/brand-sheet.html: deep indigo #2b2250 (hover
+   #3a2f72), link indigo #4a3d9a, orange #ff8a3d, soft lavender #efeaff. Neutrals, layout and components are unchanged.
+   Every selector repeats the one it overrides, so it wins on load order alone. Contrast targets (WCAG AA): text 4.5:1,
+   focus rings and control borders 3:1; the pairs are checked in app/test/phasewick-brand-css.test.ts. */
+
+/* 1. Light theme tokens */
+body.chat-shell {
+  --ch-accent: #3a2f72;
+  --ch-accent-hover: #2b2250;
+  --ch-accent-soft: rgba(58, 47, 114, .08);
+  --ch-accent-ring: rgba(74, 61, 154, .45);
+
+  --primary: #2b2250;
+  --primary-hover: #3a2f72;
+  --primary-soft: #efeaff;
+  --on-primary: #ffffff;
+  --link: #4a3d9a;
+  --focus-ring: #4a3d9a;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #4a3d9a;
+  --brand: #2b2250;
+  --brand-ink: #ffffff;
+  --purple: #4a3d9a;
+  --purple-soft: #efeaff;
+  --wm-a: #2b2250;
+  --wm-b: #ff8a3d;
+  --topbar-ring: #4a3d9a;
+  --c1: #3a2f72;
+  --c3: #6a7fd9;
+  --c8: #5d45b8;
+  --wn-bg: #f1edff;
+  --wn-link: #3a2f72;
+
+  /* Orange stays an accent, never body text: avatar fills and the wordmark. */
+  --pw-orange: #ff8a3d;
+  --pw-on-orange: #1b1033;
+}
+body.chat-shell .scrim {
+  background: rgba(27, 16, 51, .40);
+}
+
+/* 2. Dark theme tokens */
+[data-theme="dark"] body.chat-shell,
+html[data-theme="dark"] body.chat-shell {
+  --ch-accent: #a99cf0;
+  --ch-accent-hover: #c4baf7;
+  --ch-accent-soft: rgba(169, 156, 240, .14);
+  --ch-accent-ring: rgba(169, 156, 240, .45);
+
+  --primary: #a99cf0;
+  --primary-hover: #c4baf7;
+  --primary-soft: #2a2540;
+  --on-primary: #1b1033;
+  --link: #b3a8f3;
+  --focus-ring: #a99cf0;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #a99cf0;
+  --brand: #a99cf0;
+  --brand-ink: #1b1033;
+  --purple: #a99cf0;
+  --purple-soft: #2a2540;
+  --wm-a: #c4baf7;
+  --wm-b: #ff9a50;
+  --topbar-ring: #a99cf0;
+  --c1: #a99cf0;
+  --c3: #8b9cf0;
+  --c8: #c4baf7;
+  --wn-bg: #27223d;
+  --wn-link: #b3a8f3;
+
+  --pw-orange: #ff9a50;
+  --pw-on-orange: #1b1033;
+}
+html[data-theme="dark"] body.chat-shell.legacy-chat-bubbles,
+[data-theme="dark"] body.chat-shell.legacy-chat-bubbles {
+  --ch-accent: #c4baf7;
+  --ch-accent-hover: #d6cffa;
+  --ch-accent-soft: rgba(196, 186, 247, .14);
+  --ch-accent-ring: rgba(196, 186, 247, .4);
+}
+
+/* 3. Solid indigo fills for primary actions in dark (white on #5b4bc4). Same selectors as chat-home-dark.css. */
+html[data-theme="dark"] body.chat-shell .btn:not(.ghost):not(.danger):not(.danger-ghost),
+html[data-theme="dark"] body.chat-shell .top-create,
+html[data-theme="dark"] body.chat-shell .ai-msg-user .ai-bubble,
+html[data-theme="dark"] body.chat-shell .ch-send-btn,
+html[data-theme="dark"] body.chat-shell .ch-msg-user,
+html[data-theme="dark"] body.chat-shell .page-head .actions .btn:not(.ghost):not(.danger),
+html[data-theme="dark"] body.chat-shell [data-action="new-client"].btn,
+html[data-theme="dark"] body.chat-shell #qc-wrap.ch-qc-float .top-create {
+  background: #5b4bc4;
+  border-color: #5b4bc4;
+  color: #ffffff;
+}
+html[data-theme="dark"] body.chat-shell .btn:not(.ghost):not(.danger):not(.danger-ghost):hover,
+html[data-theme="dark"] body.chat-shell .top-create:hover,
+html[data-theme="dark"] body.chat-shell .top-create[aria-expanded="true"],
+html[data-theme="dark"] body.chat-shell .ch-send-btn:hover,
+html[data-theme="dark"] body.chat-shell .page-head .actions .btn:not(.ghost):not(.danger):hover,
+html[data-theme="dark"] body.chat-shell [data-action="new-client"].btn:hover,
+html[data-theme="dark"] body.chat-shell #qc-wrap.ch-qc-float .top-create:hover,
+html[data-theme="dark"] body.chat-shell #qc-wrap.ch-qc-float .top-create[aria-expanded="true"] {
+  background: #4c3db0;
+  border-color: #4c3db0;
+  color: #ffffff;
+}
+html[data-theme="dark"] body.chat-shell .btn:not(.ghost):not(.danger):not(.danger-ghost):disabled:hover {
+  background: #5b4bc4;
+  border-color: #5b4bc4;
+}
+html[data-theme="dark"] body.chat-shell .ch-cite:hover,
+html[data-theme="dark"] body.chat-shell .ch-src-num {
+  background: #5b4bc4;
+  color: #ffffff;
+}
+html[data-theme="dark"] body.chat-shell .page-head .actions a.btn.ghost[href="#/clients/report"],
+html[data-theme="dark"] body.chat-shell .page-head .actions a.btn.ghost[href="#/clients/report"]:visited {
+  color: #a99cf0;
+  border-color: color-mix(in srgb, #a99cf0 40%, var(--line-strong));
+}
+html[data-theme="dark"] body.chat-shell .page-head .actions a.btn.ghost[href="#/clients/report"]:hover {
+  color: #c4baf7;
+  border-color: #a99cf0;
+}
+
+/* 4. Avatars wear the brand orange (dark indigo text, 7:1+), in both themes. */
+body.chat-shell .ch-avatar,
+html[data-theme="dark"] body.chat-shell .ch-avatar {
+  background: var(--pw-orange);
+  border-color: var(--pw-orange);
+  color: var(--pw-on-orange);
+}
+
+/* 5. Print: paper stays light, indigo instead of teal. */
+@media print {
+  body.chat-shell,
+  html[data-theme="dark"] body.chat-shell {
+    --primary: #2b2250;
+    --primary-hover: #3a2f72;
+    --primary-soft: #efeaff;
+    --on-primary: #ffffff;
+    --link: #4a3d9a;
+    --purple: #4a3d9a;
+    --purple-soft: #efeaff;
+    --wn-bg: #f1edff;
+    --wn-link: #3a2f72;
+    --brand: #2b2250;
+    --c1: #3a2f72;
+    --c3: #6a7fd9;
+    --c8: #5d45b8;
+  }
+}

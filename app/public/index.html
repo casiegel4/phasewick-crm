@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="application-name" content="{{APP_NAME}}">
+  <meta name="description" content="Capture &amp; partners CRM">
+  <title>{{APP_NAME}}</title>
+  <link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{APP_NAME}}">
+  <meta property="og:title" content="{{APP_NAME}}">
+  <meta property="og:description" content="Capture &amp; partners CRM">
+  <meta property="og:image" content="{{PUBLIC_URL}}/brand/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Phasewick logo with the tagline Your next follow-up, first.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/scrollbars.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <header class="topbar">
+    <button type="button" class="top-btn rail-toggle" id="rail-toggle" aria-label="Open navigation" title="Open navigation" aria-controls="rail" aria-expanded="false"></button>
+    <a class="brand" href="#/dashboard" aria-label="{{APP_NAME}} dashboard">
+      <img class="logo" src="/brand/phasewick-mark.svg" alt="" width="32" height="32">
+      <div class="brand-name">{{APP_WORDMARK}}</div>
+    </a>
+    <form class="gsearch top-search" id="top-search" role="search" autocomplete="off">
+      <span class="gs-icon" aria-hidden="true"></span>
+      <input id="top-search-q" type="search" maxlength="80" placeholder="Search partners, contacts, pursuits" aria-label="Search records and activity"
+        role="combobox" aria-autocomplete="list" aria-controls="top-search-list" aria-expanded="false" aria-keyshortcuts="/">
+      <kbd class="gs-key" aria-hidden="true">/</kbd>
+      <div id="top-search-list" class="gresults" role="listbox" aria-label="Search results" hidden></div>
+    </form>
+    <div class="top-right">
+      <div class="menu-wrap" id="qc-wrap" hidden>
+        <button type="button" class="top-create" id="qc-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="qc-menu" aria-label="Create" title="Create"></button>
+        <div class="menu" id="qc-menu" role="menu" aria-label="Create" hidden></div>
+      </div>
+      {{SAMPLE_BADGE}}
+      <button type="button" class="top-btn" id="theme-btn" aria-label="Switch theme"></button>
+      <div class="menu-wrap" id="user-wrap">
+        <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Account menu"><span class="who" id="who"></span></button>
+        <div class="menu menu-end" id="user-menu" role="menu" aria-label="Account" hidden>
+          <div class="menu-head"><span class="menu-name" id="user-name"></span><span class="menu-role" id="user-role"></span></div>
+          <a class="menu-item" role="menuitem" tabindex="-1" href="#/account" data-account-link>Account security</a>
+          <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="about-privacy" data-about-link>About and privacy</button>
+          <a class="menu-item" role="menuitem" tabindex="-1" href="/manual">User manual</a>
+          <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="logout">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell" id="shell">
+    <aside class="rail" id="rail">
+      <nav id="nav" aria-label="Main"></nav>
+    </aside>
+
+    <div class="main">
+      <section id="whats-new" class="whats-new" aria-label="What's new" hidden></section>
+      <main id="view" tabindex="-1"></main>
+      <div class="page-foot">
+        {{SAMPLE_FOOTNOTE}}
+        <footer class="footer">{{APP_NAME}}{{FOOTER_DATA_NOTE}} <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy</button></footer>
+        <template id="about-privacy-tpl"><p class="about-privacy-text">{{APP_NAME}} makes no outside calls unless an Admin enables AI help, which sends pasted notice text or pursuit details to Anthropic or OpenRouter. With a SAM.gov key set, it also pulls public notices from SAM.gov.</p></template>
+      </div>
+    </div>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div id="live">
+    <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="toasts" role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript><p style="padding:24px">This CRM needs JavaScript turned on.</p></noscript>
+  <script src="/core.js"></script>
+  <script src="/ui-kit.js"></script>
+  <script src="/charts.js"></script>
+  <script src="/client.js"></script>
+  <script src="/respond.js"></script>
+  <script src="/followups.js"></script>
+  <script src="/calendar.js"></script>
+  <script src="/roadmap.js"></script>
+  <script src="/proposals.js"></script>
+  <script src="/export-writers.js"></script>
+  <script src="/saved-searches.js"></script>
+  <script src="/search.js"></script>
+  <script src="/account.js"></script>
+  <script src="/contracts.js"></script>
+  <script src="/integrations.js"></script>
+  <script src="/sources.js"></script>
+  <script src="/doc-viewer.js"></script>
+  <script src="/client-files.js"></script>
+  <script src="/layout-dnd.js"></script>
+  <script src="/clients.js"></script>
+  <script src="/first-run.js"></script>
+  <script src="/today.js"></script>
+  <script src="/command-bar.js"></script>
+</body>
+</html>

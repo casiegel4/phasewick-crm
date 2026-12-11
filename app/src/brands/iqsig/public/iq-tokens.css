@@ -1,0 +1,150 @@
+/* IQ Sig design tokens (IQ Sig layer, app/src/brands/iqsig/public/). Loaded only by the iqsig build, right after the
+   Phasewick brand sheet (chat-home-phasewick.css). Every IQ Sig component sheet (iq-shell.css, iq-components.css,
+   iq-dashboard.css) reads these --iq-* tokens and nothing from the shared sheets.
+
+   Palette: Phasewick indigo (deep #2b2250, action #3a2f72, link #4a3d9a, lavender #efeaff) with orange #ff8a3d as a
+   small highlight only, on cool indigo-tinted neutrals (the shared sheets use warm neutrals). Contrast targets (WCAG AA):
+   body text 4.5:1 on --iq-surface and --iq-bg, control borders and focus rings 3:1. */
+
+body.chat-shell {
+  /* Surfaces */
+  --iq-bg: #f5f6fb;
+  --iq-bg-tint: #eeeff8;
+  --iq-surface: #ffffff;
+  --iq-surface-2: #f8f8fd;
+  --iq-surface-sunk: #f1f1f9;
+  --iq-rail: #f0f0f8;
+  --iq-rail-active: #ffffff;
+  --iq-line: #e3e3f0;
+  --iq-line-strong: #cbcbe0;
+
+  /* Text */
+  --iq-ink: #1a1733;
+  --iq-ink-2: #4b4867;
+  --iq-ink-3: #5f5c7b;
+
+  /* Brand */
+  --iq-indigo-900: #1b1540;
+  --iq-indigo-800: #2b2250;
+  --iq-indigo-700: #3a2f72;
+  --iq-indigo-600: #4a3d9a;
+  --iq-indigo-500: #6656c4;
+  --iq-indigo-200: #d9d2fb;
+  --iq-indigo-100: #efeaff;
+  --iq-indigo-50: #f7f5ff;
+  --iq-orange: #ff8a3d;
+  --iq-orange-ink: #a8520a;
+  --iq-orange-soft: #fff1e3;
+
+  /* Roles */
+  --iq-action: var(--iq-indigo-700);
+  --iq-action-hover: var(--iq-indigo-800);
+  --iq-on-action: #ffffff;
+  --iq-action-soft: var(--iq-indigo-100);
+  --iq-link: var(--iq-indigo-600);
+  --iq-ring: #4a3d9a;
+
+  /* Status (text on its soft fill is 4.5:1 or better) */
+  --iq-ok: #1d7a51; --iq-ok-soft: #e3f4ec;
+  --iq-warn: #8a5a00; --iq-warn-soft: #fdf3dc;
+  --iq-bad: #b93434; --iq-bad-soft: #fbe9e9;
+  --iq-info: #2765a8; --iq-info-soft: #e3effa;
+  --iq-neutral: #5a5f73; --iq-neutral-soft: #eeeff5;
+
+  /* Charts: one indigo ramp, orange marks the newest or highlighted value */
+  --iq-chart-1: #3a2f72;
+  --iq-chart-2: #6656c4;
+  --iq-chart-3: #9d90e6;
+  --iq-chart-4: #c9c1f4;
+  --iq-chart-track: #ececf6;
+  --iq-chart-hi: #ff8a3d;
+
+  /* Shape and depth */
+  --iq-r-xs: 6px;
+  --iq-r-sm: 8px;
+  --iq-r: 12px;
+  --iq-r-lg: 16px;
+  --iq-pill: 999px;
+  --iq-sh-1: 0 1px 2px rgba(27, 21, 64, .05);
+  --iq-sh-2: 0 1px 2px rgba(27, 21, 64, .05), 0 6px 18px rgba(27, 21, 64, .06);
+  --iq-sh-3: 0 12px 32px rgba(27, 21, 64, .14);
+
+  /* Type (whole pixels on the shared scale) */
+  --iq-fs-hero: 28px;
+  --iq-fs-title: 18px;
+  --iq-fs-card: 15px;
+  --iq-fs-body: 14px;
+  --iq-fs-small: 13px;
+  --iq-fs-label: 12px;
+  --iq-fs-kpi: 30px;
+
+  /* Spacing */
+  --iq-gap: 16px;
+  --iq-gap-lg: 24px;
+  --iq-pad: 20px;
+}
+
+[data-theme="dark"] body.chat-shell,
+html[data-theme="dark"] body.chat-shell {
+  --iq-bg: #12111d;
+  --iq-bg-tint: #171628;
+  --iq-surface: #1b1a2b;
+  --iq-surface-2: #201f33;
+  --iq-surface-sunk: #16152a;
+  --iq-rail: #161527;
+  --iq-rail-active: #25233b;
+  --iq-line: #2d2b45;
+  --iq-line-strong: #3f3c5e;
+
+  --iq-ink: #ecebf7;
+  --iq-ink-2: #b6b3cf;
+  --iq-ink-3: #a19ebe;
+
+  --iq-indigo-200: #4a4380;
+  --iq-indigo-100: #2a2540;
+  --iq-indigo-50: #221f36;
+  --iq-orange: #ff9a50;
+  --iq-orange-ink: #ffb27a;
+  --iq-orange-soft: #3a2a18;
+
+  --iq-action: #a99cf0;
+  --iq-action-hover: #c4baf7;
+  --iq-on-action: #1b1033;
+  --iq-action-soft: #2a2540;
+  --iq-link: #b3a8f3;
+  --iq-ring: #a99cf0;
+
+  --iq-ok: #5fcf98; --iq-ok-soft: #173528;
+  --iq-warn: #f0c060; --iq-warn-soft: #3a2f15;
+  --iq-bad: #f08a8a; --iq-bad-soft: #3d1d20;
+  --iq-info: #6db3f2; --iq-info-soft: #16293d;
+  --iq-neutral: #a7abc0; --iq-neutral-soft: #262538;
+
+  --iq-chart-1: #a99cf0;
+  --iq-chart-2: #8577dc;
+  --iq-chart-3: #6457b4;
+  --iq-chart-4: #463d84;
+  --iq-chart-track: #29273f;
+  --iq-chart-hi: #ff9a50;
+
+  --iq-sh-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --iq-sh-2: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .3);
+  --iq-sh-3: 0 12px 32px rgba(0, 0, 0, .45);
+}
+
+/* The shared shell reads --ch-* tokens; IQ Sig points them at its own neutrals so every shared page sits on the
+   IQ Sig surfaces, not the shared warm beige. */
+body.chat-shell,
+[data-theme="dark"] body.chat-shell,
+html[data-theme="dark"] body.chat-shell {
+  --ch-bg: var(--iq-bg);
+  --ch-sidebar: var(--iq-rail);
+  --ch-surface: var(--iq-surface);
+  --ch-border: var(--iq-line);
+  --ch-ink: var(--iq-ink);
+  --ch-muted: var(--iq-ink-2);
+  --ch-muted-soft: var(--iq-ink-3);
+  --ch-radius-lg: var(--iq-r-lg);
+  --ch-radius-sm: var(--iq-r-sm);
+  --ch-shadow: var(--iq-sh-2);
+}

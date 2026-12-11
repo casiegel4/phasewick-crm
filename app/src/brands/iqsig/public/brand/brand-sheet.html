@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Phasewick brand sheet</title>
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root { --navy: #2b2250; --ink: #18202f; --muted: #5d6679; --line: #e2e6ed; --bg: #f4f6f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 Inter, "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+    header img { width: 240px; height: auto; display: block; }
+    header p { margin: 0; color: var(--muted); }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 44px 0 14px; }
+    p { margin: 0 0 10px; max-width: 70ch; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+    .panel.dark { background: #0f141c; border-color: #0f141c; color: #e7ebf2; }
+    .panel.navy { background: var(--navy); border-color: var(--navy); color: #e7ebf2; }
+    .panel .stage { min-height: 120px; display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+    .cap { font-size: 13px; color: var(--muted); margin: 0; }
+    .panel.dark .cap, .panel.navy .cap { color: #a2abbd; }
+    .sizes { align-items: flex-end !important; }
+    .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .og { width: 100%; height: auto; border-radius: 10px; display: block; border: 1px solid var(--line); }
+    .swatches { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .sw { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .sw i { display: block; height: 84px; }
+    .sw div { padding: 10px 12px; font-size: 13px; }
+    .sw b { display: block; }
+    .sw code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+    .type { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .type .panel { gap: 6px; }
+    .sample { font-size: 30px; font-weight: 700; letter-spacing: .01em; color: var(--navy); }
+    ul { margin: 0; padding-left: 20px; max-width: 75ch; }
+    li { margin: 6px 0; }
+    table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #f8f9fb; font-size: 13px; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="phasewick-logo.svg" alt="Phasewick">
+    <p>Brand sheet · capture &amp; partners CRM · October 2026</p>
+  </header>
+
+  <h2>Idea</h2>
+  <p>Phasewick is built from <strong>phase rings</strong> (a signal radiating outward) around a glowing <strong>wick</strong>: a small orange dot with a line up to a second dot, like a lit wick. The feeling is calm, trustworthy and modern: a pipeline that keeps moving, watched over by something steady.</p>
+
+  <h2>Logo</h2>
+  <div class="grid">
+    <div class="panel">
+      <div class="stage"><img src="phasewick-logo.svg" alt="Phasewick logo for light backgrounds" width="300" height="64"></div>
+      <p class="cap"><code>phasewick-logo.svg</code> · for white and light backgrounds.</p>
+    </div>
+    <div class="panel dark">
+      <div class="stage"><img src="phasewick-logo-dark.svg" alt="Phasewick logo for dark backgrounds" width="300" height="64"></div>
+      <p class="cap"><code>phasewick-logo-dark.svg</code> · for dark backgrounds. The tile lifts to #3a2f72 so it separates from near-black.</p>
+    </div>
+  </div>
+
+  <h2>Mark and icons</h2>
+  <div class="grid">
+    <div class="panel">
+      <div class="stage sizes">
+        <figure><img src="phasewick-mark.svg" alt="Phasewick mark, 128 pixels" width="128" height="128">128</figure>
+        <figure><img src="phasewick-mark.svg" alt="" width="64" height="64">64</figure>
+        <figure><img src="phasewick-mark.svg" alt="" width="34" height="34">34 (app)</figure>
+      </div>
+      <p class="cap"><code>phasewick-mark.svg</code> · the app icon, sidebar and sign-in mark. Use it from 24&nbsp;px up.</p>
+    </div>
+    <div class="panel">
+      <div class="stage sizes">
+        <figure><img src="favicon.svg" alt="Phasewick favicon, 32 pixels" width="32" height="32">32</figure>
+        <figure><img src="favicon.svg" alt="" width="16" height="16">16</figure>
+        <figure><img src="apple-touch-icon.png" alt="Apple touch icon" width="90" height="90">touch icon</figure>
+      </div>
+      <p class="cap"><code>favicon.svg</code> has two heavier rings and a larger wick for 16 to 32&nbsp;px. <code>apple-touch-icon.png</code> is full-bleed because iOS rounds the corners itself.</p>
+    </div>
+  </div>
+
+  <h2>Link preview</h2>
+  <div class="panel">
+    <img class="og" src="og-card.png" alt="Link preview card: Phasewick logo with the tagline Your next follow-up, first." width="1200" height="630">
+    <p class="cap"><code>og-card.png</code> · 1200 × 630, used by <code>og:image</code> on the sign-in, sign-out and app pages.</p>
+  </div>
+
+  <h2>Color</h2>
+  <div class="swatches">
+    <div class="sw"><i style="background:#2b2250"></i><div><b>Phasewick Indigo</b><code>#2b2250</code><br>Tile, wordmark, brand surfaces</div></div>
+    <div class="sw"><i style="background:#3a2f72"></i><div><b>Indigo, dark theme</b><code>#3a2f72</code><br>Tile on dark backgrounds</div></div>
+    <div class="sw"><i style="background:#ff8a3d"></i><div><b>Wick Orange</b><code>#ff8a3d</code><br>Wick dots, the dot of the i, accents</div></div>
+    <div class="sw"><i style="background:#ff9a50"></i><div><b>Orange, dark theme</b><code>#ff9a50</code><br>Accent on dark backgrounds</div></div>
+    <div class="sw"><i style="background:#efeaff"></i><div><b>Signal</b><code>#efeaff</code><br>The wick line and inner ring</div></div>
+    <div class="sw"><i style="background:#18202f"></i><div><b>Ink</b><code>#18202f</code><br>Body text</div></div>
+    <div class="sw"><i style="background:#f4f6f9"></i><div><b>Paper</b><code>#f4f6f9</code><br>App background</div></div>
+  </div>
+  <p class="cap" style="margin-top:12px">These match the variables in <code>public/styles.css</code> (<code>--brand</code>, <code>--accent</code>, <code>--text</code>, <code>--bg</code>). Navy on white is 11.3:1; Wick Orange is for shapes and large accents, not for small text on white.</p>
+
+  <h2>Type</h2>
+  <div class="type">
+    <div class="panel">
+      <div class="sample">Phasewick</div>
+      <p class="cap">Wordmark: Manrope (SIL Open Font License) at weight 660 with +1.5% tracking, converted to outlines. The SVGs need no fonts installed.</p>
+    </div>
+    <div class="panel">
+      <div style="font-size:22px;font-weight:700">Your next follow-up, first.</div>
+      <p class="cap">Interface and documents: Inter, then the system stack (Segoe UI, system-ui, Roboto, Helvetica, Arial). No web fonts are downloaded.</p>
+    </div>
+  </div>
+
+  <h2>Usage</h2>
+  <ul>
+    <li><strong>Clear space:</strong> keep at least the width of the wick tip dot, doubled (about a sixth of the tile) empty on every side of the mark or logo.</li>
+    <li><strong>Minimum size:</strong> logo 120&nbsp;px wide; mark 24&nbsp;px; below that use <code>favicon.svg</code>.</li>
+    <li><strong>Backgrounds:</strong> the standard logo on white or light gray, the dark logo on near-black or navy photos. Don't place the mark on busy images.</li>
+    <li><strong>Don't</strong> recolor, stretch, rotate, outline or add shadows; don't swap the dots for another shape or retype the wordmark in another font.</li>
+    <li><strong>In the app,</strong> the product name next to the mark comes from <code>APP_NAME</code> (default "Phasewick"), so a renamed install keeps the mark with its own name.</li>
+    <li><strong>Naming:</strong> "Phasewick" is the product. IQ Sig is the customer it is built for; keep that name for the company, not the software.</li>
+  </ul>
+
+  <h2>Files</h2>
+  <table>
+    <tr><th>File</th><th>Use</th></tr>
+    <tr><td><code>phasewick-mark.svg</code></td><td>App mark (sidebar, header, sign-in), source for <code>icon-512.png</code> and <code>apple-touch-icon.png</code></td></tr>
+    <tr><td><code>phasewick-logo.svg</code> / <code>phasewick-logo-dark.svg</code></td><td>Mark and wordmark for light or dark backgrounds</td></tr>
+    <tr><td><code>favicon.svg</code>, <code>favicon-32.png</code>, <code>favicon.ico</code></td><td>Browser tab icons (the ICO is served at <code>/favicon.ico</code>)</td></tr>
+    <tr><td><code>apple-touch-icon.png</code> (180), <code>icon-512.png</code> (512)</td><td>Home-screen and large app icons</td></tr>
+    <tr><td><code>og-card.png</code> (1200 × 630)</td><td>Link previews</td></tr>
+  </table>
+  <p class="cap" style="margin-top:12px">Regenerate the PNG and ICO files after editing an SVG: <code>python3 scripts/render-brand-pngs.py</code> (headless Chrome and Pillow, offline).</p>
+
+  <footer>Phasewick · internal brand reference · all sample data in the app is fictional.</footer>
+</main>
+</body>
+</html>

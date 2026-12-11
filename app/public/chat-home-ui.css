@@ -1,0 +1,1300 @@
+/* Chat Home shared-component layer (CHAT_HOME_ENABLED only).
+   Loaded after styles.css, chat-home.css and chat-home-dark.css, before chat-home-pages.css.
+   Every rule is scoped under body.chat-shell, so an install with the flag off never loads or
+   matches any of it. Pure presentation: nothing here hides, disables or re-wires a control.
+
+   Specificity rules of thumb used throughout:
+   - Element-level rules (h1-h3, th/td, code) use :where(body.chat-shell) so they keep the
+     same weight as the styles.css element rules they replace; class-qualified styles.css rules
+     (.col-title h2, .to-table td, .rec-table td, .perm-role-name ...) still win, as intended.
+   - Component rules use body.chat-shell .x (one class + one element above styles.css .x).
+   - Anything styles.css changes in a media query that a rule here would otherwise outrank
+     (touch targets, phone modal sheet, tile padding, settings tab bar) is restated below.
+   - No overflow / display / position changes on shared containers: scrolling and sticky
+     behaviour stay exactly as styles.css defines them.
+
+   Scale: 4px grid; radii card 14 / control 10 / pill 999 / modal 16; type 23 / 15 / 14 /
+   13.5 (table) / 12.5 (meta) / 11 (tracked labels). Colors come from --ch-* (chat-home.css,
+   dark values in chat-home-dark.css) and the app tokens remapped in chat-home-dark.css. */
+
+/* ==========================================================================
+   0. Tokens
+   ========================================================================== */
+body.chat-shell {
+  --ui-radius-card: 14px;
+  --ui-radius-ctl: 10px;
+  --ui-radius-sm: 8px;
+  --ui-radius-pill: 999px;
+  --ui-radius-modal: 16px;
+  --ui-gap: 16px;
+  --ui-pad-card: 20px;
+  --ui-border: 1px solid var(--ch-border);
+  --ui-line: var(--ch-border);
+  --ui-hover: color-mix(in srgb, var(--ch-ink) 4.5%, transparent);
+  --ui-hover-strong: color-mix(in srgb, var(--ch-ink) 8%, transparent);
+  --ui-sunken: color-mix(in srgb, var(--ch-ink) 3%, var(--ch-surface));
+  --ui-focus: var(--ch-accent);
+  --ui-input-border: var(--ch-input-border, var(--line-strong));
+  --ui-input-bg: var(--ch-input-bg, var(--ch-surface));
+  --ui-ctl-h: 36px;
+  --ui-field-h: 38px;
+  --ui-shadow-float: 0 12px 32px rgba(44, 39, 31, .12), 0 2px 6px rgba(44, 39, 31, .05);
+  --ui-shadow-pop: 0 24px 64px rgba(44, 39, 31, .18), 0 2px 8px rgba(44, 39, 31, .06);
+  --ui-ease: 120ms cubic-bezier(.2, 0, 0, 1);
+  /* legacy radius aliases consumed by styles.css components */
+  --radius: var(--ui-radius-ctl);
+  --radius-sm: var(--ui-radius-ctl);
+  --radius-xs: var(--ui-radius-sm);
+  --radius-lg: var(--ui-radius-modal);
+  --r-1: 6px;
+  --r-2: var(--ui-radius-ctl);
+  --r-3: var(--ui-radius-modal);
+  --pill: var(--ui-radius-pill);
+  --t-fast: 120ms;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+html[data-theme="dark"] body.chat-shell {
+  --ui-hover: rgba(255, 255, 255, .05);
+  --ui-hover-strong: rgba(255, 255, 255, .09);
+  --ui-sunken: #262626;
+  --ui-shadow-float: 0 12px 32px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+  --ui-shadow-pop: 0 24px 64px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+
+/* ==========================================================================
+   1. Focus: one solid teal ring for every keyboard-focusable control
+   (3:1+ on every surface: #035d68 light, #4db6c2 dark)
+   ========================================================================== */
+body.chat-shell :is(a, button, summary, [role="tab"], [role="menuitem"], [role="button"], .tile):focus-visible:not(.card-open) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* inside clipped containers the ring is drawn inward so it is never cut off */
+body.chat-shell :is(.rm-bar, .seg, .toast) :is(button, a, select):focus-visible:not(.card-open) {
+  outline-offset: -2px;
+}
+body.chat-shell .card-open:focus-visible::after {
+  box-shadow: 0 0 0 2px var(--ui-focus);
+  border-radius: var(--ui-radius-card);
+}
+
+/* ==========================================================================
+   2. Type & page headers
+   ========================================================================== */
+:where(body.chat-shell) h1 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ch-ink);
+}
+:where(body.chat-shell) h2 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  color: var(--ch-ink);
+}
+:where(body.chat-shell) h3 {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ch-muted);
+}
+body.chat-shell .page-head {
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 24px;
+}
+body.chat-shell .page-head p {
+  color: var(--ch-muted);
+  font-size: 14px;
+  line-height: 20px;
+  margin-top: 4px;
+  max-width: 68ch;
+}
+body.chat-shell .actions { gap: 8px; }
+body.chat-shell .group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ch-muted);
+  margin: 20px 0 4px;
+}
+body.chat-shell .group-label.late { color: var(--bad); }
+body.chat-shell .h-count { color: var(--ch-muted-soft); }
+body.chat-shell .rec-back {
+  color: var(--ch-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--ui-radius-sm);
+  padding: 4px 6px 4px 2px;
+  transition: color var(--ui-ease), background-color var(--ui-ease);
+}
+body.chat-shell .rec-back:hover {
+  color: var(--ch-accent);
+  background: var(--ui-hover);
+  text-decoration: none;
+}
+body.chat-shell .rec-name {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ch-ink);
+}
+body.chat-shell .rec-sub { color: var(--ch-muted); }
+body.chat-shell .small { font-size: 12px; line-height: 18px; }
+body.chat-shell .muted { color: var(--ch-muted); }
+
+/* ==========================================================================
+   3. Buttons: primary (.btn), secondary (.btn.ghost), destructive (.btn.danger,
+   .btn.danger-ghost), icon (.icon-btn, .icon-btn.bare), text (.link-btn, .title-btn)
+   ========================================================================== */
+body.chat-shell .btn {
+  height: var(--ui-ctl-h);
+  padding: 0 16px;
+  gap: 6px;
+  border-radius: var(--ui-radius-ctl);
+  border: 1px solid var(--ch-accent);
+  background: var(--ch-accent);
+  color: var(--on-primary, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  box-shadow: none;
+  transition: background-color var(--ui-ease), border-color var(--ui-ease), color var(--ui-ease);
+}
+body.chat-shell .btn:hover {
+  background: var(--ch-accent-hover);
+  border-color: var(--ch-accent-hover);
+}
+body.chat-shell .btn .i { width: 16px; height: 16px; }
+body.chat-shell .btn.ghost {
+  background: var(--ch-surface);
+  color: var(--ch-ink);
+  border-color: var(--line-strong);
+}
+body.chat-shell .btn.ghost:hover {
+  background: color-mix(in srgb, var(--ch-ink) 4.5%, var(--ch-surface));
+  border-color: var(--line-strong);
+  color: var(--ch-ink);
+}
+body.chat-shell .btn.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-solid, #fff);
+}
+body.chat-shell .btn.danger:hover {
+  background: color-mix(in srgb, var(--bad) 88%, var(--ch-ink));
+  border-color: color-mix(in srgb, var(--bad) 88%, var(--ch-ink));
+}
+body.chat-shell .btn.danger-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--bad);
+}
+body.chat-shell .btn.danger-ghost:hover {
+  background: var(--bad-soft);
+  border-color: transparent;
+}
+body.chat-shell .btn.sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: var(--ui-radius-sm);
+}
+body.chat-shell .btn.sm .i { width: 15px; height: 15px; }
+body.chat-shell .btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+body.chat-shell .btn:disabled:hover { background: var(--ch-accent); border-color: var(--ch-accent); }
+body.chat-shell .btn.ghost:disabled:hover { background: var(--ch-surface); border-color: var(--line-strong); }
+body.chat-shell .btn.danger:disabled:hover { background: var(--bad); border-color: var(--bad); }
+body.chat-shell .btn[aria-busy="true"] { cursor: progress; opacity: .75; }
+
+body.chat-shell .icon-btn {
+  width: var(--ui-ctl-h);
+  height: var(--ui-ctl-h);
+  border-radius: var(--ui-radius-ctl);
+  border: 1px solid var(--line-strong);
+  background: var(--ch-surface);
+  color: var(--ch-muted);
+  transition: background-color var(--ui-ease), color var(--ui-ease), border-color var(--ui-ease);
+}
+body.chat-shell .icon-btn:hover {
+  color: var(--ch-ink);
+  background: color-mix(in srgb, var(--ch-ink) 4.5%, var(--ch-surface));
+}
+body.chat-shell .icon-btn.sm {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ui-radius-sm);
+}
+body.chat-shell .icon-btn.sm .i { width: 16px; height: 16px; }
+body.chat-shell .icon-btn.bare {
+  border-color: transparent;
+  background: transparent;
+}
+body.chat-shell .icon-btn.bare:hover { background: var(--ui-hover); }
+body.chat-shell .icon-btn[aria-pressed="true"] { color: var(--ch-accent); }
+body.chat-shell .icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+body.chat-shell .link-btn {
+  color: var(--link);
+  font-weight: 600;
+  border-radius: 4px;
+  transition: color var(--ui-ease);
+}
+body.chat-shell .link-btn:hover {
+  color: var(--ch-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.chat-shell .title-btn {
+  color: var(--ch-ink);
+  font-weight: 600;
+  border-radius: 4px;
+  transition: color var(--ui-ease);
+}
+body.chat-shell .title-btn:hover,
+body.chat-shell tr.row-link:hover .title-btn { color: var(--ch-accent); }
+
+/* Contextual sizes from styles.css that the component rules here would otherwise outrank */
+body.chat-shell .rm-bar-acts .icon-btn {
+  width: 20px;
+  height: 20px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+body.chat-shell .rm-bar-acts .icon-btn:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+body.chat-shell .dash-shared-wrap .ui-select {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 28px 0 8px;
+  border-radius: var(--ui-radius-sm);
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+}
+body.chat-shell .contrib-cell .chip,
+html[data-theme="dark"] body.chat-shell .contrib-cell .chip {
+  background: var(--orange-soft);
+  color: var(--ch-ink);
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+body.chat-shell .set-sec .card-head {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: var(--ui-border);
+}
+body.chat-shell .cs-order-btns,
+body.chat-shell .rmf-zoom-controls { gap: 4px; }
+
+/* ==========================================================================
+   4. Cards, panels, KPI tiles, status boxes
+   ========================================================================== */
+body.chat-shell .card,
+body.chat-shell .pcard,
+body.chat-shell .imp-steps {
+  background: var(--ch-surface);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: none;
+}
+body.chat-shell .card { padding: var(--ui-pad-card); }
+body.chat-shell .pcard { border-radius: 12px; }
+/* .why is also used bare inside .rec-scores (no frame); :where keeps that rule winning */
+:where(body.chat-shell) .why {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-sunken);
+}
+body.chat-shell .card-head {
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+body.chat-shell .card-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ch-ink);
+}
+body.chat-shell .card-head .sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ch-muted);
+}
+body.chat-shell .ui-card .card-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: var(--ui-border);
+  font-size: 12px;
+  color: var(--ch-muted);
+}
+body.chat-shell .ui-card .card-toggle {
+  border-radius: var(--ui-radius-sm);
+  transition: color var(--ui-ease);
+}
+body.chat-shell .ui-card .card-toggle:hover { color: var(--ch-accent); }
+body.chat-shell .pcard.clickable-card,
+body.chat-shell .partner.clickable-card,
+body.chat-shell .rb-mini.clickable-card {
+  transition: border-color var(--ui-ease), box-shadow var(--ui-ease);
+}
+body.chat-shell .pcard.clickable-card:hover,
+body.chat-shell .partner.clickable-card:hover,
+body.chat-shell .rb-mini.clickable-card:hover {
+  border-color: color-mix(in srgb, var(--ch-accent) 35%, var(--ch-border));
+  box-shadow: var(--sh-2);
+}
+body.chat-shell .clickable-card:hover .card-open { color: var(--ch-accent); }
+
+body.chat-shell .tiles { gap: 12px; margin-bottom: var(--ui-gap); }
+body.chat-shell .tile {
+  background: var(--ch-surface);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: none;
+  padding: 16px 20px;
+  transition: border-color var(--ui-ease), background-color var(--ui-ease);
+}
+body.chat-shell a.tile:hover {
+  border-color: color-mix(in srgb, var(--ch-accent) 40%, var(--ch-border));
+  background: color-mix(in srgb, var(--ch-accent) 3%, var(--ch-surface));
+  box-shadow: none;
+}
+body.chat-shell .tile .label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ch-muted);
+}
+body.chat-shell .tile .value {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: var(--ch-ink);
+  font-variant-numeric: tabular-nums;
+}
+body.chat-shell .tile .hint { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .tile.warn .value { color: var(--bad); }
+body.chat-shell .kpi-cap { font-size: 11px; color: var(--ch-muted); }
+@media (max-width: 560px) {
+  body.chat-shell .tile { padding: 12px; }
+  body.chat-shell .tile .value { font-size: 24px; line-height: 30px; }
+  body.chat-shell .card { padding: 16px; }
+}
+
+body.chat-shell .mini-stats { gap: 8px; }
+body.chat-shell .mini-stats div {
+  background: var(--ui-sunken);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  padding: 12px;
+}
+body.chat-shell .mini-stats dt { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .mini-stats dd { color: var(--ch-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+body.chat-shell .status-box {
+  border: var(--ui-border);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ch-surface);
+  padding: 12px 16px;
+}
+body.chat-shell .status-lbl {
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--ch-muted);
+}
+body.chat-shell .status-val { font-size: 16px; font-weight: 600; color: var(--ch-ink); }
+body.chat-shell .status-hint { color: var(--ch-muted); }
+
+/* Side preview drawer (.panel): a floating layer, so it carries the soft shadow */
+body.chat-shell .panel {
+  background: var(--ch-surface);
+  border-left: var(--ui-border);
+  box-shadow: var(--sh-4);
+}
+body.chat-shell .panel-head,
+body.chat-shell .panel-foot { border-color: var(--ch-border); }
+body.chat-shell .panel-title h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+body.chat-shell .panel-h {
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ch-muted);
+}
+body.chat-shell .panel-hint { color: var(--ch-muted); }
+
+/* ==========================================================================
+   5. Badges, status tags, chips, counts, avatars, links
+   Pills: soft tinted fill, tone-colored text (badges) or ink text + dot (tags).
+   Every text/fill pair is >= 4.5:1 in both themes (asserted in the tests).
+   ========================================================================== */
+body.chat-shell .badge {
+  border-radius: var(--ui-radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 1px 8px;
+  background: var(--neutral-soft);
+  color: var(--ch-muted);
+}
+body.chat-shell .b-blue { background: var(--primary-soft); color: var(--primary); }
+body.chat-shell .b-green { background: var(--ok-soft); color: var(--ok); }
+body.chat-shell .b-red { background: var(--bad-soft); color: var(--bad); }
+body.chat-shell .b-amber { background: var(--warn-soft); color: var(--warn); }
+body.chat-shell .b-purple { background: var(--purple-soft); color: var(--purple); }
+body.chat-shell .b-accent { background: var(--accent-soft); color: var(--accent); }
+
+body.chat-shell .tag {
+  border-radius: var(--ui-radius-pill);
+  background: var(--neutral-soft);
+  color: var(--ch-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 2px 8px;
+  gap: 6px;
+}
+body.chat-shell .tag::before { width: 6px; height: 6px; }
+body.chat-shell .tag.ok { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 18%, transparent); }
+body.chat-shell .tag.info { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info) 18%, transparent); }
+body.chat-shell .tag.warn { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
+body.chat-shell .tag.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 18%, transparent); }
+body.chat-shell .tag.hollow {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+body.chat-shell .tag.ai.hollow { box-shadow: inset 0 0 0 1px var(--orange-ink); }
+body.chat-shell .badges,
+body.chat-shell .chip-list { gap: 6px; }
+
+body.chat-shell .chip {
+  border-radius: var(--ui-radius-pill);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 1px 10px;
+  background: var(--neutral-soft);
+  color: var(--ch-ink);
+}
+body.chat-shell .chip.link-btn:hover { background: var(--primary-soft); color: var(--primary); }
+body.chat-shell .sample-badge { border-radius: var(--ui-radius-pill); }
+
+/* Saved-search counts (span.count inside the Saved summary and on watchlist rows) */
+body.chat-shell .ss-bar .count {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+body.chat-shell .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+body.chat-shell .avatar.lg { width: 40px; height: 40px; font-size: 14px; }
+body.chat-shell .avatar.xs { width: 20px; height: 20px; font-size: 10px; }
+body.chat-shell .avatar.sq { border-radius: var(--ui-radius-sm); }
+
+body.chat-shell a:not([class]) {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: color var(--ui-ease), text-decoration-color var(--ui-ease);
+}
+body.chat-shell a:not([class]):hover { text-decoration-color: currentColor; }
+body.chat-shell .rec-link {
+  color: var(--ch-ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color var(--ui-ease);
+}
+body.chat-shell .rec-link:hover {
+  color: var(--ch-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.chat-shell .web-link { color: var(--link); }
+
+/* ==========================================================================
+   6. Lists
+   ========================================================================== */
+body.chat-shell .rows > li {
+  gap: 12px;
+  padding: 12px 0;
+  border-top: var(--ui-border);
+}
+body.chat-shell .rows > li:first-child { border-top: 0; }
+body.chat-shell .rows > li.clickable-card {
+  border-radius: var(--ui-radius-sm);
+  transition: background-color var(--ui-ease);
+}
+body.chat-shell .rows > li.clickable-card:hover { background: var(--ui-hover); }
+body.chat-shell .rows .line1 { color: var(--ch-ink); }
+body.chat-shell .rows .line2 { color: var(--ch-muted); }
+body.chat-shell .when { color: var(--ch-muted); font-variant-numeric: tabular-nums; }
+body.chat-shell .when.late { color: var(--bad); }
+body.chat-shell .when.today { color: var(--warn); }
+body.chat-shell .when.due-soon { color: var(--warn); }
+body.chat-shell .when.due-upcoming { color: var(--info); }
+body.chat-shell .check-btn {
+  border: 2px solid var(--ui-input-border);
+  transition: border-color var(--ui-ease), background-color var(--ui-ease), color var(--ui-ease);
+}
+body.chat-shell .check-btn:hover { border-color: var(--ok); color: var(--ok); }
+body.chat-shell .check-btn[aria-pressed="true"] {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-solid, #fff);
+}
+
+/* ==========================================================================
+   7. Empty states & loading skeletons
+   ========================================================================== */
+body.chat-shell .empty {
+  padding: 40px 24px;
+  color: var(--ch-muted);
+}
+body.chat-shell .empty .empty-icon {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  background: var(--ui-sunken);
+  color: var(--ch-muted);
+  box-shadow: inset 0 0 0 1px var(--ch-border);
+}
+body.chat-shell .empty strong {
+  color: var(--ch-ink);
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+body.chat-shell .empty p {
+  max-width: 44ch;
+  color: var(--ch-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+body.chat-shell .empty .btn { margin-top: 20px; }
+body.chat-shell .empty.sm { padding: 16px 8px; font-size: 13px; }
+body.chat-shell .col-empty {
+  border-color: var(--line-strong);
+  border-radius: var(--ui-radius-ctl);
+  color: var(--ch-muted);
+}
+
+body.chat-shell .skel-line,
+body.chat-shell .skel-title,
+body.chat-shell .skel-value {
+  border-radius: 6px;
+  background-color: var(--surface-3);
+}
+body.chat-shell .skel-card {
+  border-radius: var(--ui-radius-card);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.chat-shell .skel-line {
+    background-image: linear-gradient(90deg, transparent 0%, var(--ui-hover-strong) 50%, transparent 100%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: ch-ui-shimmer 1.6s ease-in-out infinite;
+  }
+  @keyframes ch-ui-shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+}
+body.chat-shell .spinner {
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+}
+
+/* ==========================================================================
+   8. Toolbars, filter chips, segmented controls, saved searches, search results
+   ========================================================================== */
+body.chat-shell .toolbar { gap: 8px; margin-bottom: var(--ui-gap); }
+body.chat-shell .toolbar input[type="search"]:not(.fchip *),
+body.chat-shell .toolbar select:not(.fchip *) {
+  height: var(--ui-ctl-h);
+  border: 1px solid var(--ui-input-border);
+  border-radius: var(--ui-radius-ctl);
+  background-color: var(--ui-input-bg);
+  color: var(--ch-ink);
+  transition: border-color var(--ui-ease), box-shadow var(--ui-ease);
+}
+body.chat-shell .toolbar input[type="search"]:not(.fchip *):focus,
+body.chat-shell .toolbar select:not(.fchip *):focus {
+  border-color: var(--ch-accent);
+  box-shadow: 0 0 0 3px var(--ch-accent-ring);
+  outline: none;
+}
+body.chat-shell .toolbar .search-in .i { color: var(--ch-muted); }
+body.chat-shell .toolbar .result-count { font-size: 12px; color: var(--ch-muted); }
+
+body.chat-shell .fchip {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ch-surface);
+  color: var(--ch-ink);
+  padding: 0 6px 0 12px;
+  transition: background-color var(--ui-ease), border-color var(--ui-ease);
+}
+body.chat-shell .fchip:hover { border-color: var(--ui-input-border); }
+body.chat-shell .fchip.is-set {
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--ch-accent) 55%, var(--ch-border));
+}
+body.chat-shell .fchip.is-set .fchip-lbl { color: var(--primary); }
+body.chat-shell .fchip-lbl { color: var(--ch-muted); }
+body.chat-shell .fchip-toggle { padding: 0 12px; }
+body.chat-shell .fchip-x {
+  color: var(--ch-muted);
+  transition: background-color var(--ui-ease), color var(--ui-ease);
+}
+body.chat-shell .fchip-x:hover { background: var(--ui-hover-strong); color: var(--ch-ink); }
+body.chat-shell .fchip-sep { color: var(--ch-muted); }
+body.chat-shell .fchip:has(select:focus-visible),
+body.chat-shell .fchip:has(input:focus-visible) {
+  border-color: var(--ch-accent);
+  box-shadow: 0 0 0 3px var(--ch-accent-ring);
+}
+body.chat-shell .rb-toolbar .fchip { background: transparent; border-color: var(--ch-border); }
+body.chat-shell .rb-toolbar .fchip.is-set { background: var(--primary-soft); border-color: var(--ch-accent); }
+
+body.chat-shell .seg {
+  gap: 2px;
+  padding: 2px;
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ui-sunken);
+}
+body.chat-shell .seg button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ch-muted);
+  font-weight: 500;
+  transition: background-color var(--ui-ease), color var(--ui-ease), box-shadow var(--ui-ease);
+}
+body.chat-shell .seg button:hover { color: var(--ch-ink); }
+body.chat-shell .seg button[aria-pressed="true"] {
+  background: var(--ch-surface);
+  color: var(--ch-ink);
+  font-weight: 600;
+  box-shadow: var(--sh-1), 0 0 0 1px var(--ch-border);
+}
+html[data-theme="dark"] body.chat-shell .seg button[aria-pressed="true"] { background: #3a3a3a; }
+
+/* Saved searches: Save / Saved buttons, floating list */
+body.chat-shell .ss-bar { gap: 6px; }
+body.chat-shell .ss-menu[open] > summary.btn { background: var(--ui-hover-strong); }
+body.chat-shell .ss-row { gap: 2px; border-radius: var(--ui-radius-sm); }
+body.chat-shell .ss-row:hover { background: var(--ui-hover); }
+body.chat-shell .ss-row .ss-open {
+  padding: 6px 8px;
+  color: var(--ch-ink);
+  font-weight: 500;
+  border-radius: var(--ui-radius-sm);
+}
+body.chat-shell .ss-row .ss-open:hover { color: var(--ch-accent); text-decoration: none; }
+
+/* Global search results dropdown */
+body.chat-shell .gresults button {
+  border-radius: var(--ui-radius-sm);
+  transition: background-color var(--ui-ease);
+}
+body.chat-shell .gresults button:hover,
+body.chat-shell .gresults button.active { background: var(--ui-hover-strong); }
+body.chat-shell .gs-head { font-size: 11px; color: var(--ch-muted); }
+body.chat-shell .gs-count { background: var(--neutral-soft); color: var(--ch-muted); }
+body.chat-shell .gs-sub { color: var(--ch-muted); }
+body.chat-shell .gresults .gs-all { color: var(--ch-accent); }
+
+/* ==========================================================================
+   9. Tables: hairline rows only, sticky tinted header, quiet hover, tabular numbers
+   Cell rules use :where() so compact tables (.to-table, .cr-table, .rec-table,
+   .rmf-detail-table, phone card layouts) keep their own padding from styles.css.
+   ========================================================================== */
+body.chat-shell .table-wrap {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ch-surface);
+  box-shadow: none;
+}
+body.chat-shell .table-card { border-radius: var(--ui-radius-card); }
+:where(body.chat-shell) th,
+:where(body.chat-shell) td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ch-border);
+}
+:where(body.chat-shell) td {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ch-ink);
+}
+:where(body.chat-shell) th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--ch-muted);
+  background: var(--ui-sunken);
+}
+:where(body.chat-shell) thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom-color: var(--ch-border);
+}
+body.chat-shell .table-wrap thead th:first-child { border-top-left-radius: calc(var(--ui-radius-card) - 1px); }
+body.chat-shell .table-wrap thead th:last-child { border-top-right-radius: calc(var(--ui-radius-card) - 1px); }
+:where(body.chat-shell) tr:last-child td { border-bottom: 0; }
+body.chat-shell tbody tr { transition: background-color var(--ui-ease); }
+body.chat-shell tbody tr:hover { background: var(--ui-hover); }
+body.chat-shell tbody tr.row-link:hover { background: color-mix(in srgb, var(--ch-accent) 6%, var(--ch-surface)); }
+body.chat-shell tr.row-link:focus-within {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+body.chat-shell :is(th, td).num,
+body.chat-shell .tl-time,
+body.chat-shell .col-head .n { font-variant-numeric: tabular-nums; }
+body.chat-shell td .line2 { color: var(--ch-muted); }
+body.chat-shell .table-card .act-row { gap: 4px; }
+@media (max-width: 560px) {
+  :where(body.chat-shell) th,
+  :where(body.chat-shell) td { padding: 10px 12px; }
+}
+
+/* ==========================================================================
+   10. Forms: text inputs, selects (.ui-select), textareas, checkboxes, file, date
+   Resting border is --ch-input-border (3:1 against the surface in both themes).
+   ========================================================================== */
+body.chat-shell .form-intro { color: var(--ch-muted); margin-bottom: var(--ui-gap); }
+body.chat-shell .form-summary {
+  border-radius: var(--ui-radius-ctl);
+  padding: 12px 16px;
+}
+body.chat-shell .form-sec { margin-bottom: 20px; }
+body.chat-shell .form-sec + .form-sec {
+  padding-top: 16px;
+  border-top: var(--ui-border);
+}
+body.chat-shell .form-sec legend {
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--ch-muted);
+}
+body.chat-shell .form-grid { gap: 16px; }
+body.chat-shell .field { gap: 6px; }
+body.chat-shell .field .lbl,
+body.chat-shell .map-row .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ch-ink);
+}
+body.chat-shell .req { color: var(--bad); }
+body.chat-shell .help { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .err,
+body.chat-shell .err-text { color: var(--bad); }
+
+body.chat-shell .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.chat-shell .field select,
+body.chat-shell .field textarea,
+body.chat-shell .inline-form input,
+body.chat-shell .inline-form select,
+body.chat-shell .ui-select,
+body.chat-shell .role-select,
+body.chat-shell .temp-pw input,
+body.chat-shell .ai-panel textarea,
+body.chat-shell .dash-name-in,
+body.chat-shell .fin-client-ctl select,
+body.chat-shell .viewer select {
+  border: 1px solid var(--ui-input-border);
+  border-radius: var(--ui-radius-ctl);
+  background-color: var(--ui-input-bg);
+  color: var(--ch-ink);
+  box-shadow: none;
+  transition: border-color var(--ui-ease), box-shadow var(--ui-ease), background-color var(--ui-ease);
+}
+body.chat-shell .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.chat-shell .field select {
+  min-height: var(--ui-field-h);
+  padding: 8px 12px;
+}
+body.chat-shell .field textarea { padding: 8px 12px; line-height: 1.5; }
+body.chat-shell .inline-form input,
+body.chat-shell .inline-form select { height: var(--ui-ctl-h); }
+body.chat-shell .role-select,
+body.chat-shell .dash-name-in,
+body.chat-shell .fin-client-ctl select { border-radius: var(--ui-radius-sm); }
+
+body.chat-shell .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+body.chat-shell .field select:hover,
+body.chat-shell .field textarea:hover,
+body.chat-shell .ui-select:hover {
+  border-color: color-mix(in srgb, var(--ui-input-border) 60%, var(--ch-ink));
+}
+body.chat-shell .field input:focus,
+body.chat-shell .field select:focus,
+body.chat-shell .field textarea:focus,
+body.chat-shell .inline-form input:focus,
+body.chat-shell .inline-form select:focus,
+body.chat-shell .ui-select:focus,
+body.chat-shell .role-select:focus,
+body.chat-shell .temp-pw input:focus,
+body.chat-shell .ai-panel textarea:focus,
+body.chat-shell .dash-name-in:focus,
+body.chat-shell .fin-client-ctl select:focus,
+body.chat-shell .viewer select:focus {
+  border-color: var(--ch-accent);
+  box-shadow: 0 0 0 3px var(--ch-accent-ring);
+  outline: none;
+}
+body.chat-shell .field.invalid input,
+body.chat-shell .field.invalid select,
+body.chat-shell .field.invalid textarea,
+body.chat-shell .field.invalid .checks { border-color: var(--bad); }
+body.chat-shell .field.invalid :is(input, select, textarea):focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 30%, transparent);
+}
+body.chat-shell .field.ai-filled :is(input:not([type="checkbox"]), select, textarea) { background-color: var(--orange-soft); }
+
+body.chat-shell :is(input, textarea)::placeholder {
+  color: var(--ch-muted-soft);
+  opacity: 1;
+}
+body.chat-shell :is(.field, .inline-form, .temp-pw) :is(input, select, textarea):disabled,
+body.chat-shell .ui-select:disabled {
+  background-color: var(--ui-sunken);
+  color: var(--ch-muted);
+  cursor: not-allowed;
+}
+
+body.chat-shell .ui-select {
+  height: var(--ui-ctl-h);
+  min-height: var(--ui-ctl-h);
+  padding: 0 32px 0 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235c564b' d='M1.5 2.2L6 6.7l4.5-4.5L12 3.6 6 9.6 0 3.6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+}
+body.chat-shell .ui-select.sm {
+  height: 32px;
+  min-height: 32px;
+  border-radius: var(--ui-radius-sm);
+  padding-right: 28px;
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+}
+
+body.chat-shell .checks {
+  border: 1px solid var(--ui-input-border);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ui-input-bg);
+  padding: 4px;
+}
+body.chat-shell .check {
+  border-radius: var(--ui-radius-sm);
+  padding: 6px 8px;
+  transition: background-color var(--ui-ease);
+}
+body.chat-shell .check:hover { background: var(--ui-hover); }
+body.chat-shell .check small { color: var(--ch-muted); }
+
+body.chat-shell :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ch-accent); }
+body.chat-shell .field input[type="file"],
+body.chat-shell .dropzone input[type="file"],
+body.chat-shell .bk-file {
+  font-size: 13px;
+  color: var(--ch-muted);
+}
+body.chat-shell input[type="file"]::file-selector-button {
+  height: 32px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ch-surface);
+  color: var(--ch-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ui-ease);
+}
+body.chat-shell input[type="file"]::file-selector-button:hover { background: var(--ui-hover-strong); }
+
+body.chat-shell .form-sec-details {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  padding: 8px 12px;
+  background: var(--ui-sunken);
+}
+body.chat-shell .form-sec-sum { color: var(--ch-accent); }
+
+body.chat-shell .dropzone {
+  border: 1.5px dashed var(--ui-input-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-sunken);
+  transition: border-color var(--ui-ease), background-color var(--ui-ease);
+}
+body.chat-shell .dropzone.is-over,
+body.chat-shell .dropzone.has-file {
+  border-color: var(--ch-accent);
+  border-style: solid;
+  background: var(--primary-soft);
+}
+body.chat-shell .dropzone:focus-within { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+body.chat-shell .dz-ic { background: var(--primary-soft); color: var(--primary); }
+body.chat-shell .dz-help { color: var(--ch-muted); }
+
+body.chat-shell .stage-opt {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ch-surface);
+  transition: background-color var(--ui-ease), border-color var(--ui-ease);
+}
+body.chat-shell .stage-opt:hover { background: var(--ui-hover); }
+body.chat-shell .stage-opt[aria-current="true"] {
+  border-color: var(--stage, var(--ch-accent));
+  background: var(--ui-sunken);
+}
+
+body.chat-shell .imp {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ch-surface);
+  transition: background-color var(--ui-ease), border-color var(--ui-ease);
+}
+body.chat-shell .imp:hover { background: var(--ui-sunken); }
+body.chat-shell .imp:has(input:checked) {
+  border-color: var(--ch-accent);
+  background: var(--primary-soft);
+}
+body.chat-shell .imp-bar {
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-float);
+}
+
+/* ==========================================================================
+   11. Tabs: view tabs (role=tab) and Settings link tabs — teal 2px underline
+   ========================================================================== */
+body.chat-shell .tabs-row,
+body.chat-shell .set-tabs { border-bottom: var(--ui-border); }
+body.chat-shell #view > .view-tabs {
+  margin-bottom: var(--sp-3);
+  border-bottom: var(--ui-border);
+}
+body.chat-shell .view-tabs [role="tab"],
+body.chat-shell .set-tabs a {
+  border-radius: var(--ui-radius-sm) var(--ui-radius-sm) 0 0;
+  color: var(--ch-muted);
+  font-weight: 500;
+  transition: background-color var(--ui-ease), color var(--ui-ease);
+}
+body.chat-shell .view-tabs [role="tab"] { min-height: 40px; }
+body.chat-shell .view-tabs [role="tab"]:hover,
+body.chat-shell .set-tabs a:hover {
+  color: var(--ch-ink);
+  background: var(--ui-hover);
+}
+body.chat-shell .view-tabs [role="tab"][aria-selected="true"],
+body.chat-shell .set-tabs a[aria-current="page"] {
+  color: var(--ch-ink);
+  font-weight: 600;
+}
+body.chat-shell .view-tabs [role="tab"][aria-selected="true"]::after,
+body.chat-shell .set-tabs a[aria-current="page"]::after { background: var(--ch-accent); }
+body.chat-shell .view-tabs [role="tab"][aria-selected="true"]::after { height: 2px; }
+@media (min-width: 561px) {
+  body.chat-shell .set-tabs a { min-height: 40px; }
+  body.chat-shell .set-tabs a[aria-current="page"]::after { height: 2px; }
+}
+@media (max-width: 560px) {
+  body.chat-shell .set-tabs a { border-radius: var(--ui-radius-ctl); border-color: var(--ch-border); }
+}
+body.chat-shell .view-tabs .n {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+  background: var(--neutral-soft);
+  color: var(--ch-muted);
+}
+body.chat-shell .view-tabs [role="tab"][aria-selected="true"] .n {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* ==========================================================================
+   12. Floating layers: menus, saved-search list, search results, modals
+   ========================================================================== */
+body.chat-shell .menu,
+body.chat-shell .ss-dropdown,
+body.chat-shell .gresults {
+  background: var(--ch-surface);
+  color: var(--ch-ink);
+  border: var(--ui-border);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-float);
+  padding: 4px;
+}
+body.chat-shell .menu-item {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ch-ink);
+  font-size: 13px;
+  transition: background-color var(--ui-ease);
+}
+body.chat-shell .menu-item:hover,
+body.chat-shell .menu-item:focus-visible { background: var(--ui-hover-strong); }
+body.chat-shell .menu-item .i { color: var(--ch-muted); width: 16px; height: 16px; }
+body.chat-shell .menu-item.danger,
+body.chat-shell .menu-item.danger .i { color: var(--bad); }
+body.chat-shell .menu-item.danger:hover { background: var(--bad-soft); }
+body.chat-shell .menu-head { border-bottom: var(--ui-border); }
+body.chat-shell .menu-role { color: var(--ch-muted); }
+
+/* Native <dialog>: centered card, 16px radius, hairline, deep soft shadow.
+   (Backdrop tint/blur lives in chat-home-dark.css.) */
+body.chat-shell .modal-card {
+  background: var(--ch-surface);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-modal);
+  box-shadow: var(--ui-shadow-pop);
+}
+body.chat-shell .modal-head {
+  padding: 16px 16px 16px 24px;
+  border-bottom: var(--ui-border);
+}
+body.chat-shell .modal-head h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+body.chat-shell .modal-head .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  background: transparent;
+  border-radius: var(--ui-radius-sm);
+}
+body.chat-shell .modal-head .icon-btn:hover { background: var(--ui-hover-strong); }
+body.chat-shell .modal-body { padding: 20px 24px; }
+body.chat-shell .modal-foot {
+  padding: 12px 24px;
+  gap: 8px;
+  border-top: var(--ui-border);
+  background: var(--ui-sunken);
+}
+body.chat-shell .req-note { color: var(--ch-muted); }
+body.chat-shell .confirm-msg { line-height: 1.55; color: var(--ch-ink); }
+@media (max-width: 560px) {
+  body.chat-shell .modal-card { border-radius: var(--ui-radius-modal) var(--ui-radius-modal) 0 0; }
+  body.chat-shell .modal-head { padding: 12px 12px 12px 16px; }
+  body.chat-shell .modal-body { padding: 16px; }
+  body.chat-shell .modal-foot { padding: 12px 16px; }
+}
+
+/* ==========================================================================
+   13. Toasts: rounded pills, bottom-center (container position from styles.css)
+   ========================================================================== */
+body.chat-shell .toast {
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 6px 6px 6px 20px;
+  gap: 8px;
+  border-radius: var(--ui-radius-pill);
+  box-shadow: var(--ui-shadow-float);
+}
+body.chat-shell .toast-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-pill);
+}
+body.chat-shell .toast-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+/* ==========================================================================
+   14. What's new banner (layout margins live in chat-home-pages.css)
+   ========================================================================== */
+body.chat-shell .whats-new {
+  background: var(--wn-bg);
+  color: var(--wn-ink);
+  border: 1px solid color-mix(in srgb, var(--ch-accent) 20%, var(--ch-border));
+  border-radius: var(--ui-radius-card);
+}
+body.chat-shell .whats-new h2 { font-size: 13px; color: var(--wn-link); }
+body.chat-shell .whats-new time { color: var(--ch-muted); font-variant-numeric: tabular-nums; }
+body.chat-shell .whats-new .icon-btn { border-color: transparent; background: transparent; color: var(--wn-link); }
+body.chat-shell .whats-new .icon-btn:hover { background: color-mix(in srgb, var(--wn-link) 12%, transparent); }
+
+/* ==========================================================================
+   15. Progress: usage meter, sync / upload bars, chart tracks
+   ========================================================================== */
+body.chat-shell .meter {
+  height: 8px;
+  background: var(--surface-3);
+  box-shadow: none;
+}
+body.chat-shell .meter-bar { background: var(--ch-accent); }
+body.chat-shell .meter.is-high .meter-bar { background: var(--warn-dot); }
+body.chat-shell .cf-progress-track {
+  height: 4px;
+  background: var(--surface-3);
+}
+body.chat-shell .cf-progress-bar { background: var(--ch-accent); }
+body.chat-shell .cf-progress.is-err .cf-progress-bar { background: var(--bad); }
+body.chat-shell .bar-track,
+body.chat-shell .stack { background: var(--surface-3); }
+body.chat-shell .legend { color: var(--ch-muted); }
+
+/* ==========================================================================
+   16. Callouts, alerts, notes, detail lists, timelines, stepper, code
+   ========================================================================== */
+body.chat-shell .callout {
+  border-radius: var(--ui-radius-ctl);
+  padding: 12px 16px;
+  color: var(--ch-ink);
+}
+body.chat-shell .alert { border-radius: var(--ui-radius-ctl); }
+body.chat-shell .notes {
+  background: var(--ui-sunken);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-ctl);
+  padding: 12px 16px;
+}
+body.chat-shell .detail-grid dt,
+body.chat-shell .prop dt,
+body.chat-shell .kv dt { color: var(--ch-muted); }
+body.chat-shell .detail-grid dd,
+body.chat-shell .kv dd { color: var(--ch-ink); }
+body.chat-shell .not-set { color: var(--ch-muted-soft); }
+body.chat-shell .timeline li::before { background: var(--ch-surface); border-color: var(--ui-input-border); }
+body.chat-shell .timeline li::after { background: var(--ch-border); }
+body.chat-shell .timeline .meta { color: var(--ch-muted); }
+body.chat-shell .tl-item::before { background: var(--ch-border); }
+body.chat-shell .tl-ic {
+  background: var(--ui-sunken);
+  color: var(--ch-muted);
+  box-shadow: inset 0 0 0 1px var(--ch-border);
+}
+body.chat-shell .tl-by,
+body.chat-shell .tl-time,
+body.chat-shell .tl-day { color: var(--ch-muted); }
+body.chat-shell .step { color: var(--ch-muted); }
+body.chat-shell .step-dot { border-color: var(--ui-input-border); }
+body.chat-shell .step.current { color: var(--ch-ink); }
+body.chat-shell .step.current .step-dot {
+  border-color: var(--ch-accent);
+  background: var(--ch-accent);
+  color: var(--on-primary, #fff);
+}
+:where(body.chat-shell) code {
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--ch-ink);
+}
+body.chat-shell .rec-act-ic {
+  border: var(--ui-border);
+  background: var(--ch-surface);
+  color: var(--ch-accent);
+  transition: background-color var(--ui-ease), border-color var(--ui-ease);
+}
+body.chat-shell .rec-act:hover .rec-act-ic {
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--ch-accent) 35%, var(--ch-border));
+}
+body.chat-shell .rec-actions { border-top: var(--ui-border); }
+body.chat-shell .rec-note {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--ui-radius-ctl);
+  background: var(--ui-sunken);
+}
+
+/* ==========================================================================
+   17. Touch: the 44px tap targets from styles.css @media (pointer: coarse),
+   restated because several rules above outrank the originals.
+   ========================================================================== */
+@media (pointer: coarse) {
+  body.chat-shell :is(.btn, .btn.sm, .toolbar select, .toolbar input[type="search"], .seg button, .fchip, .stage-opt, .toast-btn, .menu-item, .ui-card .card-toggle, .view-tabs [role="tab"], .set-tabs a, .ui-select, .ui-select.sm) { min-height: 44px; }
+  body.chat-shell :is(.icon-btn, .icon-btn.sm, .modal-head .icon-btn, .check-btn, .fchip-x, .toast-x, .rec-act-ic) { width: 44px; height: 44px; }
+  body.chat-shell :is(.btn, .btn.sm, .seg button, .ui-select, .ui-select.sm) { height: auto; }
+}
+
+/* ==========================================================================
+   18. Reduced motion: no transitions, no shimmer, no slides (styles.css does the
+   same globally; restated so the rules above can never re-enable motion)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body.chat-shell,
+  body.chat-shell *,
+  body.chat-shell *::before,
+  body.chat-shell *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  body.chat-shell .skel-line { background-image: none; }
+}
+
+/* Client page KPI hint (e.g. "Contract Value × Target %", R3): one quiet line with an ellipsis; chat-home.js puts the
+   full text in the tile hint's title. */
+body.chat-shell .client-kpis .tile .hint {
+  justify-self: stretch;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   FOR-28 G10: readable small text and touch-sized targets in the Chat Home shell
+   (restated here because the chat-shell rules above outrank styles.css).
+   ========================================================================== */
+body.chat-shell :is(.kpi-cap, .gs-head, .tl-month, .client-metrics dt, .nav-eyebrow, .ch-account-text span, .ch-usage-label, .ch-usage-note, .ch-theme-label, .ch-sources-toggle) { font-size: 12px; }
+@media (pointer: coarse) {
+  body.chat-shell :is(.ch-new-chat, .ch-search-btn, .ch-recent-item, .ch-account-btn, .ch-menu-item, .ch-chat-menu-item, .ch-recents-more-btn, .whats-new .wn-line) { min-height: 44px; }
+  body.chat-shell :is(.ch-chat-opts, .ch-collapse-btn, .ch-attach-btn, .ch-send-btn) { width: 40px; height: 40px; }
+  body.chat-shell :is(.ch-theme-opt, .ch-chip, .ch-source-chip) { min-height: 40px; }
+  body.chat-shell #top-search input { height: 44px; }
+}

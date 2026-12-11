@@ -1,0 +1,1895 @@
+{
+  "note": "Fictional sample data only. Converted from demo/data.js.",
+  "team": [
+    {
+      "id": "JM",
+      "name": "Jordan Miles",
+      "role": "Capture lead"
+    },
+    {
+      "id": "AP",
+      "name": "Avery Patel",
+      "role": "Proposal manager"
+    },
+    {
+      "id": "RL",
+      "name": "Riley Lin",
+      "role": "Partnerships"
+    },
+    {
+      "id": "TC",
+      "name": "Taylor Cruz",
+      "role": "Contracts and operations"
+    }
+  ],
+  "profile": {
+    "naics": [
+      "541512",
+      "541511",
+      "541519",
+      "541611",
+      "541330"
+    ],
+    "setAsides": [
+      "Small Business",
+      "SDVOSB",
+      "VOSB"
+    ],
+    "vehicles": [
+      "Sample Agency Support BPA"
+    ]
+  },
+  "partners": [
+    {
+      "id": "p1",
+      "name": "Example Prime Systems",
+      "type": "Prime",
+      "uei": "EXAMPLEUEI01",
+      "caps": [
+        "Service desk",
+        "Network operations",
+        "Radio systems"
+      ],
+      "vehicles": [
+        "Example Enterprise IT IDIQ",
+        "Sample Communications BPA"
+      ],
+      "ta": "Signed",
+      "nda": "On file",
+      "contact": "k11",
+      "notes": "Our most frequent prime. Prefers a single point of contact per bid.",
+      "history": [
+        {
+          "d": "@-18",
+          "by": "JM",
+          "text": "Teaming agreement signed for the service desk bid."
+        },
+        {
+          "d": "@-130",
+          "by": "AP",
+          "text": "Teamed on the help desk surge task order."
+        }
+      ],
+      "contactName": "Jordan Example",
+      "contactPhone": "(555) 010-0101",
+      "contactEmail": "jordan.example@example.com",
+      "sharepoint": "https://sharepoint.example.com/sites/partners/Example%20Prime%20Systems",
+      "customers": [
+        "Office of Demo Programs",
+        "Sample Agency Field Command"
+      ],
+      "taExpires": "@210",
+      "ndaExpires": "@400"
+    },
+    {
+      "id": "p2",
+      "name": "Sample Mentor Group",
+      "type": "Mentor",
+      "uei": "EXAMPLEUEI02",
+      "caps": [
+        "Program management",
+        "Systems engineering",
+        "Acquisition support"
+      ],
+      "vehicles": [
+        "Demo Engineering Services MAC",
+        "Placeholder Professional Services Schedule"
+      ],
+      "ta": "Signed",
+      "nda": "On file",
+      "contact": "k12",
+      "notes": "Mentor relationship covers business development and internal processes.",
+      "history": [
+        {
+          "d": "@-25",
+          "by": "RL",
+          "text": "Mentor agreement reviewed for another year."
+        }
+      ],
+      "contactName": "Riley Sample",
+      "contactPhone": "(555) 010-0102",
+      "contactEmail": "riley.sample@example.com",
+      "customers": [
+        "Example Department of Programs"
+      ],
+      "taExpires": "@340"
+    },
+    {
+      "id": "p3",
+      "name": "Placeholder Analytics Co.",
+      "type": "Sub",
+      "uei": "EXAMPLEUEI03",
+      "caps": [
+        "Data analytics",
+        "Dashboards"
+      ],
+      "vehicles": [],
+      "ta": "In draft",
+      "nda": "On file",
+      "contact": "k13",
+      "notes": "",
+      "history": [
+        {
+          "d": "@-9",
+          "by": "RL",
+          "text": "Sent teaming agreement draft for review."
+        }
+      ],
+      "contactName": "Morgan Placeholder",
+      "contactEmail": "morgan@example.com",
+      "sharepoint": "https://sharepoint.example.com/sites/partners/Placeholder%20Analytics",
+      "customers": [
+        "Office of Demo Programs"
+      ],
+      "ndaExpires": "@95",
+      "requestedSupport": [
+        "Cleared data engineer",
+        "Dashboard developer"
+      ]
+    },
+    {
+      "id": "p4",
+      "name": "Demo Field Services",
+      "type": "Sub",
+      "uei": "EXAMPLEUEI04",
+      "caps": [
+        "Field installs",
+        "RF site surveys"
+      ],
+      "vehicles": [],
+      "ta": "Signed",
+      "nda": "Requested",
+      "contact": "k17",
+      "notes": "Strong regional bench of field technicians.",
+      "history": [
+        {
+          "d": "@-40",
+          "by": "TC",
+          "text": "Signed teaming agreement for the facilities refresh."
+        }
+      ],
+      "contactName": "Casey Demo",
+      "contactPhone": "(555) 010-0104",
+      "taExpires": "@75",
+      "requestedSupport": [
+        "RF field technicians",
+        "Site survey lead"
+      ]
+    },
+    {
+      "id": "p5",
+      "name": "Illustrative Cloud Partners",
+      "type": "Prime",
+      "uei": "EXAMPLEUEI05",
+      "caps": [
+        "Cloud platforms",
+        "Migration planning"
+      ],
+      "vehicles": [
+        "Example Enterprise IT IDIQ"
+      ],
+      "ta": "Expired",
+      "nda": "On file",
+      "contact": "k18",
+      "notes": "",
+      "history": [
+        {
+          "d": "@-16",
+          "by": "JM",
+          "text": "Agreement lapsed. Holding until a better-fit pursuit comes up."
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "name": "Sample Learning Studio",
+      "type": "Sub",
+      "uei": "EXAMPLEUEI06",
+      "caps": [
+        "Training",
+        "Curriculum design"
+      ],
+      "vehicles": [],
+      "ta": "Signed",
+      "nda": "On file",
+      "contact": "k15",
+      "notes": "",
+      "history": [
+        {
+          "d": "@-4",
+          "by": "AP",
+          "text": "Reviewing the draft technical volume with their team."
+        }
+      ]
+    },
+    {
+      "id": "p7",
+      "name": "Example Prototype Consortium",
+      "type": "Consortium",
+      "uei": "EXAMPLEUEI07",
+      "caps": [
+        "Prototype projects",
+        "Member network"
+      ],
+      "vehicles": [
+        "Example Prototype Consortium (OTA)"
+      ],
+      "ta": "Signed",
+      "nda": "Not started",
+      "contact": "k14",
+      "notes": "Membership agreement on file. Calls are posted to members.",
+      "history": [
+        {
+          "d": "@-14",
+          "by": "RL",
+          "text": "New call posted: Prototype Field Data Hub."
+        }
+      ],
+      "consortiumType": "OTA consortium",
+      "dateJoined": "@-400",
+      "consortiumOwner": "Example Consortium Management Firm",
+      "website": "https://consortium.example.org"
+    },
+    {
+      "id": "p8",
+      "name": "Placeholder Network Group",
+      "type": "Sub",
+      "uei": "",
+      "caps": [
+        "Network operations",
+        "Staffing"
+      ],
+      "vehicles": [],
+      "ta": "Not started",
+      "nda": "Not started",
+      "contact": "k16",
+      "notes": "Referred by Example Prime Systems.",
+      "history": [
+        {
+          "d": "@-5",
+          "by": "JM",
+          "text": "Referred by Example Prime Systems."
+        }
+      ]
+    }
+  ],
+  "contacts": [
+    {
+      "id": "k1",
+      "name": "Pat Donovan",
+      "role": "Contracting officer",
+      "org": "Department of Sample Services",
+      "division": "Sample Service Desk Division",
+      "kind": "Government",
+      "owner": "JM",
+      "email": "pat.donovan@example.gov",
+      "phone": "(555) 010-1201",
+      "notes": "Prefers email for scheduling.",
+      "log": [
+        {
+          "id": "l1",
+          "d": "@-9",
+          "type": "Email",
+          "by": "JM",
+          "text": "Sent capability statement outline and asked about the page limit."
+        },
+        {
+          "id": "l2",
+          "d": "@-27",
+          "type": "Meeting",
+          "by": "JM",
+          "text": "Industry day follow-up. Discussed service desk timing."
+        },
+        {
+          "id": "l3",
+          "d": "@-45",
+          "type": "Call",
+          "by": "AP",
+          "text": "Intro call."
+        }
+      ]
+    },
+    {
+      "id": "k2",
+      "name": "Robin Castillo",
+      "role": "Program manager",
+      "org": "Federal Example Administration",
+      "division": "Example Program Management Office",
+      "kind": "Government",
+      "owner": "JM",
+      "email": "robin.castillo@example.gov",
+      "phone": "(555) 010-1202",
+      "notes": "",
+      "log": [
+        {
+          "id": "l4",
+          "d": "@-1",
+          "type": "Note",
+          "by": "JM",
+          "text": "Heard the final RFP may slip two weeks. Keep comments short."
+        },
+        {
+          "id": "l5",
+          "d": "@-5",
+          "type": "Meeting",
+          "by": "JM",
+          "text": "Reviewed the draft RFP timeline."
+        },
+        {
+          "id": "l6",
+          "d": "@-19",
+          "type": "Email",
+          "by": "JM",
+          "text": "Shared past performance summary."
+        }
+      ]
+    },
+    {
+      "id": "k3",
+      "name": "Terry Lindqvist",
+      "role": "Small business specialist",
+      "org": "Office of Demo Programs",
+      "kind": "Government",
+      "owner": "RL",
+      "email": "terry.lindqvist@example.gov",
+      "phone": "(555) 010-1203",
+      "notes": "",
+      "log": [
+        {
+          "id": "l7",
+          "d": "@-10",
+          "type": "Call",
+          "by": "RL",
+          "text": "Discussed set-aside strategy for the analytics upgrade."
+        },
+        {
+          "id": "l8",
+          "d": "@-12",
+          "type": "Email",
+          "by": "RL",
+          "text": "Sent RFI questions."
+        }
+      ]
+    },
+    {
+      "id": "k4",
+      "name": "Morgan Akers",
+      "role": "Program manager",
+      "org": "Placeholder Logistics Command",
+      "kind": "Government",
+      "owner": "TC",
+      "email": "morgan.akers@example.gov",
+      "phone": "(555) 010-1204",
+      "notes": "",
+      "log": [
+        {
+          "id": "l9",
+          "d": "@-7",
+          "type": "Note",
+          "by": "TC",
+          "text": "Mentioned an upcoming RF survey notice. Logged as a new pursuit."
+        },
+        {
+          "id": "l10",
+          "d": "@-8",
+          "type": "Email",
+          "by": "TC",
+          "text": "Confirmed receipt of the IT refresh proposal."
+        },
+        {
+          "id": "l11",
+          "d": "@-36",
+          "type": "Meeting",
+          "by": "TC",
+          "text": "Site walk for the facilities refresh."
+        }
+      ]
+    },
+    {
+      "id": "k5",
+      "name": "Sasha Whitman",
+      "role": "Contract specialist",
+      "org": "Bureau of Illustrative Affairs",
+      "kind": "Government",
+      "owner": "RL",
+      "email": "sasha.whitman@example.gov",
+      "phone": "(555) 010-1205",
+      "notes": "",
+      "log": [
+        {
+          "id": "l12",
+          "d": "@-12",
+          "type": "Email",
+          "by": "RL",
+          "text": "Sent proposed kickoff dates."
+        },
+        {
+          "id": "l13",
+          "d": "@-24",
+          "type": "Email",
+          "by": "RL",
+          "text": "Award notice for systems engineering support."
+        }
+      ]
+    },
+    {
+      "id": "k6",
+      "name": "Jesse Romano",
+      "role": "COR",
+      "org": "Agency for Example Standards",
+      "kind": "Government",
+      "owner": "AP",
+      "email": "jesse.romano@example.gov",
+      "phone": "(555) 010-1206",
+      "notes": "",
+      "log": [
+        {
+          "id": "l14",
+          "d": "@-13",
+          "type": "Meeting",
+          "by": "AP",
+          "text": "Quarterly check-in on current work."
+        },
+        {
+          "id": "l15",
+          "d": "@-26",
+          "type": "Email",
+          "by": "TC",
+          "text": "Shared monthly status report."
+        }
+      ]
+    },
+    {
+      "id": "k7",
+      "name": "Kelly Ashford",
+      "role": "Technical lead",
+      "org": "Department of Sample Services",
+      "kind": "Government",
+      "owner": "JM",
+      "email": "kelly.ashford@example.gov",
+      "phone": "(555) 010-1207",
+      "notes": "",
+      "log": [
+        {
+          "id": "l16",
+          "d": "@-6",
+          "type": "Call",
+          "by": "JM",
+          "text": "Questions about the mobile inspection RFI."
+        },
+        {
+          "id": "l17",
+          "d": "@-31",
+          "type": "Event",
+          "by": "JM",
+          "text": "Met at vendor outreach day."
+        }
+      ]
+    },
+    {
+      "id": "k8",
+      "name": "Devon Pryor",
+      "role": "Program manager",
+      "org": "Bureau of Illustrative Affairs",
+      "kind": "Government",
+      "owner": "AP",
+      "email": "devon.pryor@example.gov",
+      "phone": "(555) 010-1208",
+      "notes": "",
+      "log": [
+        {
+          "id": "l18",
+          "d": "@-11",
+          "type": "Email",
+          "by": "AP",
+          "text": "Shared curriculum samples."
+        },
+        {
+          "id": "l19",
+          "d": "@-25",
+          "type": "Call",
+          "by": "AP",
+          "text": "Discussed learner counts and formats."
+        }
+      ]
+    },
+    {
+      "id": "k9",
+      "name": "Harper Sloane",
+      "role": "Contracting officer",
+      "org": "Office of Demo Programs",
+      "kind": "Government",
+      "owner": "RL",
+      "email": "harper.sloane@example.gov",
+      "phone": "(555) 010-1209",
+      "notes": "",
+      "log": [
+        {
+          "id": "l20",
+          "d": "@-17",
+          "type": "Email",
+          "by": "RL",
+          "text": "RFI responses posted."
+        },
+        {
+          "id": "l21",
+          "d": "@-28",
+          "type": "Call",
+          "by": "RL",
+          "text": "Clarified the response format."
+        }
+      ]
+    },
+    {
+      "id": "k10",
+      "name": "Rowan Ellery",
+      "role": "COR",
+      "org": "Example Field Communications Office",
+      "kind": "Government",
+      "owner": "JM",
+      "email": "rowan.ellery@example.gov",
+      "phone": "(555) 010-1210",
+      "notes": "Point of contact for both radio task orders.",
+      "log": [
+        {
+          "id": "l22",
+          "d": "@-3",
+          "type": "Call",
+          "by": "JM",
+          "text": "Depot turnaround times and the recompete timeline."
+        },
+        {
+          "id": "l23",
+          "d": "@-22",
+          "type": "Meeting",
+          "by": "TC",
+          "text": "Monthly status review."
+        }
+      ]
+    },
+    {
+      "id": "k11",
+      "name": "Dana Whitfield",
+      "role": "Partner BD",
+      "org": "Example Prime Systems",
+      "kind": "Partner",
+      "owner": "JM",
+      "email": "dana.whitfield@example.com",
+      "phone": "(555) 010-1311",
+      "notes": "",
+      "log": [
+        {
+          "id": "l24",
+          "d": "@-10",
+          "type": "Meeting",
+          "by": "JM",
+          "text": "Teaming kickoff for the service desk bid."
+        },
+        {
+          "id": "l25",
+          "d": "@-18",
+          "type": "Email",
+          "by": "JM",
+          "text": "Countersigned teaming agreement."
+        }
+      ]
+    },
+    {
+      "id": "k12",
+      "name": "Marcus Hale",
+      "role": "Partner executive",
+      "org": "Sample Mentor Group",
+      "kind": "Partner",
+      "owner": "RL",
+      "email": "marcus.hale@example.com",
+      "phone": "(555) 010-1312",
+      "notes": "",
+      "log": [
+        {
+          "id": "l26",
+          "d": "@-25",
+          "type": "Meeting",
+          "by": "RL",
+          "text": "Mentor agreement review meeting."
+        }
+      ]
+    },
+    {
+      "id": "k13",
+      "name": "Priya Raman",
+      "role": "Partner BD",
+      "org": "Placeholder Analytics Co.",
+      "kind": "Partner",
+      "owner": "RL",
+      "email": "priya.raman@example.com",
+      "phone": "(555) 010-1313",
+      "notes": "",
+      "log": [
+        {
+          "id": "l27",
+          "d": "@-2",
+          "type": "Note",
+          "by": "RL",
+          "text": "Their legal team is reviewing. Expect comments early next week."
+        },
+        {
+          "id": "l28",
+          "d": "@-9",
+          "type": "Email",
+          "by": "RL",
+          "text": "Sent teaming agreement draft."
+        }
+      ]
+    },
+    {
+      "id": "k14",
+      "name": "Owen Brandt",
+      "role": "Partner BD",
+      "org": "Example Prototype Consortium",
+      "kind": "Partner",
+      "owner": "RL",
+      "email": "owen.brandt@example.com",
+      "phone": "(555) 010-1314",
+      "notes": "",
+      "log": [
+        {
+          "id": "l29",
+          "d": "@-14",
+          "type": "Email",
+          "by": "RL",
+          "text": "Asked about the white paper template for the new call."
+        }
+      ]
+    },
+    {
+      "id": "k15",
+      "name": "Grace Kim",
+      "role": "Partner BD",
+      "org": "Sample Learning Studio",
+      "kind": "Partner",
+      "owner": "AP",
+      "email": "grace.kim@example.com",
+      "phone": "(555) 010-1315",
+      "notes": "",
+      "log": [
+        {
+          "id": "l30",
+          "d": "@-4",
+          "type": "Email",
+          "by": "AP",
+          "text": "Shared the draft technical volume."
+        },
+        {
+          "id": "l31",
+          "d": "@-19",
+          "type": "Meeting",
+          "by": "AP",
+          "text": "Writing session for the curriculum proposal."
+        }
+      ]
+    },
+    {
+      "id": "k16",
+      "name": "Sam Rivera",
+      "role": "Partner BD",
+      "org": "Placeholder Network Group",
+      "kind": "Partner",
+      "owner": "JM",
+      "email": "sam.rivera@example.com",
+      "phone": "(555) 010-1316",
+      "notes": "",
+      "log": [
+        {
+          "id": "l32",
+          "d": "@-5",
+          "type": "Email",
+          "by": "JM",
+          "text": "Intro email after the referral."
+        }
+      ]
+    },
+    {
+      "id": "k17",
+      "name": "Ethan Brooks",
+      "role": "Partner executive",
+      "org": "Demo Field Services",
+      "kind": "Partner",
+      "owner": "TC",
+      "email": "ethan.brooks@example.com",
+      "phone": "(555) 010-1317",
+      "notes": "",
+      "log": [
+        {
+          "id": "l33",
+          "d": "@-11",
+          "type": "Call",
+          "by": "TC",
+          "text": "Lined up field technicians for the IT refresh."
+        }
+      ]
+    },
+    {
+      "id": "k18",
+      "name": "Lena Ortiz",
+      "role": "Partner BD",
+      "org": "Illustrative Cloud Partners",
+      "kind": "Partner",
+      "owner": "JM",
+      "email": "lena.ortiz@example.com",
+      "phone": "(555) 010-1318",
+      "notes": "",
+      "log": [
+        {
+          "id": "l34",
+          "d": "@-16",
+          "type": "Email",
+          "by": "JM",
+          "text": "Let them know we are passing on the cloud advisory RFI."
+        }
+      ]
+    }
+  ],
+  "pursuits": [
+    {
+      "id": "o1",
+      "title": "Enterprise Service Desk Modernization",
+      "agency": "Department of Sample Services",
+      "solicitation": "SAMPLE-0001",
+      "naics": "541512",
+      "type": "RFP",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Example Enterprise IT IDIQ",
+      "prime": "p1",
+      "partners": [
+        "p1",
+        "p4"
+      ],
+      "contacts": [
+        "k1",
+        "k11"
+      ],
+      "stage": "Proposal",
+      "owner": "AP",
+      "priority": "High",
+      "due": "@11",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "Placeholder Incumbent Inc.",
+      "notes": "Tiered service desk with a self-service portal. Our share is field support and the knowledge base.",
+      "contractType": "IDIQ",
+      "totalValue": "48000000",
+      "shareValue": "6500000",
+      "created": "@-34",
+      "closed": "",
+      "stageEntered": "@-6",
+      "history": [
+        {
+          "d": "@-6",
+          "by": "AP",
+          "text": "Stage moved from Capture to Proposal."
+        },
+        {
+          "d": "@-18",
+          "by": "JM",
+          "text": "Bid decision: Bid. Teaming confirmed with Example Prime Systems."
+        },
+        {
+          "d": "@-34",
+          "by": "JM",
+          "text": "Created from industry day notes."
+        }
+      ]
+    },
+    {
+      "id": "o2",
+      "title": "Program Management Support Services",
+      "agency": "Federal Example Administration",
+      "solicitation": "SAMPLE-0002",
+      "naics": "541611",
+      "type": "Draft RFP",
+      "setAside": "SDVOSB",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p2"
+      ],
+      "contacts": [
+        "k2"
+      ],
+      "stage": "Capture",
+      "owner": "JM",
+      "priority": "High",
+      "due": "@18",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None (new requirement)",
+      "notes": "Draft RFP comments are due before the final release. Mentor team supports past performance.",
+      "totalValue": "12500000",
+      "created": "@-27",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-5",
+          "by": "JM",
+          "text": "Met with the program office to review the timeline."
+        },
+        {
+          "d": "@-25",
+          "by": "JM",
+          "text": "Bid decision: Bid."
+        },
+        {
+          "d": "@-27",
+          "by": "JM",
+          "text": "Created from draft RFP notice."
+        }
+      ]
+    },
+    {
+      "id": "o3",
+      "title": "Data Analytics Platform Upgrade",
+      "agency": "Office of Demo Programs",
+      "solicitation": "SAMPLE-0003",
+      "naics": "541519",
+      "type": "RFI",
+      "setAside": "Full and Open",
+      "role": "Sub",
+      "route": "Open market",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p3"
+      ],
+      "contacts": [
+        "k3",
+        "k9"
+      ],
+      "stage": "Qualifying",
+      "owner": "RL",
+      "priority": "Medium",
+      "due": "@25",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "Large scope. Considering a sub role under a larger prime.",
+      "created": "@-21",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-9",
+          "by": "RL",
+          "text": "Shared the RFI with Placeholder Analytics Co. for input."
+        },
+        {
+          "d": "@-21",
+          "by": "RL",
+          "text": "Created from RFI notice."
+        }
+      ]
+    },
+    {
+      "id": "o4",
+      "title": "Facilities IT Refresh",
+      "agency": "Placeholder Logistics Command",
+      "solicitation": "SAMPLE-0004",
+      "naics": "541512",
+      "type": "RFP",
+      "setAside": "Small Business",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p4"
+      ],
+      "contacts": [
+        "k4",
+        "k17"
+      ],
+      "stage": "Submitted",
+      "owner": "TC",
+      "priority": "Medium",
+      "due": "@-8",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "Example Legacy Corp.",
+      "notes": "Submitted on time. Clarification questions expected this week.",
+      "created": "@-52",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-8",
+          "by": "TC",
+          "text": "Stage moved from Proposal to Submitted."
+        },
+        {
+          "d": "@-36",
+          "by": "TC",
+          "text": "Site walk completed."
+        },
+        {
+          "d": "@-52",
+          "by": "TC",
+          "text": "Created from RFP release."
+        }
+      ]
+    },
+    {
+      "id": "o5",
+      "title": "Training and Curriculum Development",
+      "agency": "Bureau of Illustrative Affairs",
+      "solicitation": "SAMPLE-0005",
+      "naics": "611430",
+      "type": "RFP",
+      "setAside": "SDVOSB",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p6"
+      ],
+      "contacts": [
+        "k8",
+        "k15"
+      ],
+      "stage": "Proposal",
+      "owner": "AP",
+      "priority": "High",
+      "due": "@7",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None (new requirement)",
+      "notes": "Partner brings the instructional design team. Still need final learner counts from the customer.",
+      "created": "@-40",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-4",
+          "by": "AP",
+          "text": "Draft technical volume shared with Sample Learning Studio."
+        },
+        {
+          "d": "@-20",
+          "by": "AP",
+          "text": "Stage moved from Capture to Proposal."
+        }
+      ]
+    },
+    {
+      "id": "o6",
+      "title": "Records Digitization Services",
+      "agency": "Department of Sample Services",
+      "solicitation": "SAMPLE-0006",
+      "naics": "541611",
+      "type": "Sources Sought",
+      "setAside": "VOSB",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [],
+      "contacts": [
+        "k1",
+        "k7"
+      ],
+      "stage": "Identified",
+      "owner": "JM",
+      "priority": "Medium",
+      "due": "@14",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "Short capability statement response.",
+      "created": "@-11",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-11",
+          "by": "JM",
+          "text": "Created from sources sought notice."
+        }
+      ]
+    },
+    {
+      "id": "o7",
+      "title": "Radio Systems Sustainment",
+      "agency": "Example Field Communications Office",
+      "solicitation": "SAMPLE-0007",
+      "naics": "541330",
+      "type": "Draft RFP",
+      "setAside": "SDVOSB",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Sample Communications BPA",
+      "prime": "p1",
+      "partners": [
+        "p1"
+      ],
+      "contacts": [
+        "k10",
+        "k11"
+      ],
+      "stage": "Capture",
+      "owner": "JM",
+      "priority": "High",
+      "due": "@32",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "Our team (current task order)",
+      "notes": "Follow-on to the radio network sustainment task order. Customer wants faster depot turnaround.",
+      "created": "@-30",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-12",
+          "by": "JM",
+          "text": "Stage moved from Qualifying to Capture."
+        },
+        {
+          "d": "@-30",
+          "by": "JM",
+          "text": "Created as the recompete for SAMPLE-TO-0104."
+        }
+      ]
+    },
+    {
+      "id": "o8",
+      "title": "RF Site Survey Support",
+      "agency": "Placeholder Logistics Command",
+      "solicitation": "SAMPLE-0008",
+      "naics": "541330",
+      "type": "Sources Sought",
+      "setAside": "Small Business",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p4"
+      ],
+      "contacts": [
+        "k4"
+      ],
+      "stage": "Identified",
+      "owner": "TC",
+      "priority": "Low",
+      "due": "@20",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "Came up during the facilities site walk. Small scope, could lead to a follow-on.",
+      "created": "@-7",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-7",
+          "by": "TC",
+          "text": "Created from sources sought notice."
+        }
+      ]
+    },
+    {
+      "id": "o9",
+      "title": "Prototype Field Data Hub",
+      "agency": "Office of Demo Programs",
+      "solicitation": "SAMPLE-0009",
+      "naics": "541715",
+      "type": "OTA call",
+      "setAside": "Not applicable",
+      "role": "Sub",
+      "route": "OTA consortium",
+      "vehicle": "Example Prototype Consortium (OTA)",
+      "prime": "",
+      "partners": [
+        "p7",
+        "p3"
+      ],
+      "contacts": [
+        "k9",
+        "k14"
+      ],
+      "stage": "Qualifying",
+      "owner": "RL",
+      "priority": "Medium",
+      "due": "@16",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "None (prototype)",
+      "notes": "White paper first, then a pitch if selected.",
+      "created": "@-14",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-14",
+          "by": "RL",
+          "text": "Created from consortium call notice."
+        }
+      ]
+    },
+    {
+      "id": "o10",
+      "title": "Acquisition Support Services",
+      "agency": "Agency for Example Standards",
+      "solicitation": "SAMPLE-0010",
+      "naics": "541611",
+      "type": "RFP",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Placeholder Professional Services Schedule",
+      "prime": "p2",
+      "partners": [
+        "p2"
+      ],
+      "contacts": [
+        "k6",
+        "k12"
+      ],
+      "stage": "Submitted",
+      "owner": "AP",
+      "priority": "Medium",
+      "due": "@-4",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "Orals expected if shortlisted.",
+      "created": "@-45",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-4",
+          "by": "AP",
+          "text": "Stage moved from Proposal to Submitted."
+        },
+        {
+          "d": "@-45",
+          "by": "AP",
+          "text": "Created from RFP release."
+        }
+      ]
+    },
+    {
+      "id": "o17",
+      "title": "Mobile Field Inspection App",
+      "agency": "Department of Sample Services",
+      "solicitation": "SAMPLE-0017",
+      "naics": "541511",
+      "type": "RFI",
+      "setAside": "Small Business",
+      "role": "Prime",
+      "route": "Open market",
+      "vehicle": "",
+      "prime": "",
+      "partners": [],
+      "contacts": [
+        "k7"
+      ],
+      "stage": "Identified",
+      "owner": "AP",
+      "priority": "Low",
+      "due": "@22",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "RFI response in progress.",
+      "created": "@-6",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-6",
+          "by": "AP",
+          "text": "Created from RFI notice."
+        }
+      ]
+    },
+    {
+      "id": "o18",
+      "title": "Grants Management System Support",
+      "agency": "Federal Example Administration",
+      "solicitation": "SAMPLE-0018",
+      "naics": "541519",
+      "type": "Sources Sought",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Open market",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p3"
+      ],
+      "contacts": [
+        "k2"
+      ],
+      "stage": "Qualifying",
+      "owner": "RL",
+      "priority": "Medium",
+      "due": "@27",
+      "bid": "Pending",
+      "bidReason": "",
+      "incumbent": "Example Legacy Corp.",
+      "notes": "Need a partner with grants platform experience.",
+      "created": "@-13",
+      "closed": "",
+      "history": [
+        {
+          "d": "@-13",
+          "by": "RL",
+          "text": "Created from sources sought notice."
+        }
+      ]
+    },
+    {
+      "id": "o11",
+      "title": "Systems Engineering Support",
+      "agency": "Bureau of Illustrative Affairs",
+      "solicitation": "SAMPLE-0011",
+      "naics": "541330",
+      "type": "Task order",
+      "setAside": "SDVOSB",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Demo Engineering Services MAC",
+      "prime": "p2",
+      "partners": [
+        "p2"
+      ],
+      "contacts": [
+        "k5"
+      ],
+      "stage": "Won",
+      "owner": "RL",
+      "priority": "High",
+      "due": "@-50",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None",
+      "notes": "Awarded. Kickoff planned with the mentor team.",
+      "created": "@-95",
+      "closed": "@-24",
+      "history": [
+        {
+          "d": "@-24",
+          "by": "RL",
+          "text": "Stage moved from Submitted to Won."
+        },
+        {
+          "d": "@-95",
+          "by": "RL",
+          "text": "Created from task order request."
+        }
+      ]
+    },
+    {
+      "id": "o12",
+      "title": "Satellite Terminal Field Support",
+      "agency": "Example Field Communications Office",
+      "solicitation": "SAMPLE-0012",
+      "naics": "541330",
+      "type": "Task order",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Sample Communications BPA",
+      "prime": "p1",
+      "partners": [
+        "p1"
+      ],
+      "contacts": [
+        "k10"
+      ],
+      "stage": "Won",
+      "owner": "TC",
+      "priority": "Medium",
+      "due": "@-80",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None",
+      "notes": "Task order awarded under the partner's BPA.",
+      "created": "@-120",
+      "closed": "@-60",
+      "history": [
+        {
+          "d": "@-60",
+          "by": "TC",
+          "text": "Stage moved from Submitted to Won."
+        }
+      ]
+    },
+    {
+      "id": "o13",
+      "title": "Logistics Dashboard Prototype",
+      "agency": "Placeholder Logistics Command",
+      "solicitation": "SAMPLE-0013",
+      "naics": "541511",
+      "type": "RFP",
+      "setAside": "Small Business",
+      "role": "Prime",
+      "route": "Own bid",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p3"
+      ],
+      "contacts": [
+        "k4"
+      ],
+      "stage": "Lost",
+      "owner": "JM",
+      "priority": "Low",
+      "due": "@-70",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None",
+      "notes": "Lost on schedule risk. Debrief notes filed.",
+      "created": "@-110",
+      "closed": "@-38",
+      "history": [
+        {
+          "d": "@-38",
+          "by": "JM",
+          "text": "Stage moved from Submitted to Lost. Debrief requested."
+        }
+      ]
+    },
+    {
+      "id": "o14",
+      "title": "Cloud Migration Advisory",
+      "agency": "Office of Demo Programs",
+      "solicitation": "SAMPLE-0014",
+      "naics": "541512",
+      "type": "RFI",
+      "setAside": "Full and Open",
+      "role": "Prime",
+      "route": "Open market",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p5"
+      ],
+      "contacts": [
+        "k9"
+      ],
+      "stage": "No-bid",
+      "owner": "JM",
+      "priority": "Low",
+      "due": "@5",
+      "bid": "No-bid",
+      "bidReason": "Scope is too broad for the current bench. Revisit as a sub.",
+      "incumbent": "Unknown",
+      "notes": "",
+      "created": "@-30",
+      "closed": "@-16",
+      "history": [
+        {
+          "d": "@-16",
+          "by": "JM",
+          "text": "Bid decision: No-bid. Scope is too broad for the current bench."
+        }
+      ]
+    },
+    {
+      "id": "o15",
+      "title": "Help Desk Surge Support",
+      "agency": "Department of Sample Services",
+      "solicitation": "SAMPLE-0015",
+      "naics": "541513",
+      "type": "Task order",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Partner vehicle",
+      "vehicle": "Example Enterprise IT IDIQ",
+      "prime": "p1",
+      "partners": [
+        "p1"
+      ],
+      "contacts": [
+        "k1"
+      ],
+      "stage": "Won",
+      "owner": "AP",
+      "priority": "Medium",
+      "due": "@-150",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "None",
+      "notes": "Short surge task order.",
+      "created": "@-170",
+      "closed": "@-130",
+      "history": [
+        {
+          "d": "@-130",
+          "by": "AP",
+          "text": "Stage moved from Submitted to Won."
+        }
+      ]
+    },
+    {
+      "id": "o16",
+      "title": "Survey Analytics Support",
+      "agency": "Federal Example Administration",
+      "solicitation": "SAMPLE-0016",
+      "naics": "541910",
+      "type": "RFP",
+      "setAside": "Small Business",
+      "role": "Sub",
+      "route": "Open market",
+      "vehicle": "",
+      "prime": "",
+      "partners": [
+        "p3"
+      ],
+      "contacts": [
+        "k2"
+      ],
+      "stage": "Lost",
+      "owner": "RL",
+      "priority": "Low",
+      "due": "@-120",
+      "bid": "Bid",
+      "bidReason": "",
+      "incumbent": "Unknown",
+      "notes": "Lost on technical approach.",
+      "created": "@-160",
+      "closed": "@-95",
+      "history": [
+        {
+          "d": "@-95",
+          "by": "RL",
+          "text": "Stage moved from Submitted to Lost."
+        }
+      ]
+    }
+  ],
+  "followups": [
+    {
+      "id": "f1",
+      "text": "Confirm page limit for the records digitization response",
+      "type": "Email",
+      "due": "@-3",
+      "owner": "JM",
+      "contact": "k1",
+      "pursuit": "o6",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f2",
+      "text": "Walk through draft RFP comments before submitting",
+      "type": "Meeting",
+      "due": "@0",
+      "owner": "JM",
+      "contact": "k2",
+      "pursuit": "o2",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f3",
+      "text": "Ask about the set-aside decision for the analytics upgrade",
+      "type": "Call",
+      "due": "@1",
+      "owner": "RL",
+      "contact": "k3",
+      "pursuit": "o3",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f4",
+      "text": "Check timing of the clarification questions",
+      "type": "Call",
+      "due": "@-4",
+      "owner": "TC",
+      "contact": "k4",
+      "pursuit": "o4",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f5",
+      "text": "Confirm kickoff attendees and agenda",
+      "type": "Email",
+      "due": "@3",
+      "owner": "RL",
+      "contact": "k5",
+      "pursuit": "o11",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f6",
+      "text": "Ask whether orals are scheduled",
+      "type": "Email",
+      "due": "@10",
+      "owner": "AP",
+      "contact": "k6",
+      "pursuit": "o10",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f7",
+      "text": "Share example screens for the mobile inspection RFI",
+      "type": "Email",
+      "due": "@0",
+      "owner": "JM",
+      "contact": "k7",
+      "pursuit": "o17",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f8",
+      "text": "Confirm learner counts for the curriculum proposal",
+      "type": "Call",
+      "due": "@-5",
+      "owner": "AP",
+      "contact": "k8",
+      "pursuit": "o5",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f9",
+      "text": "Check for updated RFI responses",
+      "type": "Task",
+      "due": "@14",
+      "owner": "RL",
+      "contact": "k9",
+      "pursuit": "o3",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f10",
+      "text": "Talk through depot turnaround pain points",
+      "type": "Meeting",
+      "due": "@2",
+      "owner": "JM",
+      "contact": "k10",
+      "pursuit": "o7",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f11",
+      "text": "Align on the staffing plan for the service desk bid",
+      "type": "Meeting",
+      "due": "@-1",
+      "owner": "JM",
+      "contact": "k11",
+      "pursuit": "o1",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f12",
+      "text": "Monthly mentor check-in",
+      "type": "Meeting",
+      "due": "@4",
+      "owner": "RL",
+      "contact": "k12",
+      "pursuit": "",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f13",
+      "text": "Get teaming agreement comments back",
+      "type": "Email",
+      "due": "@0",
+      "owner": "RL",
+      "contact": "k13",
+      "pursuit": "o3",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f14",
+      "text": "Confirm the white paper format with the consortium",
+      "type": "Email",
+      "due": "@6",
+      "owner": "RL",
+      "contact": "k14",
+      "pursuit": "o9",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f15",
+      "text": "Final technical volume sign-off",
+      "type": "Meeting",
+      "due": "@5",
+      "owner": "AP",
+      "contact": "k15",
+      "pursuit": "o5",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f16",
+      "text": "Intro call about their network operations bench",
+      "type": "Call",
+      "due": "@3",
+      "owner": "JM",
+      "contact": "k16",
+      "pursuit": "",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f17",
+      "text": "Send NDA paperwork",
+      "type": "Task",
+      "due": "@1",
+      "owner": "TC",
+      "contact": "k17",
+      "pursuit": "",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f18",
+      "text": "Decide whether renewing the agreement makes sense",
+      "type": "Task",
+      "due": "@38",
+      "owner": "JM",
+      "contact": "k18",
+      "pursuit": "",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f19",
+      "text": "Prep agenda for the weekly pipeline review",
+      "type": "Task",
+      "due": "@0",
+      "owner": "JM",
+      "contact": "",
+      "pursuit": "",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f20",
+      "text": "Collect two past performance write-ups",
+      "type": "Task",
+      "due": "@4",
+      "owner": "JM",
+      "contact": "",
+      "pursuit": "o2",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f21",
+      "text": "Draft answers to expected clarification questions",
+      "type": "Task",
+      "due": "@2",
+      "owner": "TC",
+      "contact": "",
+      "pursuit": "o4",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f22",
+      "text": "Hold the go / no-go meeting for the analytics upgrade",
+      "type": "Meeting",
+      "due": "@1",
+      "owner": "RL",
+      "contact": "",
+      "pursuit": "o3",
+      "done": false,
+      "doneOn": ""
+    },
+    {
+      "id": "f23",
+      "text": "File notes from vendor outreach day",
+      "type": "Task",
+      "due": "@-2",
+      "owner": "JM",
+      "contact": "",
+      "pursuit": "",
+      "done": true,
+      "doneOn": "@-2"
+    },
+    {
+      "id": "f24",
+      "text": "Send capability statement outline",
+      "type": "Email",
+      "due": "@-9",
+      "owner": "JM",
+      "contact": "k1",
+      "pursuit": "o6",
+      "done": true,
+      "doneOn": "@-9"
+    },
+    {
+      "id": "f25",
+      "text": "Book the site walk for the RF survey",
+      "type": "Call",
+      "due": "@-7",
+      "owner": "TC",
+      "contact": "k4",
+      "pursuit": "o8",
+      "done": true,
+      "doneOn": "@-7"
+    },
+    {
+      "id": "f26",
+      "text": "Share the draft volume with Sample Learning Studio",
+      "type": "Email",
+      "due": "@-4",
+      "owner": "AP",
+      "contact": "k15",
+      "pursuit": "o5",
+      "done": true,
+      "doneOn": "@-4"
+    },
+    {
+      "id": "f27",
+      "text": "Send RFI questions",
+      "type": "Email",
+      "due": "@-12",
+      "owner": "RL",
+      "contact": "k3",
+      "pursuit": "o3",
+      "done": true,
+      "doneOn": "@-12"
+    },
+    {
+      "id": "f28",
+      "text": "Countersign the teaming agreement",
+      "type": "Task",
+      "due": "@-18",
+      "owner": "JM",
+      "contact": "k11",
+      "pursuit": "o1",
+      "done": true,
+      "doneOn": "@-18"
+    },
+    {
+      "id": "f29",
+      "text": "Send monthly status report",
+      "type": "Email",
+      "due": "@-26",
+      "owner": "TC",
+      "contact": "k6",
+      "pursuit": "",
+      "done": true,
+      "doneOn": "@-26"
+    }
+  ],
+  "responses": [
+    {
+      "id": "r1",
+      "kind": "RFI",
+      "title": "Mobile Field Inspection App: capability questions",
+      "org": "Department of Sample Services",
+      "pursuit": "o17",
+      "owner": "AP",
+      "due": "@5h",
+      "status": "Drafting",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r2",
+      "kind": "Sources sought",
+      "title": "Records Digitization Services capability statement",
+      "org": "Department of Sample Services",
+      "pursuit": "o6",
+      "owner": "JM",
+      "due": "@-26h",
+      "status": "Drafting",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r3",
+      "kind": "Partner request",
+      "title": "Staffing plan input for the service desk bid",
+      "org": "Example Prime Systems",
+      "pursuit": "o1",
+      "owner": "RL",
+      "due": "@2h",
+      "status": "New",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r4",
+      "kind": "Solicitation",
+      "title": "Draft RFP comments: Program Management Support Services",
+      "org": "Federal Example Administration",
+      "pursuit": "o2",
+      "owner": "JM",
+      "due": "@2T14:00",
+      "status": "Ready for review",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r5",
+      "kind": "Sources sought",
+      "title": "RF Site Survey Support response",
+      "org": "Placeholder Logistics Command",
+      "pursuit": "o8",
+      "owner": "TC",
+      "due": "@4T12:00",
+      "status": "New",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r6",
+      "kind": "Solicitation",
+      "title": "Final questions on learner counts",
+      "org": "Bureau of Illustrative Affairs",
+      "pursuit": "o5",
+      "owner": "AP",
+      "due": "@-3h",
+      "status": "New",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    },
+    {
+      "id": "r7",
+      "kind": "RFI",
+      "title": "Grants Management System Support: market research questions",
+      "org": "Federal Example Administration",
+      "pursuit": "o18",
+      "owner": "RL",
+      "due": "@1T10:00",
+      "status": "Sent",
+      "draft": "",
+      "sentBy": "RL",
+      "sentOn": "@-1"
+    },
+    {
+      "id": "r8",
+      "kind": "Partner request",
+      "title": "Network operations staffing availability",
+      "org": "Placeholder Network Group",
+      "pursuit": "",
+      "owner": "JM",
+      "due": "@-50h",
+      "status": "Skipped",
+      "draft": "",
+      "sentBy": "",
+      "sentOn": ""
+    }
+  ]
+}

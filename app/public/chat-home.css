@@ -1,0 +1,808 @@
+/* Chat Home shell restyle (CHAT_HOME_ENABLED only). Scoped entirely under body.chat-shell, so an install with the
+   flag off never loads this file and nothing here can affect it. Reuses the app's existing #shell/#rail/#nav markup
+   (restyled / reparented by chat-home.js, nothing deleted) plus injected sidebar / composer elements. Color values
+   come from CSS variables (--ch-*); AGENT-C owns dark overrides in chat-home-dark.css. */
+
+body.chat-shell {
+  --ch-bg: #f7f4ef; --ch-sidebar: #efeae2; --ch-surface: #ffffff; --ch-border: #e6e0d6;
+  --ch-ink: #2c271f; --ch-muted: #5c564b; --ch-muted-soft: #6a6358;
+  --ch-accent: #035d68; --ch-accent-hover: #024a53; --ch-accent-soft: rgba(3, 93, 104, .09); --ch-accent-ring: rgba(3, 93, 104, .35);
+  --ch-composer: #ffffff; --ch-composer-border: #e6e0d6;
+  --ch-radius-lg: 16px; --ch-radius-sm: 11px;
+  --ch-shadow: 0 1px 2px rgba(44, 39, 31, .04), 0 8px 20px rgba(44, 39, 31, .05);
+  --ch-rail-w: 260px; --ch-rail-w-collapsed: 68px;
+  --ch-warn-ink: #8a5a00; /* 5.9:1 on the white popover */
+  --topbar-h: 0px;
+}
+[data-theme="dark"] body.chat-shell {
+  --ch-bg: var(--bg); --ch-sidebar: var(--surface); --ch-surface: var(--surface-2); --ch-border: var(--line);
+  --ch-ink: var(--text); --ch-muted: var(--muted); --ch-muted-soft: var(--faint);
+  --ch-accent: #3aa7b3; --ch-accent-hover: #6cc3cd; --ch-accent-soft: rgba(58, 167, 179, .14); --ch-accent-ring: rgba(58, 167, 179, .4);
+  --ch-composer: #303030; --ch-composer-border: rgba(255, 255, 255, .1);
+  --ch-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px rgba(0, 0, 0, .35);
+  --ch-warn-ink: #f0c060; /* dark --warn; 8.5:1 on the #2a2a2a popover */
+}
+
+body.chat-shell { background: var(--ch-bg); }
+body.chat-shell #shell { background: var(--ch-bg); grid-template-columns: var(--ch-rail-w) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+body.chat-shell #shell.ch-collapsed { grid-template-columns: var(--ch-rail-w-collapsed) minmax(0, 1fr); }
+body.chat-shell #view { background: transparent; }
+body.chat-shell :focus-visible { box-shadow: 0 0 0 2px var(--ch-surface), 0 0 0 4px var(--ch-accent-ring); }
+
+/* ---------- topbar gone: keep nodes for existing JS, hide the emptied bar ----------
+   LEGACY_FEATURES=chat-topbar (body.legacy-chat-topbar) keeps the #49 visible topbar instead. */
+body.chat-shell:not(.legacy-chat-topbar) .topbar { display: none !important; }
+body.chat-shell:not(.legacy-chat-topbar) #theme-btn { display: none !important; }
+body.chat-shell:not(.legacy-chat-topbar) #ask-ai-btn { display: none !important; }
+
+/* Floating mobile rail opener (reparented #rail-toggle) */
+body.chat-shell #rail-toggle.ch-rail-float {
+  display: none;
+  position: fixed; top: 10px; left: 10px; z-index: 55;
+  width: 40px; height: 40px; border-radius: 10px;
+  border: 1px solid var(--ch-border); background: var(--ch-surface); color: var(--ch-ink);
+  box-shadow: var(--ch-shadow); align-items: center; justify-content: center;
+}
+body.chat-shell #rail-toggle.ch-rail-float:hover { background: var(--ch-accent-soft); color: var(--ch-accent); }
+
+/* Floating Create (reparented #qc-wrap) at top-right of .main */
+body.chat-shell .main { position: relative; }
+body.chat-shell #qc-wrap.ch-qc-float {
+  position: sticky; top: 0; align-self: flex-end; z-index: 40;
+  margin: 10px 14px 0 auto; width: fit-content;
+}
+body.chat-shell #qc-wrap.ch-qc-float[hidden] { display: none !important; }
+body.chat-shell #qc-wrap.ch-qc-float .top-create {
+  background: var(--ch-accent); color: #fff; border-radius: 10px;
+  height: 36px; padding: 0 12px 0 10px;
+}
+body.chat-shell #qc-wrap.ch-qc-float .top-create:hover,
+body.chat-shell #qc-wrap.ch-qc-float .top-create[aria-expanded="true"] { background: var(--ch-accent-hover); }
+body.chat-shell #qc-wrap.ch-qc-float .menu {
+  right: 0; top: calc(100% + 8px); background: var(--ch-surface); border-color: var(--ch-border); color: var(--ch-ink);
+}
+
+/* ---------- rail ---------- */
+body.chat-shell #rail {
+  width: var(--ch-rail-w); background: var(--ch-sidebar); border-right-color: var(--ch-border);
+  padding-top: 0; top: 0; height: 100vh; height: 100dvh; transition: width .15s ease;
+}
+body.chat-shell #rail:is(:hover, :focus-within):not(.drawer-open) { width: var(--ch-rail-w); box-shadow: none; }
+body.chat-shell #shell.ch-collapsed #rail { width: var(--ch-rail-w-collapsed); }
+body.chat-shell #shell.ch-collapsed #rail:is(:hover, :focus-within):not(.drawer-open) { width: var(--ch-rail-w-collapsed); }
+body.chat-shell #rail .lbl, body.chat-shell #rail .nav-eyebrow { opacity: 1 !important; max-height: none !important; padding-bottom: 4px; }
+body.chat-shell #rail .count { position: static; margin-left: auto; box-shadow: none; }
+body.chat-shell #rail a { color: var(--ch-muted); border-radius: 9px; }
+body.chat-shell #rail a:hover { background: rgba(44, 39, 31, .06); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell #rail a:hover { background: var(--ch-accent-soft); }
+body.chat-shell #rail a[aria-current="page"] { background: var(--ch-accent-soft); color: var(--ch-accent); font-weight: 600; }
+body.chat-shell #rail a[aria-current="page"]::before { display: none; }
+body.chat-shell .nav-eyebrow { color: var(--ch-muted-soft); font-size: 11px; }
+
+/* Hide Admin Settings nav item (route still works via account menu / URL); hide empty Admin group.
+   LEGACY_FEATURES=settings-nav keeps Settings visible in the rail (body.legacy-settings-nav). */
+body.chat-shell:not(.legacy-settings-nav) #nav a[href="#/settings"] { display: none !important; }
+body.chat-shell:not(.legacy-settings-nav) #nav .nav-group:not(:has(a:not([href="#/settings"]))) { display: none !important; }
+
+body.chat-shell #shell.ch-collapsed .ch-wordmark,
+body.chat-shell #shell.ch-collapsed .ch-new-chat-text,
+body.chat-shell #shell.ch-collapsed .ch-search-row,
+body.chat-shell #shell.ch-collapsed .ch-recents,
+body.chat-shell #shell.ch-collapsed .ch-account-text,
+body.chat-shell #shell.ch-collapsed #rail .lbl,
+body.chat-shell #shell.ch-collapsed #rail .nav-eyebrow { display: none; }
+body.chat-shell #shell.ch-collapsed .ch-rail-head { flex-direction: column; gap: 6px; }
+body.chat-shell #shell.ch-collapsed .ch-brand { justify-content: center; }
+body.chat-shell #shell.ch-collapsed .ch-new-chat { justify-content: center; padding: 9px; }
+body.chat-shell #shell.ch-collapsed .ch-account-btn { justify-content: center; }
+
+/* ---------- sidebar header: brand + collapse toggle ---------- */
+body.chat-shell .ch-rail-head { display: flex; align-items: center; gap: 8px; padding: 14px 12px 6px; flex: 0 0 auto; }
+body.chat-shell .ch-brand { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 4px; border: none; background: none; border-radius: 9px; text-align: left; color: var(--ch-ink); }
+body.chat-shell .ch-brand:hover { background: rgba(0, 0, 0, .04); }
+[data-theme="dark"] body.chat-shell .ch-brand:hover { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-mark { width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto; display: block; }
+body.chat-shell .ch-wordmark { font-weight: 600; font-size: 15px; white-space: nowrap; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; }
+body.chat-shell .ch-collapse-btn { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 8px; border: none; background: none; color: var(--ch-muted); display: flex; align-items: center; justify-content: center; }
+body.chat-shell .ch-collapse-btn:hover { background: rgba(0, 0, 0, .06); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell .ch-collapse-btn:hover { background: rgba(255, 255, 255, .08); }
+body.chat-shell .ch-collapse-btn .i { width: 16px; height: 16px; }
+
+/* ---------- New + Search: blended Claude-like rows (no boxed white card) ---------- */
+body.chat-shell .ch-new-chat {
+  margin: 2px 8px; flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  padding: 8px 10px; border-radius: 10px; border: none; background: transparent; color: var(--ch-ink);
+  font-size: 13px; font-weight: 500;
+}
+body.chat-shell .ch-new-chat:hover { background: rgba(44, 39, 31, .06); }
+[data-theme="dark"] body.chat-shell .ch-new-chat:hover { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-new-chat .i { width: 16px; height: 16px; color: var(--ch-muted); }
+
+body.chat-shell .ch-search-row { margin: 0 8px 6px; flex: 0 0 auto; }
+/* Icon-only Search for the collapsed rail (the input row is hidden there); expands the rail and focuses search. */
+body.chat-shell .ch-search-btn {
+  display: none; margin: 2px 8px; flex: 0 0 auto; align-items: center; justify-content: center;
+  padding: 9px; border-radius: 10px; border: none; background: transparent; color: var(--ch-muted);
+}
+body.chat-shell #shell.ch-collapsed .ch-search-btn { display: flex; }
+body.chat-shell .ch-search-btn:hover { background: rgba(44, 39, 31, .06); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell .ch-search-btn:hover { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-search-btn .i { width: 16px; height: 16px; }
+body.chat-shell .ch-search-row .gsearch.top-search,
+body.chat-shell #top-search {
+  display: flex; align-items: center; position: relative; flex: none; max-width: none; width: 100%;
+  margin: 0; background: transparent; border: none; border-radius: 10px; box-shadow: none;
+}
+body.chat-shell #top-search .gs-icon {
+  position: static; transform: none; flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; margin: 0 0 0 10px; color: var(--ch-muted); pointer-events: none;
+}
+body.chat-shell #top-search .gs-icon .i { width: 16px; height: 16px; color: var(--ch-muted); }
+body.chat-shell #top-search input {
+  flex: 1; min-width: 0; height: 36px; border: none; background: transparent; box-shadow: none;
+  padding: 0 8px; color: var(--ch-ink); font-size: 13px; border-radius: 10px;
+}
+body.chat-shell #top-search input::placeholder { color: var(--ch-muted-soft); }
+body.chat-shell #top-search input:focus { outline: none; box-shadow: none; border: none; }
+body.chat-shell #top-search:hover, body.chat-shell #top-search:focus-within { background: rgba(44, 39, 31, .06); }
+[data-theme="dark"] body.chat-shell #top-search:hover,
+[data-theme="dark"] body.chat-shell #top-search:focus-within { background: rgba(255, 255, 255, .06); }
+body.chat-shell #top-search .gs-key {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-right: 8px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--ch-border);
+  background: transparent; color: var(--ch-muted-soft); font-size: 11px; line-height: 1.2;
+}
+body.chat-shell #top-search .gresults {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 80;
+  background: var(--ch-surface); color: var(--ch-ink); border: 1px solid var(--ch-border);
+  border-radius: 12px; box-shadow: var(--ch-shadow); max-height: min(50vh, 360px);
+}
+
+/* ---------- Recents ---------- */
+body.chat-shell .ch-recents { margin: 2px 0 14px; padding: 0 10px; }
+body.chat-shell .ch-recents h2 { font-size: 12px; font-weight: 600; color: var(--ch-muted); padding: 8px 2px 4px; text-transform: none; letter-spacing: 0; margin: 0; }
+body.chat-shell .ch-recents ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+body.chat-shell .ch-recents-wrap.expanded #ch-recents-more { max-height: min(40vh, 260px); overflow-y: auto; display: block; }
+body.chat-shell .ch-recent-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; border-radius: 8px; border: none; background: none; font-size: 13px; text-align: left; color: var(--ch-ink); overflow: hidden; }
+body.chat-shell .ch-recent-item .i { flex: 0 0 auto; color: var(--ch-muted-soft); width: 15px; height: 15px; }
+body.chat-shell .ch-recent-title { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.chat-shell .ch-recent-item:hover { background: rgba(44, 39, 31, .06); }
+[data-theme="dark"] body.chat-shell .ch-recent-item:hover { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-recent-item[aria-current="true"] { background: rgba(44, 39, 31, .1); font-weight: 500; }
+[data-theme="dark"] body.chat-shell .ch-recent-item[aria-current="true"] { background: rgba(255, 255, 255, .1); }
+body.chat-shell .ch-recents-more-btn { display: block; width: 100%; margin: 2px 0 4px; padding: 6px 9px; border: none; background: none; font-size: 12px; font-weight: 500; color: var(--ch-muted); text-align: left; border-radius: 8px; }
+body.chat-shell .ch-recents-more-btn:hover { color: var(--ch-ink); background: rgba(44, 39, 31, .05); }
+body.chat-shell .ch-recents-empty { padding: 4px 9px; font-size: 12px; color: var(--ch-muted-soft); }
+
+/* ---------- account chip + popover ---------- */
+body.chat-shell .ch-account-foot { position: relative; margin: 6px 12px 8px; border-top: 1px solid var(--ch-border); padding-top: 10px; z-index: 60; }
+body.chat-shell .ch-account-btn { display: flex; align-items: center; gap: 9px; width: 100%; padding: 4px; border-radius: 9px; border: none; background: none; color: var(--ch-ink); text-align: left; font: inherit; }
+body.chat-shell .ch-account-btn:hover, body.chat-shell .ch-account-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .06); }
+[data-theme="dark"] body.chat-shell .ch-account-btn:hover,
+[data-theme="dark"] body.chat-shell .ch-account-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--ch-accent); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+body.chat-shell .ch-account-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+body.chat-shell .ch-account-text strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.chat-shell .ch-account-text span { font-size: 12px; color: var(--ch-muted); }
+
+body.chat-shell .ch-account-menu {
+  position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px);
+  background: var(--ch-surface); border: 1px solid var(--ch-border); border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(44, 39, 31, .16), 0 1px 2px rgba(44, 39, 31, .06); padding: 8px; z-index: 70;
+}
+body.chat-shell #shell.ch-collapsed .ch-account-menu { left: calc(100% + 8px); right: auto; bottom: 8px; width: 248px; }
+body.chat-shell .ch-usage { padding: 10px 10px 4px; }
+body.chat-shell .ch-usage-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ch-muted); margin-bottom: 8px; }
+body.chat-shell .ch-usage-bar { height: 4px; border-radius: 999px; background: var(--ch-border); overflow: hidden; margin-bottom: 8px; }
+body.chat-shell .ch-usage-fill { display: block; height: 100%; width: 0; background: var(--ch-accent); border-radius: 999px; }
+body.chat-shell .ch-usage-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .ch-usage-note { font-size: 12px; color: var(--ch-warn-ink); margin: 8px 0 2px; }
+body.chat-shell .ch-menu-sep { height: 1px; background: var(--ch-border); margin: 6px 2px; }
+/* Links and buttons share one row style so Settings / Account / Customize / Sign out line up. */
+body.chat-shell .ch-menu-item {
+  display: flex; align-items: center; width: 100%; box-sizing: border-box; text-align: left;
+  border: none; background: none; border-radius: 9px; padding: 8px 10px; margin: 0;
+  font: inherit; font-size: 13px; color: var(--ch-ink); text-decoration: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+}
+body.chat-shell .ch-menu-item:hover { background: rgba(0, 0, 0, .06); }
+[data-theme="dark"] body.chat-shell .ch-menu-item:hover { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-menu-item[hidden] { display: none !important; }
+
+body.chat-shell .ch-theme-block { padding: 6px 8px 8px; }
+body.chat-shell .ch-theme-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ch-muted); margin-bottom: 8px; }
+body.chat-shell .ch-theme-seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px;
+  background: rgba(44, 39, 31, .06); border-radius: 10px;
+}
+[data-theme="dark"] body.chat-shell .ch-theme-seg { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-theme-opt {
+  border: none; background: transparent; border-radius: 8px; padding: 7px 4px;
+  font-size: 12px; font-weight: 550; color: var(--ch-muted); cursor: pointer;
+}
+body.chat-shell .ch-theme-opt:hover { color: var(--ch-ink); }
+body.chat-shell .ch-theme-opt.is-active,
+body.chat-shell .ch-theme-opt[aria-checked="true"] {
+  background: var(--ch-surface); color: var(--ch-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+
+/* ---------- chat home (landing) view ---------- */
+body.chat-shell .ch-home { min-height: calc(100vh - var(--sp-8)); display: flex; flex-direction: column; justify-content: center; max-width: 740px; margin: 0 auto; padding: 24px 4px; gap: 24px; }
+body.chat-shell .ch-greeting { display: flex; gap: 14px; align-items: flex-start; }
+body.chat-shell .ch-greeting-glyph { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: var(--ch-accent-soft); display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+body.chat-shell .ch-greeting-glyph .i { color: var(--ch-accent); width: 18px; height: 18px; }
+body.chat-shell .ch-home h1 { font-size: 34px; font-weight: 600; letter-spacing: -.015em; line-height: 1.15; margin-bottom: 6px; color: var(--ch-ink); }
+body.chat-shell .ch-home .ch-sub { font-size: 15px; color: var(--ch-muted); }
+
+/* Composer: one rounded box, attach bottom-left, send bottom-right. One focus ring on the box (not on children). */
+body.chat-shell .ch-composer {
+  position: relative;
+  background: var(--ch-composer); border: 1px solid var(--ch-composer-border);
+  border-radius: var(--ch-radius-lg); box-shadow: var(--ch-shadow); padding: 14px 14px 10px;
+}
+body.chat-shell .ch-composer:focus-within { border-color: var(--ch-accent); box-shadow: 0 0 0 3px var(--ch-accent-soft); }
+body.chat-shell .ch-composer :is(textarea, button, input):focus,
+body.chat-shell .ch-composer :is(textarea, button, input):focus-visible {
+  outline: none !important; box-shadow: none !important;
+}
+body.chat-shell .ch-composer-input {
+  width: 100%; border: none; outline: none; resize: none; font-size: 16px; color: var(--ch-ink);
+  background: transparent; min-height: 56px; max-height: 200px; line-height: 1.55; font-family: inherit;
+  overflow-y: auto; box-shadow: none;
+}
+body.chat-shell .ch-composer-input::placeholder { color: var(--ch-muted-soft); }
+body.chat-shell .ch-composer-input[disabled] { color: var(--ch-muted-soft); cursor: not-allowed; }
+/* LEGACY_FEATURES=chat-copy: #49 composer disclaimer beside send. */
+body.chat-shell .ch-composer-disclaimer { font-size: 12px; color: var(--ch-muted-soft); margin-right: auto; }
+body.chat-shell .ch-composer-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 4px; padding-top: 4px; border-top: none;
+}
+body.chat-shell .ch-attach-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px;
+}
+body.chat-shell .ch-attach-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 4px 6px 4px 8px; border-radius: 999px; border: 1px solid var(--ch-composer-border);
+  background: var(--ch-accent-soft); color: var(--ch-ink); font-size: 12px; line-height: 1.2;
+}
+body.chat-shell .ch-attach-chip-kind {
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ch-muted);
+}
+body.chat-shell .ch-attach-chip-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;
+}
+body.chat-shell .ch-attach-chip-rm {
+  width: 22px; height: 22px; border: none; border-radius: 999px; background: transparent;
+  color: var(--ch-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+body.chat-shell .ch-attach-chip-rm:hover { background: rgba(44, 39, 31, .08); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell .ch-attach-chip-rm:hover { background: rgba(255, 255, 255, .1); }
+body.chat-shell .ch-attach-chip-rm .i { width: 12px; height: 12px; }
+body.chat-shell .ch-attach-picker {
+  position: absolute; left: 10px; bottom: calc(100% + 8px); z-index: 40;
+  width: min(360px, calc(100% - 20px)); max-height: 320px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--ch-surface); border: 1px solid var(--ch-border); border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(44, 39, 31, .16), 0 1px 2px rgba(44, 39, 31, .06); padding: 10px;
+}
+body.chat-shell .ch-attach-picker-label {
+  margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ch-muted);
+}
+body.chat-shell .ch-attach-picker-q {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--ch-border); border-radius: 10px;
+  background: var(--ch-composer); color: var(--ch-ink); font: inherit; font-size: 13px; padding: 8px 10px;
+}
+body.chat-shell .ch-attach-picker-q:focus,
+body.chat-shell .ch-attach-picker-q:focus-visible {
+  outline: none !important; border-color: var(--ch-accent);
+  box-shadow: 0 0 0 2px var(--ch-accent-soft) !important;
+}
+body.chat-shell .ch-attach-picker-list {
+  overflow: auto; max-height: 220px; display: flex; flex-direction: column; gap: 2px;
+}
+body.chat-shell .ch-attach-picker-empty {
+  margin: 0; padding: 10px 8px; font-size: 13px; color: var(--ch-muted);
+}
+body.chat-shell .ch-attach-picker-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  border: none; background: transparent; border-radius: 9px; padding: 8px 10px; cursor: pointer;
+  text-align: left; color: var(--ch-ink); font: inherit;
+}
+body.chat-shell .ch-attach-picker-item:hover,
+body.chat-shell .ch-attach-picker-item:focus-visible { background: rgba(0, 0, 0, .06); }
+[data-theme="dark"] body.chat-shell .ch-attach-picker-item:hover,
+[data-theme="dark"] body.chat-shell .ch-attach-picker-item:focus-visible { background: rgba(255, 255, 255, .06); }
+body.chat-shell .ch-attach-picker-title { font-size: 13px; font-weight: 550; }
+body.chat-shell .ch-attach-picker-sub { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .ch-answer-actions {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;
+}
+body.chat-shell .ch-answer-actions .btn { height: 30px; padding: 0 10px; font-size: 12px; font-weight: 550; }
+body.chat-shell .ch-answer-actions .btn .i { width: 14px; height: 14px; }
+body.chat-shell .ch-answer-actions .btn:focus-visible {
+  outline: 2px solid var(--ch-accent); outline-offset: 2px;
+}
+body.chat-shell .ch-sources-toggle .ch-sources-chevron {
+  transition: transform .15s ease;
+}
+body.chat-shell .ch-sources-toggle .ch-sources-chevron.is-open {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  body.chat-shell .ch-sources-toggle .ch-sources-chevron { transition: none; }
+}
+/* "Draft a proposal" chip popover: same anchoring as the attach picker (composer is position:relative). */
+body.chat-shell .ch-draft-proposal.is-open { border-color: var(--ch-accent); color: var(--ch-accent); background: var(--ch-accent-soft); }
+body.chat-shell .ch-draft-menu {
+  position: absolute; left: 10px; bottom: calc(100% + 8px); z-index: 40;
+  min-width: 180px; max-width: calc(100% - 20px); padding: 5px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--ch-surface); color: var(--ch-ink); border: 1px solid var(--ch-border); border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(44, 39, 31, .16), 0 1px 2px rgba(44, 39, 31, .06);
+  animation: ch-draft-menu-in .12s ease-out;
+}
+@keyframes ch-draft-menu-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.chat-shell .ch-draft-menu { animation: none; } }
+body.chat-shell .ch-draft-menu-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
+  border: none; border-radius: 8px; background: none; font: inherit; font-size: 13px; text-align: left; color: var(--ch-ink); cursor: pointer;
+}
+body.chat-shell .ch-draft-menu-item .i { width: 15px; height: 15px; flex: 0 0 auto; color: var(--ch-accent); }
+body.chat-shell .ch-draft-menu-item:hover,
+body.chat-shell .ch-draft-menu-item:focus-visible { background: var(--ch-accent-soft); color: var(--ch-accent); }
+/* outline-offset is !important so the later chat-home-ui.css global focus rule (outline-offset: 2px) cannot push the
+   ring outside the menu item; the ring stays drawn inward (-2px). Only this menu item is affected. */
+body.chat-shell .ch-composer .ch-draft-menu-item:focus-visible { outline: 2px solid var(--ch-accent) !important; outline-offset: -2px !important; }
+body.chat-shell .ch-suggest-proposal {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+  font-size: 13px; font-weight: 550; padding: 9px 16px; border-radius: 999px;
+  border: 1px solid var(--ch-border); background: var(--ch-surface); color: var(--ch-ink);
+  box-shadow: 0 1px 2px rgba(44, 39, 31, .03); cursor: pointer; font: inherit;
+}
+body.chat-shell .ch-suggest-proposal .i { width: 15px; height: 15px; color: var(--ch-accent); }
+body.chat-shell .ch-suggest-proposal:hover:not([disabled]) {
+  border-color: var(--ch-accent); color: var(--ch-accent); background: var(--ch-accent-soft);
+}
+body.chat-shell .ch-suggest-proposal:focus-visible {
+  outline: 2px solid var(--ch-accent); outline-offset: 2px;
+}
+body.chat-shell .ch-suggest-proposal[disabled] { opacity: .5; cursor: not-allowed; }
+body.chat-shell .ch-proposal-hint-slot {
+  min-height: 1.35em; margin-top: 6px;
+}
+body.chat-shell .ch-proposal-hint {
+  margin: 0; font-size: 12px; line-height: 1.35; color: var(--ch-muted);
+}
+body.chat-shell .ch-proposal-progress {
+  margin: 0; font-size: 14px; line-height: 1.55; color: var(--ch-muted);
+}
+body.chat-shell .ch-attach-btn {
+  width: 32px; height: 32px; border-radius: 999px; border: none; background: transparent;
+  color: var(--ch-muted); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; cursor: pointer;
+}
+body.chat-shell .ch-attach-btn:hover:not([disabled]) { background: rgba(44, 39, 31, .06); color: var(--ch-ink); }
+body.chat-shell .ch-attach-btn.is-open,
+body.chat-shell .ch-attach-btn[aria-expanded="true"] { background: rgba(44, 39, 31, .06); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell .ch-attach-btn:hover:not([disabled]),
+[data-theme="dark"] body.chat-shell .ch-attach-btn.is-open,
+[data-theme="dark"] body.chat-shell .ch-attach-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .08); }
+body.chat-shell .ch-attach-btn[disabled] { opacity: .45; cursor: not-allowed; }
+body.chat-shell .ch-attach-btn .i { width: 16px; height: 16px; }
+body.chat-shell .ch-send-btn {
+  margin-left: auto; width: 32px; height: 32px; border-radius: 999px; border: none;
+  background: var(--ch-border); color: var(--ch-muted); display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+body.chat-shell .ch-send-btn.ch-send-ready,
+body.chat-shell .ch-send-btn:not([disabled]) { background: var(--ch-accent); color: #fff; }
+body.chat-shell .ch-send-btn.ch-send-ready:hover,
+body.chat-shell .ch-send-btn:not([disabled]):hover { background: var(--ch-accent-hover); }
+body.chat-shell .ch-send-btn[disabled] { opacity: .55; cursor: not-allowed; background: var(--ch-border); color: var(--ch-muted); }
+body.chat-shell .ch-send-btn .i { width: 15px; height: 15px; transform: rotate(-90deg); }
+
+body.chat-shell .ch-chip-row { display: flex; flex-wrap: wrap; gap: 9px; }
+body.chat-shell .ch-chip { font-size: 13px; padding: 9px 15px; border-radius: 999px; border: 1px solid var(--ch-border); background: var(--ch-surface); color: var(--ch-ink); box-shadow: 0 1px 2px rgba(44, 39, 31, .03); }
+body.chat-shell .ch-chip:hover { border-color: var(--ch-accent); color: var(--ch-accent); background: var(--ch-accent-soft); }
+body.chat-shell .ch-chip[disabled] { opacity: .5; cursor: not-allowed; }
+
+body.chat-shell .ch-note { display: flex; gap: 10px; align-items: flex-start; background: var(--warn-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--warn) 22%, transparent); border-radius: var(--ch-radius-sm); padding: 10px 14px; font-size: 13px; }
+body.chat-shell .ch-note .i { color: var(--warn); margin-top: 1px; flex: 0 0 auto; }
+body.chat-shell .ch-error { color: var(--bad); font-size: 13px; margin-top: 8px; }
+
+/* ---------- chat thread view (conversation layout) ---------- */
+body.chat-shell .ch-chat-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100vh - var(--sp-8)); }
+body.chat-shell .ch-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 16px; flex: 0 0 auto; }
+body.chat-shell .ch-chat-head .btn { background: var(--ch-surface); border-color: var(--ch-border); color: var(--ch-ink); }
+body.chat-shell .ch-thread { flex: 1; display: flex; flex-direction: column; gap: 20px; padding-bottom: 16px; }
+body.chat-shell .ch-msg-row { display: flex; gap: 10px; max-width: 100%; }
+body.chat-shell .ch-msg-row-user { justify-content: flex-end; }
+body.chat-shell .ch-msg-row-assistant { justify-content: flex-start; align-items: flex-start; }
+body.chat-shell .ch-msg-stack { flex: 1; min-width: 0; max-width: calc(100% - 42px); }
+body.chat-shell .ch-msg-avatar {
+  flex: 0 0 auto; width: 28px; height: 28px; border-radius: 999px; margin-top: 2px;
+  background: var(--ch-accent-soft); color: var(--ch-accent);
+  display: flex; align-items: center; justify-content: center;
+}
+body.chat-shell .ch-msg-avatar .i { width: 14px; height: 14px; }
+body.chat-shell .ch-msg-user {
+  max-width: min(80%, 560px); background: var(--ch-accent-soft); color: var(--ch-ink);
+  padding: 10px 15px; border-radius: 18px 18px 4px 18px; font-size: 14px; line-height: 1.55;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+body.chat-shell .ch-msg-assistant {
+  background: transparent; border: none; border-radius: 0; padding: 2px 0;
+  font-size: 14px; line-height: 1.65; color: var(--ch-ink);
+}
+body.chat-shell .ch-msg-assistant p, body.chat-shell .ch-msg-assistant ul, body.chat-shell .ch-msg-assistant ol { margin: 0 0 11px; }
+body.chat-shell .ch-msg-assistant p:last-child, body.chat-shell .ch-msg-assistant ul:last-child, body.chat-shell .ch-msg-assistant ol:last-child { margin-bottom: 0; }
+body.chat-shell .ch-msg-assistant strong { font-weight: 650; }
+body.chat-shell .ch-msg-assistant em { font-style: italic; }
+body.chat-shell .ch-md-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em; padding: 1px 5px; border-radius: 5px;
+  background: rgba(44, 39, 31, .06); color: var(--ch-ink);
+}
+[data-theme="dark"] body.chat-shell .ch-md-code { background: rgba(255, 255, 255, .08); }
+body.chat-shell .ch-msg-reveal { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+body.chat-shell .ch-answer-list { padding-left: 19px; display: flex; flex-direction: column; gap: 6px; }
+body.chat-shell .ch-cite {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.1em; height: 1.1em; padding: 0 3px; margin: 0 1px;
+  border: none; border-radius: 4px; vertical-align: super;
+  font-size: 10px; font-weight: 700; line-height: 1; cursor: pointer;
+  background: var(--ch-accent-soft); color: var(--ch-accent);
+}
+body.chat-shell .ch-cite:hover { background: var(--ch-accent); color: #fff; }
+body.chat-shell .ch-sources {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px;
+}
+body.chat-shell .ch-sources[hidden] { display: none !important; }
+body.chat-shell .ch-source-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: min(100%, 280px);
+  text-decoration: none; background: var(--ch-surface); border: 1px solid var(--ch-border);
+  border-radius: 999px; padding: 4px 10px 4px 4px; color: var(--ch-ink); font-size: 12px;
+}
+body.chat-shell .ch-source-chip:hover { border-color: var(--ch-accent); background: var(--ch-accent-soft); }
+body.chat-shell .ch-source-chip.is-hl { border-color: var(--ch-accent); box-shadow: 0 0 0 2px var(--ch-accent-soft); }
+body.chat-shell .ch-src-num {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; background: var(--ch-accent); color: #fff;
+}
+body.chat-shell .ch-src-type {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  color: var(--ch-muted); font-size: 11px; text-transform: lowercase;
+}
+body.chat-shell .ch-src-type .i { width: 12px; height: 12px; }
+body.chat-shell .ch-src-type-lbl { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.chat-shell .ch-src-title {
+  min-width: 0; flex: 1; font-size: 12px; font-weight: 550; color: var(--ch-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body.chat-shell .ch-src-badge { align-self: flex-start; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; background: var(--ch-accent-soft); color: var(--ch-accent); }
+body.chat-shell .ch-src-meta { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .ch-typing { display: inline-flex; gap: 5px; padding: 8px 2px; align-items: center; }
+body.chat-shell .ch-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--ch-muted); animation: ch-typing-dot 1.2s infinite ease-in-out; }
+body.chat-shell .ch-typing span:nth-child(2) { animation-delay: .2s; }
+body.chat-shell .ch-typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes ch-typing-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  body.chat-shell .ch-typing span { animation: none; opacity: .6; transform: none; }
+}
+body.chat-shell .ch-composer-dock { flex: 0 0 auto; position: sticky; bottom: 0; background: var(--ch-bg); padding: 12px 0 18px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  body.chat-shell #shell, body.chat-shell #shell.ch-collapsed { grid-template-columns: minmax(0, 1fr); }
+  body.chat-shell #rail, body.chat-shell #shell.ch-collapsed #rail { width: min(280px, 86vw); top: 0; height: 100vh; height: 100dvh; }
+  body.chat-shell #rail-toggle.ch-rail-float { display: inline-flex; }
+  body.chat-shell #shell.ch-collapsed .ch-wordmark,
+  body.chat-shell #shell.ch-collapsed .ch-new-chat-text,
+  body.chat-shell #shell.ch-collapsed .ch-search-row,
+  body.chat-shell #shell.ch-collapsed .ch-recents,
+  body.chat-shell #shell.ch-collapsed .ch-account-text,
+  body.chat-shell #shell.ch-collapsed #rail .lbl,
+  body.chat-shell #shell.ch-collapsed #rail .nav-eyebrow { display: flex; }
+  body.chat-shell #shell.ch-collapsed .ch-search-row { display: block; }
+  body.chat-shell #shell.ch-collapsed .ch-rail-head { flex-direction: row; }
+  body.chat-shell #shell.ch-collapsed .ch-brand { justify-content: flex-start; }
+  body.chat-shell .ch-collapse-btn { display: none; }
+  body.chat-shell #shell.ch-collapsed .ch-search-btn { display: none; }
+  body.chat-shell .ch-sources { gap: 5px; }
+  body.chat-shell .ch-source-chip { max-width: 100%; }
+  body.chat-shell #qc-wrap.ch-qc-float { margin-right: 12px; }
+  body.chat-shell #top-search .gresults {
+    position: fixed; left: 12px; right: 12px; top: 56px; max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  body.chat-shell .ch-home { padding: 16px 2px; }
+  body.chat-shell .ch-home h1 { font-size: 28px; }
+  body.chat-shell #top-search .gs-key { display: none; }
+}
+/* Keep sidebar search visible even when the flag-off layout hides .top-search under 360px */
+@media (max-width: 359px) {
+  body.chat-shell #top-search { display: flex !important; }
+}
+
+/* ---------- R3 polish ---------- */
+/* Rail active state: on Chat Home's own pages (#/, #/chat/<id>; body.ch-on-chat, set by chat-home.js) no nav item is
+   the current page. New is current on home; the open chat's Recents row is current in a thread. */
+body.chat-shell.ch-on-chat #nav a[aria-current] { background: transparent; color: var(--ch-muted); font-weight: 500; }
+body.chat-shell .ch-new-chat[aria-current="page"] { background: var(--ch-accent-soft); color: var(--ch-accent); font-weight: 600; }
+body.chat-shell .ch-new-chat[aria-current="page"] .i { color: var(--ch-accent); }
+/* The urgent / overdue count pill (Respond-by, Follow-ups) keeps its orange text but drops the tinted fill, so it never
+   reads as a selected row on the light sidebar. */
+body.chat-shell #rail .count { background: transparent; border-color: color-mix(in srgb, var(--orange-ink) 35%, transparent); color: var(--orange-ink); }
+
+/* Rail: brand header pinned to the top and the account chip to the bottom of the rail's scroller, so opening the
+   account popover never leaves the brand header scrolled off-screen. */
+body.chat-shell .ch-rail-head { position: sticky; top: 0; z-index: 59; background: var(--ch-sidebar); }
+body.chat-shell .ch-account-foot { position: sticky; bottom: 0; background: var(--ch-sidebar); padding-bottom: 8px; margin-bottom: 0; }
+
+/* Account popover: as wide as the rail allows (280px when the rail is collapsed); usage reads bar, then
+   "0 of 150 today", then a muted "Resets at midnight UTC" line. */
+body.chat-shell .ch-account-menu { left: -6px; right: -6px; }
+body.chat-shell #shell.ch-collapsed .ch-account-menu { width: 280px; }
+body.chat-shell .ch-usage-meta { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; }
+body.chat-shell .ch-usage-count { white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--ch-ink); font-variant-numeric: tabular-nums; }
+body.chat-shell .ch-usage-reset { white-space: nowrap; font-size: 12px; color: var(--ch-muted); }
+
+/* Settings tabs: one row that scrolls sideways (thin scrollbar) with a soft fade on the side that has more tabs
+   (.ch-fade-start / .ch-fade-end from chat-home.js). The phone 2-column grid from styles.css stays below 561px. */
+@media (min-width: 561px) {
+  body.chat-shell .set-tabs ul { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: transparent transparent; overscroll-behavior-x: contain; }
+  body.chat-shell .set-tabs ul.is-scrolling { scrollbar-color: var(--sb-thumb) transparent; }
+  body.chat-shell .set-tabs li { flex: 0 0 auto; }
+  body.chat-shell .set-tabs a[aria-current="page"]::after { bottom: 0; }
+  body.chat-shell .set-tabs a:focus-visible { box-shadow: inset 0 0 0 2px var(--ch-accent-ring); }
+  body.chat-shell .set-tabs ul.ch-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  body.chat-shell .set-tabs ul.ch-fade-start { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+  body.chat-shell .set-tabs ul.ch-fade-start.ch-fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+}
+
+/* Pipeline list columns: headers stay on one line; cells truncate with ellipsis (title tooltip from markup) or wrap at
+   word boundaries — never letter-by-letter. Floors keep Role and route / Agency readable when those columns show.
+   Do not make #pipe-results > .table-wrap a scroll container above 720px (sticky thead). Card layout at ≤720px stays.
+   Optional-column width default (no #pipe-results[data-cols] yet):
+   #view is max-width: var(--pg-max)=1280px, box-sizing:border-box, padding-inline: var(--pg-gutter)=32px (desktop),
+   and is the named size container `view`. Container queries use the content box, so the max reachable #view width is
+   1280 − 2×32 = 1216px. The old max-width:1279px hide could never un-hide. Hide non-Agency optional columns below
+   1100px (clearly under 1216 so a wide monitor with the sidebar open reaches the show-all band). Agency stays on at
+   any width (above .hide-sm). Explicit data-cols (space-separated keys) wins both ways over this width default. */
+@container view (min-width: 721px) {
+  body.chat-shell #pipe-results .list-table { table-layout: fixed; width: 100%; }
+  body.chat-shell #pipe-results .list-table th { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  body.chat-shell #pipe-results .list-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
+  body.chat-shell #pipe-results .list-table td:first-child { min-width: 220px; max-width: 280px; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+  body.chat-shell #pipe-results .list-table td[data-label="Agency"] { min-width: 140px; }
+  body.chat-shell #pipe-results .list-table td[data-label="Role and route"] { min-width: 160px; }
+  body.chat-shell #pipe-results .list-table td[data-label="Match"] { min-width: 100px; }
+  body.chat-shell #pipe-results .list-table td[data-label="Stage"] { min-width: 120px; white-space: normal; }
+  body.chat-shell #pipe-results .list-table td[data-label="Due"] { min-width: 110px; }
+}
+@container view (max-width: 1099px) {
+  body.chat-shell #pipe-results:not([data-cols]) .list-table [data-col="setAside"],
+  body.chat-shell #pipe-results:not([data-cols]) .list-table [data-col="cf"] { display: none !important; }
+}
+body.chat-shell .pipe-cols-item:hover,
+body.chat-shell .pipe-cols-item:focus-within { background: var(--ch-accent-soft); }
+body.chat-shell .pipe-cols-btn:focus-visible { box-shadow: 0 0 0 2px var(--ch-surface), 0 0 0 4px var(--ch-accent-ring); }
+
+/* ---------- R4: chat options (⋯) + delete own chat ---------- */
+/* Recents rows: the ⋯ button sits at the right end of the row. Desktop (hover-capable pointer): shown on row hover,
+   on keyboard focus within the row, on the open chat's row and while its menu is open; the title keeps its ellipsis
+   and only gives up room while the button shows. Touch / no-hover devices: always shown. */
+body.chat-shell .ch-recent-row { position: relative; }
+body.chat-shell .ch-chat-opts {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 28px; height: 28px; padding: 0; border: none; border-radius: 7px; background: transparent;
+  color: var(--ch-muted); cursor: pointer;
+}
+body.chat-shell .ch-chat-opts .i { width: 16px; height: 16px; }
+body.chat-shell .ch-chat-opts:hover,
+body.chat-shell .ch-chat-opts[aria-expanded="true"] { background: rgba(44, 39, 31, .08); color: var(--ch-ink); }
+[data-theme="dark"] body.chat-shell .ch-chat-opts:hover,
+[data-theme="dark"] body.chat-shell .ch-chat-opts[aria-expanded="true"] { background: rgba(255, 255, 255, .1); }
+body.chat-shell .ch-recent-row .ch-chat-opts { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); opacity: 0; }
+body.chat-shell .ch-recent-row:hover .ch-chat-opts,
+body.chat-shell .ch-recent-row:focus-within .ch-chat-opts,
+body.chat-shell .ch-recent-row .ch-chat-opts:focus-visible,
+body.chat-shell .ch-recent-row .ch-chat-opts[aria-expanded="true"],
+body.chat-shell .ch-recent-row .ch-recent-item[aria-current="true"] + .ch-chat-opts { opacity: 1; }
+body.chat-shell .ch-recent-row:hover .ch-recent-item,
+body.chat-shell .ch-recent-row:focus-within .ch-recent-item,
+body.chat-shell .ch-recent-row .ch-recent-item[aria-current="true"],
+body.chat-shell .ch-recent-row:has(.ch-chat-opts[aria-expanded="true"]) .ch-recent-item { padding-right: 34px; }
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+  body.chat-shell .ch-recent-row .ch-chat-opts { opacity: 1; }
+  body.chat-shell .ch-recent-row .ch-recent-item { padding-right: 34px; }
+}
+/* Thread header: ⋯ at the right end (New stays left); the floating Create sits in its own row above #view. */
+body.chat-shell .ch-chat-head .ch-chat-head-opts { margin-left: auto; width: 34px; height: 34px; border-radius: 9px; }
+
+/* The shared popover menu (fixed-positioned by chat-home.js next to its ⋯ button). */
+body.chat-shell .ch-chat-menu {
+  position: fixed; z-index: 1000; min-width: 160px; padding: 5px;
+  background: var(--ch-surface); color: var(--ch-ink); border: 1px solid var(--ch-border);
+  border-radius: var(--ch-radius-sm); box-shadow: var(--ch-shadow);
+}
+body.chat-shell .ch-chat-menu[hidden] { display: none; }
+body.chat-shell .ch-chat-menu-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
+  border: none; border-radius: 7px; background: none; font-size: 13px; text-align: left; color: var(--ch-ink); cursor: pointer;
+}
+body.chat-shell .ch-chat-menu-item .i { width: 16px; height: 16px; flex: 0 0 auto; }
+body.chat-shell .ch-chat-menu-item.ch-danger { color: var(--bad); }
+body.chat-shell .ch-chat-menu-item:hover,
+body.chat-shell .ch-chat-menu-item:focus-visible { background: rgba(44, 39, 31, .06); }
+body.chat-shell .ch-chat-menu-item.ch-danger:hover,
+body.chat-shell .ch-chat-menu-item.ch-danger:focus-visible { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+[data-theme="dark"] body.chat-shell .ch-chat-menu-item:not(.ch-danger):hover { background: rgba(255, 255, 255, .06); }
+
+/* ---------- Batch 3: Today on Chat Home (today.js) ---------- */
+/* A quiet, collapsible list above the composer. Rows are links/buttons to the existing record or dialog; overdue is
+   shown in words ("Overdue · Dec 3, 2026") as well as color. Uses the --ch-* tokens, so light and dark both work. */
+body.chat-shell .today { border: 1px solid var(--ch-border); border-radius: var(--ch-radius-lg); background: var(--ch-surface); padding: 6px 8px 8px; }
+body.chat-shell .today-title { margin: 0; font-size: 15px; font-weight: 600; }
+body.chat-shell .today-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 6px; border: 0; background: none; color: var(--ch-ink); font: inherit; text-align: left; border-radius: var(--ch-radius-sm); cursor: pointer; }
+body.chat-shell .today-toggle:hover { background: var(--ch-accent-soft); }
+body.chat-shell .today-toggle:focus-visible,
+body.chat-shell .today-open:focus-visible,
+body.chat-shell .today-links a:focus-visible { outline: 2px solid var(--ch-accent); outline-offset: 1px; }
+body.chat-shell .today-caret { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
+body.chat-shell .today-toggle[aria-expanded="true"] .today-caret { transform: none; }
+body.chat-shell .today-count { margin-left: 4px; min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--ch-accent-soft); color: var(--ch-ink); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+body.chat-shell .today-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+body.chat-shell .today-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: var(--ch-radius-sm); background: none; color: var(--ch-ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+body.chat-shell .today-open:hover { background: var(--ch-accent-soft); }
+body.chat-shell .today-ico { display: inline-flex; flex: none; color: var(--ch-muted); }
+body.chat-shell .today-ico .i { width: 16px; height: 16px; }
+body.chat-shell .today-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+body.chat-shell .today-kind { font-size: 12px; color: var(--ch-muted); }
+body.chat-shell .today-name { font-size: 14px; overflow-wrap: anywhere; }
+body.chat-shell .today-when { flex: none; font-size: 12px; color: var(--ch-muted); white-space: nowrap; }
+body.chat-shell .today-when.is-late { color: var(--bad); font-weight: 600; }
+body.chat-shell .today-more { margin: 4px 8px 0; }
+body.chat-shell .today-empty { padding: 4px 8px 2px; color: var(--ch-muted); font-size: 14px; }
+body.chat-shell .today-empty p { margin: 0; }
+body.chat-shell .today-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+body.chat-shell .today-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 8px 0; color: var(--ch-muted); }
+body.chat-shell .today-links a { color: var(--ch-accent); }
+@media (max-width: 600px) {
+  body.chat-shell .today-open { flex-wrap: wrap; }
+  body.chat-shell .today-when { margin-left: 26px; white-space: normal; }
+}
+/* ---------- Batch 3: first-run checklist on Chat Home (first-run.js) ---------- */
+/* Same quiet card as Today, above it; only on an empty site. --ch-* tokens keep light and dark working. */
+body.chat-shell .first-run { border: 1px solid var(--ch-border); border-radius: var(--ch-radius-lg); background: var(--ch-surface); padding: 10px 14px 10px; margin: 0; }
+body.chat-shell .fr-title { color: var(--ch-ink); }
+body.chat-shell .fr-count, body.chat-shell .fr-hint { color: var(--ch-muted); }
+body.chat-shell .fr-open { color: var(--ch-accent); }
+body.chat-shell .fr-open:focus-visible, body.chat-shell .fr-dismiss:focus-visible { outline: 2px solid var(--ch-accent); outline-offset: 1px; }
+body.chat-shell .fr-item.is-done .fr-label { color: var(--ch-muted); }
+/* ---------- R5 ---------- */
+/* Account popover: fixed to the viewport (chat-home.js positionAccountMenu sets left / bottom / width / max-height on
+   open, resize and rail scroll), so the rail's `overflow: hidden auto` scroller can never clip it — expanded rail
+   (above the chip), collapsed rail (beside the rail) and the mobile drawer alike. Static fallbacks below only apply
+   before the first positioning pass. */
+body.chat-shell .ch-account-menu,
+body.chat-shell #shell.ch-collapsed .ch-account-menu {
+  position: fixed; right: auto; top: auto; left: 8px; bottom: 72px; width: 248px;
+  max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; z-index: 1000;
+}
+/* Sidebar search: the input itself drops its ring (it sits flush in the row), so the row carries a solid 2px accent
+   ring for keyboard focus. Inset so the rail scroller cannot clip it. Ring vs sidebar: light #035d68 on #efeae2 6.3:1,
+   dark #4db6c2 on #181818 7.4:1 (WCAG 1.4.11 needs 3:1). */
+body.chat-shell #top-search:focus-within { box-shadow: inset 0 0 0 2px var(--ch-accent); }
+
+/* ========== LEGACY_FEATURES chat-home visual pack (default off) ========== */
+
+/* --- chat-topbar (D05–D10): visible topbar with Ask AI, theme, long search, Create, rail toggle --- */
+body.chat-shell.legacy-chat-topbar { --topbar-h: 52px; }
+body.chat-shell.legacy-chat-topbar .topbar {
+  display: flex !important;
+  background: var(--ch-surface); color: var(--ch-ink);
+  border-bottom-color: var(--ch-border); box-shadow: none;
+}
+body.chat-shell.legacy-chat-topbar .topbar .brand-name { color: var(--ch-ink); }
+body.chat-shell.legacy-chat-topbar .top-btn,
+body.chat-shell.legacy-chat-topbar .user-btn { color: var(--ch-ink); }
+body.chat-shell.legacy-chat-topbar .top-btn:hover,
+body.chat-shell.legacy-chat-topbar .user-btn:hover,
+body.chat-shell.legacy-chat-topbar .topbar .top-btn[aria-expanded="true"] { background: var(--ch-accent-soft); }
+body.chat-shell.legacy-chat-topbar .top-create { background: var(--ch-accent); }
+body.chat-shell.legacy-chat-topbar .top-create:hover,
+body.chat-shell.legacy-chat-topbar .top-create[aria-expanded="true"] { background: var(--ch-accent-hover); }
+body.chat-shell.legacy-chat-topbar .gsearch.top-search { background: var(--ch-surface); border-color: var(--ch-border); }
+body.chat-shell.legacy-chat-topbar #shell {
+  min-height: calc(100vh - var(--topbar-h));
+  min-height: calc(100dvh - var(--topbar-h));
+}
+body.chat-shell.legacy-chat-topbar #rail {
+  top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  height: calc(100dvh - var(--topbar-h));
+}
+body.chat-shell.legacy-chat-topbar .ch-home,
+body.chat-shell.legacy-chat-topbar .ch-chat-wrap {
+  min-height: calc(100vh - var(--topbar-h) - var(--sp-8));
+}
+@media (max-width: 900px) {
+  body.chat-shell.legacy-chat-topbar #rail,
+  body.chat-shell.legacy-chat-topbar #shell.ch-collapsed #rail {
+    top: var(--topbar-h);
+    height: calc(100vh - var(--topbar-h));
+    height: calc(100dvh - var(--topbar-h));
+  }
+}
+
+/* --- chat-send (D15): accent send whenever AI is on (#49) --- */
+body.chat-shell.legacy-chat-send .ch-send-btn {
+  background: var(--ch-accent); color: #fff;
+}
+body.chat-shell.legacy-chat-send .ch-send-btn:hover { background: var(--ch-accent-hover); }
+body.chat-shell.legacy-chat-send .ch-send-btn[disabled] {
+  opacity: .5; cursor: not-allowed;
+  background: var(--ch-accent); color: #fff;
+}
+
+/* --- chat-sources (D16): always-visible Sources heading + card grid --- */
+body.chat-shell.legacy-chat-sources .ch-sources-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--ch-muted-soft); margin: 10px 0 9px;
+}
+body.chat-shell.legacy-chat-sources .ch-source-cards {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 4px;
+}
+body.chat-shell.legacy-chat-sources .ch-source-card {
+  display: flex; flex-direction: column; gap: 5px; text-decoration: none;
+  background: var(--ch-bg); border: 1px solid var(--ch-border); border-radius: 12px; padding: 11px 13px;
+  color: inherit;
+}
+body.chat-shell.legacy-chat-sources .ch-source-card:hover {
+  border-color: var(--ch-accent); background: var(--ch-accent-soft);
+}
+body.chat-shell.legacy-chat-sources .ch-source-card.is-hl {
+  border-color: var(--ch-accent); box-shadow: 0 0 0 2px var(--ch-accent-soft);
+}
+body.chat-shell.legacy-chat-sources .ch-source-card .ch-src-title {
+  font-size: 13px; font-weight: 600; color: var(--ch-ink);
+  white-space: normal; overflow: visible; text-overflow: unset;
+}
+@media (max-width: 900px) {
+  body.chat-shell.legacy-chat-sources .ch-source-cards { grid-template-columns: 1fr; }
+}
+
+/* --- chat-bubbles (D17, D18, D22): #49 bubble look + dark accent #6cc3cd --- */
+body.chat-shell.legacy-chat-bubbles .ch-msg-avatar { display: none; }
+body.chat-shell.legacy-chat-bubbles .ch-msg-stack { max-width: 100%; }
+body.chat-shell.legacy-chat-bubbles .ch-msg-user {
+  max-width: 80%; background: var(--ch-accent); color: #fff;
+  padding: 11px 16px; border-radius: 16px 16px 4px 16px; font-size: 14px; line-height: 1.5;
+}
+body.chat-shell.legacy-chat-bubbles .ch-msg-assistant {
+  background: var(--ch-surface); border: 1px solid var(--ch-border); border-radius: 16px;
+  padding: 17px 19px;
+}
+body.chat-shell.legacy-chat-bubbles .ch-typing { padding: 5px 2px; }
+body.chat-shell.legacy-chat-bubbles .ch-typing span { width: 6px; height: 6px; }
+
+/* ---------- FOR-28 G1: pinned account chip ---------- */
+/* The rail itself no longer scrolls: brand header, New and Search sit at the top, the account chip at the bottom, and
+   only the middle (.ch-rail-scroll: Recents, nav, partner logo, pin row; built by chat-home.js) scrolls. Same in the
+   expanded rail, the collapsed rail and the mobile drawer, so Settings, theme, usage and Sign out are always one click
+   away. The popover stays position:fixed (R5), so nothing here can clip it. */
+body.chat-shell #rail { display: flex; flex-direction: column; overflow: hidden; }
+body.chat-shell #rail > .ch-rail-head,
+body.chat-shell #rail > .ch-new-chat,
+body.chat-shell #rail > .ch-search-row,
+body.chat-shell #rail > .ch-search-btn { flex: 0 0 auto; }
+body.chat-shell .ch-rail-scroll {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent;
+}
+body.chat-shell .ch-rail-scroll.is-scrolling { scrollbar-color: var(--sb-thumb) transparent; }
+body.chat-shell .ch-rail-scroll > #nav { flex: 0 0 auto; }
+body.chat-shell .ch-account-foot { position: relative; bottom: auto; flex: 0 0 auto; margin: 0 12px; padding: 10px 0 8px; background: var(--ch-sidebar); }
+body.chat-shell .ch-rail-head { position: relative; }

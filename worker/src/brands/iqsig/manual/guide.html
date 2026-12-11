@@ -1,0 +1,551 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phasewick Guide</title><style>@page { size: Letter; margin: 0.75in 0.8in 0.85in 0.8in; }
+:root { --teal:#33286b; --teal-50:#EFEDF8; --orange:#E8761F; --ink:#242B33; --muted:#5B6672; --line:#DDE3E8; --navy:#14306B; --red:#C8102E; --amber:#9A6A00; --amber-50:#FFF6E0; }
+* { box-sizing:border-box; }
+html { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body { font-family:"Inter", system-ui, sans-serif; color:var(--ink); font-size:10.3pt; line-height:1.55; margin:0; font-feature-settings:"cv11","ss01"; }
+p { margin:0 0 .65em; } strong { font-weight:600; color:#1b2128; }
+code { font-family:"JetBrains Mono", ui-monospace, monospace; font-size:.88em; background:#F1F4F6; padding:.05em .35em; border-radius:4px; }
+a { color:var(--teal); text-decoration:none; }
+/* toc */
+.toc { page-break-after:always; break-inside:avoid; }
+.toc h2 { font-family:"Inter Tight","Inter"; font-size:22pt; margin:0 0 10px; letter-spacing:-.01em; }
+.toc ol { list-style:none; padding:0; margin:0; columns:1; }
+.toc li a { display:flex; gap:14px; padding:5px 0; border-bottom:1px solid var(--line); color:var(--ink); font-size:10.6pt; }
+.toc .tn { color:var(--teal); font-weight:700; width:26px; font-variant-numeric:tabular-nums; }
+.howto { margin-top:14px; background:var(--teal-50); border-radius:10px; padding:12px 16px; }
+.howto h3 { margin:0 0 4px; font-size:11pt; color:var(--teal); } .howto p { margin:0; color:#33404b; }
+/* chapters */
+.chapter { page-break-before:always; }
+.chapter.flow { page-break-before:auto; margin-top:28px; }
+h1 { font-family:"Inter Tight","Inter",sans-serif; font-size:22pt; line-height:1.15; margin:0 0 14px; letter-spacing:-.015em; font-weight:700; padding-bottom:12px; border-bottom:3px solid var(--teal); border-image:linear-gradient(90deg,var(--teal) 0 82%,var(--orange) 82% 100%) 1; display:flex; align-items:baseline; gap:12px; }
+h1 .num { font-size:12pt; color:#fff; background:var(--teal); border-radius:6px; padding:2px 7px; position:relative; top:-3px; font-variant-numeric:tabular-nums; }
+h2 { font-size:13.5pt; margin:20px 0 6px; color:var(--teal); font-weight:650; break-after:avoid; }
+h2 + p, h2 + ul, h2 + ol { break-before:avoid; }
+h3 { font-size:11pt; margin:14px 0 4px; font-weight:650; break-after:avoid; }
+ul, ol { margin:0 0 .75em; padding-left:1.35em; } li { margin:.18em 0; }
+ol li::marker { color:var(--teal); font-weight:700; } ul li::marker { color:var(--teal); }
+blockquote { margin:12px 0; padding:10px 14px 10px 14px; border-radius:8px; break-inside:avoid; }
+blockquote p { margin:0; } blockquote p strong:first-child { display:block; font-size:8.5pt; text-transform:uppercase; letter-spacing:.1em; margin-bottom:2px; }
+blockquote.tip { background:var(--teal-50); border-left:4px solid var(--teal); } blockquote.tip p strong:first-child { color:var(--teal); }
+blockquote.note { background:var(--amber-50); border-left:4px solid #E0A800; } blockquote.note p strong:first-child { color:var(--amber); }
+figure.fig { margin:14px 0 18px; break-inside:avoid; }
+figure.fig img { max-width:100%; max-height:3.25in; width:auto; margin:0 auto; display:block; border:1px solid var(--line); border-radius:8px; box-shadow:0 2px 10px rgba(30,25,70,.10); }
+figure.fig.tall { float:right; width:1.7in; margin:2px 0 10px 22px; } figure.fig.tall img { max-height:none; width:100%; } figure.fig.tall figcaption { text-align:left; }
+figcaption { font-size:8.8pt; color:var(--muted); margin-top:6px; text-align:center; } figcaption span { color:var(--teal); font-weight:650; margin-right:6px; }
+table { width:100%; border-collapse:collapse; font-size:9.4pt; margin:8px 0 14px; }
+th { text-align:left; background:var(--teal); color:#fff; font-weight:600; padding:7px 10px; }
+td { padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+tr:nth-child(even) td { background:#F8F7FC; } tr { break-inside:avoid; }
+.pb { break-before:page; height:0; }
+figure.fig.wide2 img { max-height:4.2in; }
+.chapter:last-child table { font-size:8.9pt; } .chapter:last-child td, .chapter:last-child th { padding:4.5px 9px; }
+.toc .tp { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+</style></head><body>
+
+<section class="toc"><h2>Contents</h2><ol><li><a href="#s1"><span class="tn">01</span><span class="tt">Welcome</span><span class="tp">2</span></a></li><li><a href="#s2"><span class="tn">02</span><span class="tt">Signing in</span><span class="tp">3</span></a></li><li><a href="#s3"><span class="tn">03</span><span class="tt">Getting around</span><span class="tp">5</span></a></li><li><a href="#s4"><span class="tn">04</span><span class="tt">Dashboard</span><span class="tp">7</span></a></li><li><a href="#s5"><span class="tn">05</span><span class="tt">Opportunities and the Pipeline</span><span class="tp">9</span></a></li><li><a href="#s6"><span class="tn">06</span><span class="tt">The Proposal tab</span><span class="tp">13</span></a></li><li><a href="#s7"><span class="tn">07</span><span class="tt">The Roadmap</span><span class="tp">14</span></a></li><li><a href="#s8"><span class="tn">08</span><span class="tt">Partners</span><span class="tp">15</span></a></li><li><a href="#s9"><span class="tn">09</span><span class="tt">Contacts</span><span class="tp">17</span></a></li><li><a href="#s10"><span class="tn">10</span><span class="tt">Calendar</span><span class="tp">18</span></a></li><li><a href="#s11"><span class="tn">11</span><span class="tt">Follow-ups and Respond-by</span><span class="tp">19</span></a></li><li><a href="#s12"><span class="tn">12</span><span class="tt">Clients and client files</span><span class="tp">21</span></a></li><li><a href="#s13"><span class="tn">13</span><span class="tt">Importing from Excel or CSV</span><span class="tp">24</span></a></li><li><a href="#s14"><span class="tn">14</span><span class="tt">Backups (Admin)</span><span class="tp">26</span></a></li><li><a href="#s15"><span class="tn">15</span><span class="tt">Roles and permissions</span><span class="tp">27</span></a></li><li><a href="#s16"><span class="tn">16</span><span class="tt">Activity log and Financial</span><span class="tp">29</span></a></li><li><a href="#s17"><span class="tn">17</span><span class="tt">Coming once connected</span><span class="tp">31</span></a></li><li><a href="#s18"><span class="tn">18</span><span class="tt">Quick reference</span><span class="tp">33</span></a></li></ol>
+<div class="howto"><h3>About this guide</h3><p>Every button, tab and menu name in this guide is written exactly as it appears in Phasewick, in <strong>bold</strong>. The screenshots use made-up example data (clients such as “Northwind Example Labs”), so your screens will show your own records instead. Features that need an outside connection are marked “coming once connected”.</p></div>
+</section>
+<main><section class="chapter"><h1 id="s1"><span class="num">01</span>Welcome</h1>
+
+<p>Phasewick is the day-to-day workspace for the IQ Sig business development team. It keeps track of every government opportunity you are chasing, the partners you team with, the people you talk to, and the paperwork and deadlines that go with all of it — in one place, instead of scattered across spreadsheets, inboxes and sticky notes.</p>
+<p>This install is set up for the IQ Sig team. Everyone signs in with their own email and password, and what you can see and change depends on the role an administrator ("Admin") has given you. A small <strong>Sample data</strong> badge in the top bar and a note in the footer appear on every page. They are a fixed label on this version of Phasewick, so you will see them on every screen.</p>
+<p>This guide walks through the app the way you will actually use it: signing in, finding your way around, the Dashboard, the opportunity Pipeline, proposals, the Roadmap, Partners, Contacts, the Calendar, Follow-ups and the Respond-by queue, Clients and their files, importing spreadsheets, searching, backups, and who can do what. A short "Coming once connected" section near the end explains a few features that exist in the app but are not switched on yet. A one-page Quick reference at the very end lists common tasks and exactly where to click.</p>
+<blockquote class="tip"><p><strong>Tip</strong> Keep this guide open in a second tab the first few times you use Phasewick — most sections map directly to one page in the app.</p>
+</blockquote>
+</section><section class="chapter"><h1 id="s2"><span class="num">02</span>Signing in</h1>
+
+<figure class="fig"><img src="assets/01-login.png" alt=""><figcaption><span>Figure 1</span>The sign-in page, with the Phasewick mark, the sign-in form, and the sample-data footer note.</figcaption></figure>
+
+<p>Open the sign-in page and enter your email and password. Phasewick remembers you with a secure browser cookie once you're in, so you won't need to sign in again every time you open the app — a session lasts about 12 hours before you're asked to sign in again.</p>
+<h2>Your first sign-in</h2>
+<p>If an administrator creates an account for you, they give you a starting password directly. Sign in with it as normal. If Phasewick shows a screen titled <strong>Choose a new password</strong>, enter the starting password, then a new one of your choosing twice, and press <strong>Change password</strong>. You can't go on until you have. Otherwise, changing a starting password is not forced, but it is good practice to do it right away from <strong>Account security</strong> in the account menu.</p>
+<h2>Password rules</h2>
+<p>A password must be at least 12 characters. There's no requirement to mix uppercase, lowercase and numbers on this install, but a longer passphrase is always safer than a short, complicated one.</p>
+<h2>Two-step sign-in (an authenticator app)</h2>
+<p>Anyone can turn on two-step sign-in for their own account. Open the account menu (top right) and choose <strong>Account security</strong>, then <strong>Set up MFA</strong>. You'll see a QR code to scan with an authenticator app such as Microsoft Authenticator, Google Authenticator or 1Password. Enter the 6-digit code the app shows you to confirm, and Phasewick gives you <strong>10 recovery codes</strong> — save them somewhere safe. Each recovery code works once, in case you lose your phone.</p>
+<p>From then on, after you enter your password correctly, Phasewick asks for the 6-digit code from your app (or one of your recovery codes). This install does not currently require everyone to turn two-step sign-in on — it's available to anyone who wants the extra protection, but it's optional.</p>
+<figure class="fig"><img src="assets/21-account-security.png" alt=""><figcaption><span>Figure 2</span>The Account security page, showing the password section and the two-step sign-in (MFA) section.</figcaption></figure>
+
+<blockquote class="note"><p><strong>Note</strong> This install does not offer passkeys (sign-in with your device's fingerprint, face or security key). The only two-step option today is an authenticator app plus recovery codes.</p>
+</blockquote>
+<p>If you lose your device and your recovery codes, ask an Admin to use <strong>Reset MFA</strong> for your account on the Users page — only do this after confirming it's really you, since it turns two-step sign-in off until you set it up again.</p>
+<h2>Being locked out</h2>
+<p>After <strong>5</strong> failed sign-in attempts in a row — wrong passwords or wrong codes both count — an account is locked for <strong>15 minutes</strong>. If you're genuinely locked out, wait and try again, or ask an Admin to <strong>Unlock</strong> your account on the Users page.</p>
+<h2>Signing out</h2>
+<p>Open the account menu (top right) and choose <strong>Sign out</strong>. Changing your password also signs out every other device you were signed in on.</p>
+</section><section class="chapter"><h1 id="s3"><span class="num">03</span>Getting around</h1>
+
+<figure class="fig"><img src="assets/03-nav.png" alt=""><figcaption><span>Figure 3</span>The left-hand sidebar with every navigation item, and the account menu open in the top-right corner.</figcaption></figure>
+
+<h2>The sidebar</h2>
+<p>The left-hand sidebar groups every page you can reach into four sections. On this install, with every role that can see each item, the sidebar reads, top to bottom:</p>
+<ul>
+<li><strong>Work:</strong> <strong>Dashboard</strong>, <strong>Pipeline</strong>, <strong>Clients</strong>, <strong>Financial</strong>, <strong>Roadmap</strong>, <strong>Respond-by</strong>, <strong>Follow-ups</strong>, <strong>Calendar</strong></li>
+<li><strong>Records:</strong> <strong>Partners</strong>, <strong>Contacts</strong></li>
+<li><strong>Data:</strong> <strong>Import</strong>, <strong>Activity log</strong></li>
+<li><strong>Admin:</strong> <strong>Settings</strong></li>
+</ul>
+<p>You won't see every item if your role doesn't allow it — for example, <strong>Import</strong>, <strong>Activity log</strong> and <strong>Settings</strong> are hidden for roles that can't use them (see "Roles and permissions" below). The sidebar can be collapsed to icons only on narrower screens; on a phone it becomes a drawer you open with the menu button in the top bar.</p>
+<h2>The account menu</h2>
+<p>Click your name in the top-right corner to open the account menu. It shows your name and role, and two links: <strong>Account security</strong> (your own password and two-step sign-in) and <strong>Sign out</strong>.</p>
+<h2>Quick create</h2>
+<p>Next to the account menu is a small <strong>+</strong> ("Create") button. It's a shortcut to add a new pursuit, partner, contact, Respond-by item or follow-up from any page, without navigating there first.</p>
+<h2>Search</h2>
+<figure class="fig"><img src="assets/20-search.png" alt=""><figcaption><span>Figure 4</span>The search box in the top bar, with grouped results for pursuits, partners, contacts and activity as you type.</figcaption></figure>
+
+<p>The search box sits in the top bar on every page. Press <strong>/</strong> from anywhere (as long as you're not already typing in a text box) to jump straight to it. Type at least two characters and a dropdown appears, grouped by <strong>Pursuit</strong>, <strong>Partner</strong>, <strong>Contact</strong> and <strong>Activity</strong>, with up to five of each and a "See all results for…" link. Press Enter, or follow that link, to open the full <strong>Search</strong> page, which shows up to 25 matches per group.</p>
+<p>Search looks at opportunity titles, agencies, solicitation numbers and vehicles; partner names, capabilities, vehicles and UEIs; contact names, organizations and emails; and the activity log. Activity results only ever show your own entries, unless you are the account's designated owner, who sees everyone's. Sign-in events themselves are never searchable.</p>
+<h2>Light and dark theme</h2>
+<p>A theme button in the top bar (next to the account menu) switches the app between light and dark appearance. It follows your device's preference the first time, and your choice is then remembered in your browser.</p>
+<h2>Saved searches</h2>
+<p>Any list — Pipeline, Partners, Contacts or Follow-ups — lets you save your current filters. Set up the filters you want, then click <strong>Save search</strong> in that page's toolbar, give it a name, and optionally tick the box to make it a <strong>watchlist</strong>, which puts a small badge on it (and on the matching sidebar item) whenever new records match it since you last opened it. Saved searches are personal — everyone, including a Viewer, can save and manage their own.</p>
+</section><section class="chapter"><h1 id="s4"><span class="num">04</span>Dashboard</h1>
+
+<figure class="fig"><img src="assets/02-dashboard.png" alt=""><figcaption><span>Figure 5</span>The Dashboard, showing the KPI strip and all of its cards.</figcaption></figure>
+
+<p><strong>Dashboard</strong> is the first page you land on after signing in. Every number on it is calculated by the server from the live records, not typed in by anyone.</p>
+<h2>The top strip</h2>
+<p>Five tiles summarize where things stand:</p>
+<ul>
+<li><strong>Open pursuits</strong> — how many opportunities are currently open, with how many are Prime versus Sub underneath.</li>
+<li><strong>Responses due in 30 days</strong> — open pursuits with a response due date in the next month, and how many are due this week.</li>
+<li><strong>Respond-by: overdue or due in 24 h</strong> — urgent items in the Respond-by queue, with the total open count underneath.</li>
+<li><strong>Overdue follow-ups</strong> — follow-ups past their due date and not yet done, with the total open count underneath.</li>
+<li><strong>Win rate, last 12 months</strong> — the share of closed pursuits in the last year that were won, with the won and lost counts underneath.</li>
+</ul>
+<h2>The cards</h2>
+<ul>
+<li><strong>Respond next</strong> — the three soonest Respond-by items across the whole team, with a link to the full <strong>Respond-by queue</strong>.</li>
+<li><strong>Follow-ups due</strong> — your overdue and next-7-days follow-ups, with a link to <strong>Follow-ups</strong>.</li>
+<li><strong>Pipeline by stage</strong> — a chart of how many open pursuits sit in each stage and their combined value, with a link to <strong>Financial</strong>.</li>
+<li><strong>TCV by fiscal year</strong> — open pursuits' total contract value and target dollars, bucketed by U.S. federal fiscal year (October to September), with a link to <strong>Financial</strong>.</li>
+<li><strong>Best matches</strong> — the top five open pursuits by match score, with a link that opens the <strong>Match-score profile</strong> behind that scoring.</li>
+<li><strong>Upcoming response deadlines</strong> — open pursuits due in the next 30 days, with a link to <strong>Pipeline</strong>.</li>
+<li><strong>Recent activity</strong> — the latest changes across the app (your own, or the whole team's if you are the account owner), with a link to the <strong>Activity log</strong>.</li>
+</ul>
+<blockquote class="tip"><p><strong>Tip</strong> Clicking any pursuit title in a Dashboard card opens a quick preview without leaving the Dashboard.</p>
+</blockquote>
+</section><section class="chapter"><h1 id="s5"><span class="num">05</span>Opportunities and the Pipeline</h1>
+
+<figure class="fig"><img src="assets/04-pipeline-board.png" alt=""><figcaption><span>Figure 6</span>The Pipeline page in Board view, with columns for each stage and draggable cards.</figcaption></figure>
+
+<figure class="fig"><img src="assets/05-pipeline-list.png" alt=""><figcaption><span>Figure 7</span>The Pipeline page in List view, with the filter toolbar open above a table of pursuits.</figcaption></figure>
+
+<p><strong>Pipeline</strong> is where every opportunity ("pursuit") lives, from the first time you hear about it through award. The page can show either a <strong>Board</strong> or a <strong>List</strong> — switch between them with the <strong>Board</strong>/<strong>List</strong> buttons near the top.</p>
+<h2>Stages</h2>
+<p>Every pursuit sits in exactly one stage, in this order: <strong>Identified</strong> → <strong>Qualifying</strong> → <strong>Capture</strong> → <strong>Proposal</strong> → <strong>Submitted</strong> → <strong>Pending Award</strong>, and finally one of three closing stages: <strong>Won</strong>, <strong>Lost</strong> or <strong>No-bid</strong>. Each pursuit remembers the date it entered its current stage, and the record page shows how long it's been there (for example, "Capture: 12 days").</p>
+<h2>Moving a pursuit between stages</h2>
+<p>On the <strong>Board</strong>, drag a card into another column, or use its move button to pick a stage with the keyboard (useful on touch devices too). On a pursuit's own page, the <strong>Move stage</strong> button opens the same stage picker.</p>
+<h2>Role: Prime or Sub</h2>
+<p>Every pursuit has an <strong>Our role</strong> setting of <strong>Prime</strong> or <strong>Sub</strong> — whether IQ Sig leads the effort or supports a prime. This matters for the match score, the Financial page (which value counts), and for filtering.</p>
+<h2>Filters and views</h2>
+<p>Above the list, a row of view tabs lets you jump between <strong>All open</strong>, <strong>Mine</strong>, <strong>Prime</strong>, <strong>Sub</strong> and <strong>Incl. closed</strong>. Below that, a filter toolbar offers a free-text search plus chips for <strong>Client</strong>, <strong>Owner</strong>, <strong>Agency</strong>, <strong>Prime or sub</strong>, <strong>Set-aside</strong>, and a toggle to <strong>Include closed</strong> (won, lost and no-bid). A <strong>Save search</strong> control lets you keep any combination of these for later (see "Saved searches" under Getting around).</p>
+<h2>Adding and editing</h2>
+<p>Click <strong>New pursuit</strong> to open a form with sections for the opportunity itself (title, agency, solicitation number, NAICS, notice type, set-aside, response due date, an optional Q&amp;A cutoff date, and a SharePoint folder link), your approach (role, route to market, vehicle, teaming partners and contacts), and financial details (contract type, total contract value, work-share value, and a target percentage). Editing a pursuit opens the same form pre-filled. Deleting asks you to confirm first and is recorded in the activity log.</p>
+<h2>The pursuit record page</h2>
+<figure class="fig"><img src="assets/06-pursuit.png" alt=""><figcaption><span>Figure 8</span>A pursuit record page, showing the About card, the match score, and the record's tabs.</figcaption></figure>
+
+<p>Opening a pursuit shows its own page with an <strong>Overview</strong> tab (open by default), a <strong>Proposal</strong> tab (covered next), and an <strong>Activity</strong> tab that holds the pursuit's full history — a timeline of every change made to it.</p>
+<p>The Overview tab brings together: the key details ("About this pursuit"), the <strong>Match score</strong> card explaining the number, key dates, the financial figures, a <strong>Follow-ups</strong> card for reminders tied to this pursuit, and a <strong>Contracts and task orders</strong> card if any contracts are linked to it. A right-hand column shows the teaming <strong>Team</strong> and linked <strong>Contacts</strong>.</p>
+<h2>The match score</h2>
+<p>Every pursuit carries a match score from 0 to 100, worked out automatically by the server every time pursuits are loaded — nobody types it in, and it is <strong>not</strong> produced by AI. It's a sample scoring model built around your company's "Our profile" settings (its NAICS codes, set-aside eligibility and contract vehicles), the pursuit itself, and the partners on it:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>Points</th>
+<th>Full points when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NAICS fit</td>
+<td>30</td>
+<td>the pursuit's NAICS code is on your list (half when only the first four digits match)</td>
+</tr>
+<tr>
+<td>Set-aside fit</td>
+<td>25</td>
+<td>you're eligible for its set-aside (half for Full and Open, or Not applicable)</td>
+</tr>
+<tr>
+<td>Route and vehicle fit</td>
+<td>20</td>
+<td>you hold the vehicle, a partner on the pursuit holds it, or the route needs no vehicle</td>
+</tr>
+<tr>
+<td>Partner coverage</td>
+<td>15</td>
+<td>a partner on the pursuit has both a signed teaming agreement and an NDA on file</td>
+</tr>
+<tr>
+<td>Time to due date</td>
+<td>10</td>
+<td>14 or more days remain (less as the deadline nears; none once it's past)</td>
+</tr>
+</tbody>
+</table>
+<p>A total of 80 or more is shown as <strong>Strong</strong>, 60–79 as <strong>Fair</strong>, and under 60 as <strong>Weak</strong>. Hovering over any match score badge anywhere in the app shows the same "why this score" explanation. Editing the <strong>Match-score profile</strong> (reachable from the Dashboard's Best matches card, or Settings) re-scores every pursuit at once. This model is a sample, not advice, and it does not predict who wins.</p>
+</section><section class="chapter"><h1 id="s6"><span class="num">06</span>The Proposal tab</h1>
+
+<figure class="fig"><img src="assets/07-proposal.png" alt=""><figcaption><span>Figure 9</span>The Proposal tab on a pursuit, with the Proposal sections card and the Proposal templates card.</figcaption></figure>
+
+<p>Open any pursuit and click its <strong>Proposal</strong> tab to see the <strong>Proposal sections</strong> card. A section is a piece of written content tied to this opportunity — an RFI response, a market survey, a white paper, a solution brief, a pitch deck outline, or a full proposal — each with its own status: <strong>Draft</strong>, <strong>In review</strong> or <strong>Final</strong>.</p>
+<p>Click <strong>Add section</strong> to create one: choose the section type and status, give it a title, and type or paste the content into the <strong>Content</strong> box. <strong>Edit</strong> and <strong>Delete</strong> sit on each section for people with edit rights. There is no separate download or copy button on a section — select the text in the Content box and copy it the way you normally would in your browser if you need to paste it somewhere else.</p>
+<p>A <strong>Proposal templates</strong> card below the sections lets people who can edit the Match-score profile (Admins and Editors by default) keep reusable chunks of boilerplate text, pasted in or loaded from a <code>.txt</code> or <code>.md</code> file. One template, called the <strong>IQ Sig proposal template</strong>, comes preloaded and is the one Phasewick would use first for any AI-assisted drafting.</p>
+<blockquote class="note"><p><strong>Note</strong> Each section also has an <strong>AI draft</strong> button, greyed out on this install. See "Coming once connected" for what it's meant to do once an Admin turns AI help on.</p>
+</blockquote>
+<p>Nothing on the Proposal tab is ever sent anywhere automatically — content you write stays in Phasewick until you copy it out yourself.</p>
+</section><section class="chapter"><h1 id="s7"><span class="num">07</span>The Roadmap</h1>
+
+<figure class="fig"><img src="assets/08-roadmap.png" alt=""><figcaption><span>Figure 10</span>The Capability Roadmap page in Timeline view, with bars grouped by COCOM.</figcaption></figure>
+
+<p><strong>Roadmap</strong> (shown on the page itself as "Capability Roadmap") tracks platforms and capabilities you're pursuing across combatant commands (COCOMs), and links each one to a pursuit when there is one.</p>
+<p>Two toggles sit at the top: <strong>Company roadmap</strong> versus <strong>My roadmap</strong> (your own personal view), and <strong>Timeline</strong> versus <strong>Board</strong>. The <strong>Timeline</strong> view groups bars by COCOM and then by platform, with a "Today" marker running down the middle. The <strong>Board</strong> view lays the same items out as columns, one per COCOM. A search box filters by platform name, and a <strong>COCOM</strong> chip narrows to one command.</p>
+<p>Click <strong>Add roadmap item</strong> to create one: pick a linked pursuit (optional), the platform or capability name, the COCOM, a start and end date, a status (<strong>Planned</strong>, <strong>In Progress</strong>, <strong>Fielded</strong>, <strong>On Hold</strong> or <strong>Completed</strong>), and optional notes. Each item can be edited or deleted from its bar or card.</p>
+</section><section class="chapter"><h1 id="s8"><span class="num">08</span>Partners</h1>
+
+<figure class="fig"><img src="assets/09-partners.png" alt=""><figcaption><span>Figure 11</span>The Partners list, showing the type tabs and the teaming agreement and NDA columns.</figcaption></figure>
+
+<p><strong>Partners</strong> lists every company you team with — primes, subs, mentors and consortia. View tabs at the top switch between <strong>All</strong> and each partner type; the filter toolbar adds a search box, a <strong>Partner type</strong> chip, and a <strong>Teaming agreement</strong> chip.</p>
+<h2>Adding a partner</h2>
+<p>Click <strong>New partner</strong>. The form has sections for the company (name, type, UEI, a SharePoint partnership-folder link), its main contact, teaming agreements (teaming agreement and NDA status and expiration dates), consortium details (only shown when the type is Consortium), and capabilities, requested support (for a Sub), contract vehicles and current customers.</p>
+<h2>The partner record page</h2>
+<figure class="fig"><img src="assets/10-partner-record.png" alt=""><figcaption><span>Figure 12</span>A partner record page, showing the Agreements card and the Opportunities with this partner table.</figcaption></figure>
+
+<p>A partner's page shows "About this partner" (UEI, main contact, capabilities, vehicles), an <strong>Agreements</strong> card with the teaming agreement and NDA status and their expiration dates (or, for a consortium, a <strong>Consortium</strong> card with its type, date joined, owner and official website instead), an <strong>Opportunities with this partner</strong> table listing every pursuit they're on, a <strong>Past performance</strong> section (current customers, and how many pursuits you've pursued and won together), and a <strong>Contracts and task orders</strong> card if any apply. One-click buttons, <strong>Mark agreement signed</strong> and <strong>Mark NDA on file</strong>, appear whenever either is still outstanding.</p>
+<h2>Agreement expiry follow-ups</h2>
+<p>When a teaming agreement or NDA has an expiration or renewal date, Phasewick automatically adds a reminder to <strong>Follow-ups due</strong> a set number of days beforehand — 60 days by default, adjustable by an Admin from 1 to 365 days under Settings. Each date only ever gets one such reminder; changing the date adds a fresh one.</p>
+<h2>Contracts, if present</h2>
+<p>A <strong>Contracts and task orders</strong> card can appear on a partner's page (and on a pursuit's page) listing any contracts linked to it — contract number, vehicle, value, period of performance, status and any task orders under it.</p>
+</section><section class="chapter"><h1 id="s9"><span class="num">09</span>Contacts</h1>
+
+<figure class="fig"><img src="assets/11-contacts.png" alt=""><figcaption><span>Figure 13</span>The Contacts list, with the type and owner filters open.</figcaption></figure>
+
+<p><strong>Contacts</strong> lists the people you work with at agencies and partner companies. The toolbar offers a search box plus <strong>Contact type</strong> (Government or Partner), <strong>Owner</strong>, and — because this install uses Clients — a <strong>Client</strong> filter.</p>
+<p>Add one with <strong>New contact</strong>: name, title/role, organization, the division they support, type, owner and (if applicable) their client, plus email and phone. A contact's record page shows their details, any linked pursuits, and a <strong>Touchpoints</strong> tab — a log of every interaction (date, method and notes), with <strong>Log touchpoint</strong> to add a new one. Logging a touchpoint that names one of the contact's open follow-ups automatically marks that follow-up done.</p>
+</section><section class="chapter"><h1 id="s10"><span class="num">10</span>Calendar</h1>
+
+<figure class="fig"><img src="assets/12-calendar.png" alt=""><figcaption><span>Figure 14</span>The Calendar in Month view, with colored dots marking due dates.</figcaption></figure>
+
+<p><strong>Calendar</strong> shows proposal response due dates, Q&amp;A cutoffs, and follow-up due dates together on one calendar. Switch between <strong>Month</strong> and <strong>Week</strong> view, and use the arrow buttons (or <strong>Today</strong>) to move around. Click any day to see its items listed to the side, each one linking straight to the record it belongs to. Overdue items are marked clearly.</p>
+</section><section class="chapter"><h1 id="s11"><span class="num">11</span>Follow-ups and Respond-by</h1>
+
+<h2>Follow-ups</h2>
+<figure class="fig"><img src="assets/13-followups.png" alt=""><figcaption><span>Figure 15</span>The Follow-ups page, with its tiles, view tabs and table.</figcaption></figure>
+
+<p><strong>Follow-ups</strong> are simple reminders — a call, email, meeting or task — tied to a partner, contact or pursuit, with a due date, an owner, notes, and a done/not-done state. Three tiles at the top show your overdue count, the whole team's overdue count, and what's due in the next 7 days. View tabs switch between <strong>Open</strong>, <strong>Mine</strong>, <strong>Overdue</strong> and <strong>Done</strong>; the toolbar adds owner and status filters and an <strong>Overdue only</strong> toggle.</p>
+<p>Click <strong>New follow-up</strong> to add one — type what needs doing, pick a type (<strong>Call</strong>, <strong>Email</strong>, <strong>Meeting</strong> or <strong>Task</strong>), a due date, an owner, and link it to at least one partner, contact or pursuit, with optional notes. A <strong>Follow-ups</strong> card also appears on every partner, contact and pursuit page so you can add one right from the record it concerns. Check the circle next to a follow-up to mark it done.</p>
+<h2>Respond-by</h2>
+<figure class="fig"><img src="assets/14-respond-by.png" alt=""><figcaption><span>Figure 16</span>The Respond-by queue, with the type tiles and the draft reply dialog open.</figcaption></figure>
+
+<p><strong>Respond-by</strong> is the queue of RFIs, market surveys, sources-sought notices, solicitations and partner requests — everything with a deadline that needs a written reply — sorted soonest due first, with a live countdown on each. Tiles at the top group items by type (RFI/Market survey, Sources sought, Solicitation, and Partner request when there are any), each showing how many are due and how many are overdue, plus a tile for items <strong>Ready for review</strong>.</p>
+<p>Every item moves through a status: <strong>New</strong> → <strong>Drafting</strong> → <strong>Ready for review</strong> → <strong>Sent</strong>, or <strong>Skipped</strong>. Click an item's status badge to change it with the <strong>Change status</strong> dialog. Click an item's title (or <strong>Edit draft</strong>) to open the <strong>Draft reply</strong> dialog: it starts from a fixed, fictional placeholder template written for that type of item, which you edit directly in the box provided, then <strong>Save draft</strong>, or just <strong>Copy</strong> it to paste elsewhere.</p>
+<blockquote class="note"><p><strong>Note</strong> Phasewick never sends anything on your behalf. <strong>Mark as sent</strong> only records that a person sent the reply somewhere else outside the app — the confirmation dialog says so plainly before you confirm it.</p>
+</blockquote>
+<p>New items are added with <strong>New item</strong>, and filtered with Owner, Status and Type chips, an <strong>Overdue only</strong> toggle, and a <strong>Hide sent and skipped</strong> toggle.</p>
+</section><section class="chapter"><h1 id="s12"><span class="num">12</span>Clients and client files</h1>
+
+<p>Clients and per-client file storage are turned on for this install.</p>
+<h2>The Clients list</h2>
+<figure class="fig"><img src="assets/15-clients.png" alt=""><figcaption><span>Figure 17</span>The Clients list, showing each client's card with its pursuit and value metrics.</figcaption></figure>
+
+<p><strong>Clients</strong> lists every client your team tracks pursuits for, each shown as a card with its status, a short description, and rollup numbers: Pursuits, Open, TCV, Target $, and the next due date, plus a small bar showing how its pursuits are spread across stages. An <strong>All clients report</strong> link opens a combined report of every client's pursuits with subtotals and grand totals, which Admins and Editors can download as a CSV or Excel file. A search box and a <strong>Status</strong> filter (Active, Inactive, Archived) narrow the list.</p>
+<h2>Adding a client</h2>
+<p>Click <strong>New client</strong> and fill in the client's name, status, and an optional description.</p>
+<h2>The client page</h2>
+<figure class="fig"><img src="assets/16-client-page.png" alt=""><figcaption><span>Figure 18</span>A client's page, showing its KPI tiles and its row of tabs.</figcaption></figure>
+
+<p>Opening a client shows its own KPI tiles (Pursuits, Open pursuits, TCV, Target $, Next due) and a row of tabs:</p>
+<ul>
+<li><strong>Pipeline</strong> — a board of this client's pursuits, laid out in stages you can customize for that client (each custom stage maps back to one of the main pipeline stages, so totals still roll up correctly). Edit the stage names and mapping from the <strong>Settings</strong> tab.</li>
+<li><strong>Pursuits</strong> — a table of the client's pursuits with stage, agency, value and due date.</li>
+<li><strong>Contacts</strong> — this client's own contacts, with <strong>Add contact</strong> and a picker to assign an existing unassigned contact to the client; a <strong>Remove from client</strong> button sends a contact back to the shared Contacts list without deleting it.</li>
+<li><strong>Follow-ups</strong> — follow-ups tied to this client's pursuits or contacts, with <strong>Add follow-up</strong>.</li>
+<li><strong>Partners</strong> — a read-only list of partners referenced on this client's pursuits.</li>
+<li><strong>Documents</strong> — files pulled in automatically from a public-opportunities feed that is not turned on for this install, so this tab will normally be empty; files you upload yourself live in the <strong>Files</strong> card below instead.</li>
+<li><strong>Activity</strong> — a timeline of recent changes for this client.</li>
+<li><strong>Settings</strong> — the client's own pipeline stage editor described above.</li>
+</ul>
+<h2>Client files</h2>
+<figure class="fig"><img src="assets/17-client-files.png" alt=""><figcaption><span>Figure 19</span>The Files card on a client page, showing the folder chips, the file table, and the Upload button.</figcaption></figure>
+
+<p>Below the tabs sits a <strong>Files</strong> card for storing documents against that client. It shows how much storage is used out of the total available. Files are organized into folders — <strong>Root</strong> plus any you create with <strong>New folder</strong> — shown as chips across the top.</p>
+<p>Click <strong>Upload</strong> to add one or more files. Allowed file types are PDF, Word (<code>.docx</code>), Excel (<code>.xlsx</code>), PowerPoint (<code>.pptx</code>), plain text (<code>.txt</code>), CSV, Markdown (<code>.md</code>), and images (PNG, JPG, GIF, WEBP). Each file can be up to <strong>5 MB</strong>, a client can hold up to <strong>200 files</strong>, and there's a combined <strong>20 MB</strong> storage limit shared across every client's files on this install — once that's reached, new uploads are refused until something is removed.</p>
+<p>Each file row shows its name, size, who uploaded it, and when it was last updated, with buttons to <strong>Preview</strong> it in the browser or <strong>Download</strong> it, plus a menu for <strong>Rename</strong>, <strong>Move to folder…</strong> and <strong>Delete</strong>.</p>
+<blockquote class="note"><p><strong>Note</strong> Anyone who can open a client, including Viewers, can preview and download its files, so a Viewer can see everything uploaded there. Admins, Managers and Editors can upload, create folders, rename, move or delete files on any client. A Member can do the same only on clients they own or created.</p>
+</blockquote>
+</section><section class="chapter"><h1 id="s13"><span class="num">13</span>Importing from Excel or CSV</h1>
+
+<figure class="fig"><img src="assets/18-import.png" alt=""><figcaption><span>Figure 20</span>The Import page's "Map columns" step, matching file columns to Phasewick fields.</figcaption></figure>
+
+<p><strong>Import</strong> brings in spreadsheets of partners or contacts — a .csv file, or an Excel .xlsx file, under 5 MB, with column names in the first row. Choose which one in the <strong>Import into</strong> box. The page walks through three steps:</p>
+<ol>
+<li><strong>Choose file</strong> — pick what you're importing into, then drop or choose your file.</li>
+<li><strong>Map columns</strong> — Phasewick guesses which column matches each of its fields from the column names (tagged <strong>Matched</strong> where it guessed right), and you can change any of them. Custom and required fields are marked.</li>
+<li><strong>Preview and confirm</strong> — rows are sorted into <strong>new rows to add</strong>, <strong>duplicates</strong> (already in Phasewick, or repeated in the file), and <strong>problem rows</strong>, each with a reason. Nothing is written until you click <strong>Confirm import</strong>.</li>
+</ol>
+<p>Partner imports additionally read a file's "top capability" columns (if present) in the order they appear, and treat a company name or UEI that matches an existing partner as a duplicate, so you don't end up with the same partner twice.</p>
+<h2>Import history and Undo</h2>
+<figure class="fig"><img src="assets/19-import-history.png" alt=""><figcaption><span>Figure 21</span>The Recent imports table, with an "Undo this import" button on one row.</figcaption></figure>
+
+<p>A <strong>Recent imports</strong> table at the bottom of the page lists every import batch: when it ran, what kind, the file name, how many rows, who ran it, and its status. <strong>Undo this import</strong> removes every record that batch added — in one step, recorded in the activity log. Undo removes the whole batch exactly as it was added, even if some of those records have since been edited by someone else, so use it with that in mind. Undo does <strong>not</strong> restore anything that existed before the import or reverse any other kind of change — it only takes back that one import.</p>
+</section><section class="chapter"><h1 id="s14"><span class="num">14</span>Backups (Admin)</h1>
+
+<p>Settings → <strong>Data &amp; Backups</strong> → <strong>Backup and restore</strong> gives Admins (or anyone an Admin grants the right to) two tools.</p>
+<figure class="fig"><img src="assets/23-backups.png" alt=""><figcaption><span>Figure 22</span>Settings > Data & Backups, with the Backup and restore card.</figcaption></figure>
+
+<p><strong>Export all</strong> downloads one file holding a complete copy of Phasewick's data: every partner, contact, pursuit, Respond-by item, follow-up, import record, setting, role permission, roadmap item, proposal section and template, client, client file list, and the activity log — along with the list of user accounts, but never their passwords. Sign-in sessions are never included either. Every export is itself recorded in the activity log.</p>
+<p><strong>Restore from a backup</strong> replaces all of that data with a chosen file's copy, in one all-or-nothing step. Choose a file and Phasewick checks it first automatically, showing a table of how many rows of each kind exist <strong>now</strong> versus <strong>after the restore</strong>, and flags any links in the file that point to records it doesn't have (those links are simply cleared rather than causing a failure). Type the word <strong>RESTORE</strong> into the confirmation box to enable the red <strong>Restore backup</strong> button.</p>
+<blockquote class="note"><p><strong>Note</strong> A restore replaces essentially everything else, but it never touches user accounts, passwords, sign-in sessions, or the activity log — so nobody is signed out, nobody's role changes, and you stay signed in as yourself throughout. If anything in the file doesn't check out, nothing is written at all.</p>
+</blockquote>
+</section><section class="chapter"><h1 id="s15"><span class="num">15</span>Roles and permissions</h1>
+
+<p>Phasewick has five roles. Here's what each can do by default:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Admin</th>
+<th>Manager</th>
+<th>Editor</th>
+<th>Member</th>
+<th>Viewer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View records</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Add records</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Edit / delete records</td>
+<td>Any</td>
+<td>Any</td>
+<td>Any</td>
+<td>Own only</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Edit the Match-score profile</td>
+<td>Yes</td>
+<td>View only</td>
+<td>Yes</td>
+<td>View only</td>
+<td>View only</td>
+</tr>
+<tr>
+<td>Import CSV (partners and contacts)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Import opportunities</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Export CSV</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>View activity log</td>
+<td>Yes*</td>
+<td>Yes*</td>
+<td>Yes*</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Manage users and settings</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Back up and restore</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Edit roadmap</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>* The Activity log shows each person only the entries they made themselves. Exactly one person, the account's designated <strong>owner</strong>, sees everyone's. This applies everywhere activity is shown, including the Dashboard and search.</p>
+<blockquote class="note"><p><strong>Note</strong> The grid in Settings lists <strong>Import opportunities</strong> as its own right. On this install the <strong>Import</strong> page offers partners and contacts.</p>
+</blockquote>
+<p>A <strong>Member</strong> can add most kinds of records but can only edit or delete the ones they personally created; everything else is read-only to them. A <strong>Viewer</strong> can look at almost everything but change nothing at all.</p>
+<p>An Admin can fine-tune these defaults for any role (except the Admin role's own locked abilities) under Settings → <strong>Users &amp; Permissions</strong> → <strong>Role permissions</strong> — a grid of checkboxes, one row per ability, one column per role — with a <strong>Reset to defaults</strong> button to undo any customization. Whoever is set as the account's owner always keeps every ability, no matter what the grid says, so the system can never be locked out of its own settings.</p>
+<h2>The Users area (Admin)</h2>
+<figure class="fig"><img src="assets/22-users.png" alt=""><figcaption><span>Figure 23</span>Settings > Users & Permissions, showing the table of people with their roles and row actions, with the role permissions grid below.</figcaption></figure>
+
+<p>Settings → <strong>Users &amp; Permissions</strong> → <strong>Users</strong> lists everyone with an account, their role (changeable right there in a dropdown), and their status. Click <strong>New user</strong> to add someone: their name, email, role, and a starting password of at least 12 characters, which you then share with them directly.</p>
+<p>Per-person actions appear on each row as needed: <strong>Unlock</strong> (if they're currently locked out), <strong>Reset password</strong> (generates a new one-time password shown once in a dialog, which signs them out everywhere), <strong>Reset MFA</strong> (turns off their two-step sign-in after you've confirmed it's really them), and <strong>Deactivate</strong>/<strong>Reactivate</strong>.</p>
+</section><section class="chapter"><h1 id="s16"><span class="num">16</span>Activity log and Financial</h1>
+
+<h2>Activity log</h2>
+<figure class="fig"><img src="assets/24-activity.png" alt=""><figcaption><span>Figure 24</span>The Activity log, showing the Timeline view with filters for Action and Area.</figcaption></figure>
+
+<p><strong>Activity log</strong> is an append-only record of who did what and when — nothing in it can ever be edited or deleted. Switch between a <strong>Timeline</strong> and a <strong>Table</strong> layout, and filter by <strong>Action</strong> or <strong>Area</strong>. Each entry can be expanded for a "Details" view of exactly what changed. As noted above, everyone sees only their own entries here except the account's owner, who sees everyone's.</p>
+<h2>Financial</h2>
+<figure class="fig"><img src="assets/25-financial.png" alt=""><figcaption><span>Figure 25</span>The Financial page, with the period toggle, the KPI tiles, and the by-period breakdown chart.</figcaption></figure>
+
+<p><strong>Financial</strong> lists every pursuit's dollar value in one place. A period toggle switches the breakdown between <strong>Fiscal year</strong>, <strong>Calendar year</strong>, <strong>Quarter</strong> and <strong>Month</strong>; five tiles summarize the valued total, target-dollar total, value as prime, value as sub, and how many pursuits are still "$1 placeholders" (no value yet, or marked IDIQ, GWAC or unfunded). A chart and table break the same figures down by period, and a table below lists every pursuit's values individually, each with an <strong>Edit values</strong> button for anyone with edit rights. Everyone with read access can view Financial; editing values follows the same record-editing rules as everywhere else.</p>
+</section><section class="chapter"><h1 id="s17"><span class="num">17</span>Coming once connected</h1>
+
+<p>Some features exist in Phasewick already but need an Admin to connect them with a key on the server before they do anything. Another is planned but not built yet. Until a connection is made they are switched off, their controls are visibly disabled, and nothing is sent anywhere. None of them are working on this install today.</p>
+<ul>
+<li><strong>AI drafts.</strong> The <strong>AI draft</strong> button on a Proposal tab's sections is meant to write a first pass of that section using the pursuit's details and a chosen template (such as the built-in IQ Sig proposal template), always saved as a Draft for a person to review and edit. It's greyed out until an Admin connects AI help.</li>
+<li><strong>AI scoring.</strong> A separate "AI suggestion" number is meant to appear beside — never instead of — the official match score on a pursuit, as a second opinion with its own written reasoning, available to Admins and Editors. On this install it shows "AI suggestions are off."</li>
+<li><strong>AI notice and import help.</strong> The New Pursuit form has a "Fill from a notice" panel meant to read pasted notice or solicitation text and fill in the form automatically, and the Import page is meant to offer AI-assisted help matching columns and values. Both currently show a plain notice that AI help is off.</li>
+<li><strong>The SAM.gov opportunities feed.</strong> Meant to pull new public notices from SAM.gov automatically and add each one to the Pipeline as a new pursuit. Found under Settings → Integrations → "SAM.gov opportunities," which reads "Not connected – add key" until an Admin sets it up.</li>
+<li>
+<p><strong>GovWin.</strong> A placeholder for a future connection to the paid GovWin IQ service. Its card under Settings → Integrations reads "Not connected," and its "Test connection" button stays disabled until that connection is built and configured.</p>
+</li>
+<li>
+<p><strong>Microsoft email.</strong> Sending a follow-up from Phasewick through your Microsoft mailbox, and logging each sent message as a touchpoint, is planned for after a Microsoft connection is set up. Phasewick has no email-sending feature or setting today, and nothing is sent from the app. Follow-ups and the <strong>Respond-by</strong> queue only record that a person sent something elsewhere.</p>
+</li>
+</ul>
+<figure class="fig"><img src="assets/27-integrations.png" alt=""><figcaption><span>Figure 26</span>Settings > Integrations, where the SAM.gov and GovWin cards show that nothing is connected yet.</figcaption></figure>
+
+</section><section class="chapter"><h1 id="s18"><span class="num">18</span>Quick reference</h1>
+
+<table>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Where to click</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sign in / change my password</td>
+<td>Sign-in page, then account menu → <strong>Account security</strong></td>
+</tr>
+<tr>
+<td>Turn on two-step sign-in</td>
+<td>Account menu → <strong>Account security</strong> → <strong>Set up MFA</strong></td>
+</tr>
+<tr>
+<td>See today's priorities</td>
+<td><strong>Dashboard</strong></td>
+</tr>
+<tr>
+<td>Find a record fast</td>
+<td>Press <strong>/</strong> or use the top search box</td>
+</tr>
+<tr>
+<td>Add an opportunity</td>
+<td><strong>Pipeline</strong> → <strong>New pursuit</strong></td>
+</tr>
+<tr>
+<td>Move an opportunity's stage</td>
+<td>Pipeline board: drag the card, or use its move button</td>
+</tr>
+<tr>
+<td>See why a match score is what it is</td>
+<td>Open the pursuit → <strong>Match score</strong> card (or hover the badge)</td>
+</tr>
+<tr>
+<td>Draft a proposal section</td>
+<td>Open the pursuit → <strong>Proposal</strong> tab → <strong>Add section</strong></td>
+</tr>
+<tr>
+<td>See upcoming deadlines</td>
+<td><strong>Calendar</strong></td>
+</tr>
+<tr>
+<td>Add a reminder</td>
+<td><strong>Follow-ups</strong> → <strong>New follow-up</strong> (or the Follow-ups card on any record)</td>
+</tr>
+<tr>
+<td>Reply to an RFI or notice</td>
+<td><strong>Respond-by</strong> → open its draft, edit, then <strong>Mark as sent</strong> when it's actually sent</td>
+</tr>
+<tr>
+<td>Add a partner</td>
+<td><strong>Partners</strong> → <strong>New partner</strong></td>
+</tr>
+<tr>
+<td>Mark a teaming agreement or NDA done</td>
+<td>Open the partner → <strong>Mark agreement signed</strong> / <strong>Mark NDA on file</strong></td>
+</tr>
+<tr>
+<td>Add a client</td>
+<td><strong>Clients</strong> → <strong>New client</strong></td>
+</tr>
+<tr>
+<td>Upload a file for a client</td>
+<td>Open the client → <strong>Files</strong> card → <strong>Upload</strong></td>
+</tr>
+<tr>
+<td>Import a spreadsheet</td>
+<td><strong>Import</strong></td>
+</tr>
+<tr>
+<td>Undo an import</td>
+<td><strong>Import</strong> → <strong>Recent imports</strong> → <strong>Undo this import</strong></td>
+</tr>
+<tr>
+<td>Save a filtered view</td>
+<td>Any list's toolbar → <strong>Save search</strong></td>
+</tr>
+<tr>
+<td>Back up everything</td>
+<td>Settings → <strong>Data &amp; Backups</strong> → <strong>Download backup (JSON)</strong></td>
+</tr>
+<tr>
+<td>Restore from a backup</td>
+<td>Settings → <strong>Data &amp; Backups</strong> → choose file → type <strong>RESTORE</strong></td>
+</tr>
+<tr>
+<td>Add a person (Admin)</td>
+<td>Settings → <strong>Users &amp; Permissions</strong> → <strong>New user</strong></td>
+</tr>
+<tr>
+<td>Change what a role can do (Admin)</td>
+<td>Settings → <strong>Users &amp; Permissions</strong> → <strong>Role permissions</strong></td>
+</tr>
+<tr>
+<td>See who did what</td>
+<td><strong>Activity log</strong></td>
+</tr>
+<tr>
+<td>See dollar totals</td>
+<td><strong>Financial</strong></td>
+</tr>
+</tbody>
+</table></section></main></body></html>

@@ -1,0 +1,22 @@
+# Render Blueprint: free web service built from app/Dockerfile.
+# Secrets are set in the Render dashboard (sync: false), never in this file.
+services:
+  - type: web
+    name: phasewick-demo
+    runtime: docker
+    plan: free
+    rootDir: app
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - { key: APP_NAME, value: Phasewick }
+      - { key: DEMO_MODE, value: "1" }
+      - { key: AUTO_SEED, value: "1" }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: DB_FILE, value: /tmp/phasewick.sqlite }
+      - { key: PUBLIC_URL, value: https://iqsig.crmpicks.org }
+      - { key: SEED_ADMIN_EMAIL, sync: false }
+      - { key: SEED_ADMIN_PASSWORD, sync: false }
+      - { key: SEED_VIEWER_EMAIL, sync: false }
+      - { key: SEED_VIEWER_PASSWORD, sync: false }
+      - { key: SEED_VIEWER_NAME, value: "Ray (Manager demo)" }

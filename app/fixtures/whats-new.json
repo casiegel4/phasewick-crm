@@ -1,0 +1,54 @@
+{
+  "_note": "Shown in the 'What's new' note at the top of the app. Newest first. Each item needs a date (YYYY-MM-DD) and one plain sentence. Add \"demoOnly\": true to show an item only in demo mode (DEMO_MODE=1). Edits show up on the next page load.",
+  "items": [
+    {
+      "date": "2026-11-20",
+      "text": "Users and Respond-by got a cleaner layout, and Admins can now edit every cell in the role permissions matrix."
+    },
+    {
+      "date": "2026-11-19",
+      "text": "Deadline calendar under Work, Excel and PDF export of the filtered Pipeline, and personal saved searches with watchlist badges."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Welcome to Phasewick. This is a working demo on fictional data, and new features will show up here as they're added.",
+      "demoOnly": true
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Meet Phasewick: new name and logo."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "New Dashboard start page: key counts, what to respond to next, your best-matching pursuits, upcoming due dates, follow-ups and recent activity."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "New Respond-by queue for RFIs, notices and partner requests, with a live countdown, draft replies you can copy, and undo on every status change. The app never sends anything."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "New \"Match-score profile\" in Settings (NAICS codes, set-asides, vehicles). Saving rescores every pursuit and shows which scores moved."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Match scores are now worked out on the server, with a plain \"Why this score\" explanation."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Pipeline board and list: track pursuits from Identified to Won, drag between stages, and see each pursuit's history."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Partners and contacts: partner cards with teaming agreement and NDA status, and a contacts list."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "CSV import with a preview before anything is saved, and one-click undo of a whole import. CSV export for Admins and Editors."
+    },
+    {
+      "date": "2026-10-27",
+      "text": "Sign-in with roles (Admin, Editor, Member, Viewer) and an activity log of every change."
+    }
+  ]
+}

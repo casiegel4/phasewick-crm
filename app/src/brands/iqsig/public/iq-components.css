@@ -1,0 +1,224 @@
+/* IQ Sig components (IQ Sig layer): cards, tables, buttons, pills, form controls and charts in the IQ Sig look.
+   Two parts:
+   1. The shared component classes every page uses (.card, .tile, .btn, .badge, .tag, .list-table, .seg), restyled so
+      the whole IQ Sig app reads as one product.
+   2. IQ Sig's own components (.iq-card, .iq-table, .iq-btn, .iq-pill, .iq-chart, ...) used by IQ Sig-only views such
+      as the IQ Sig Dashboard (iq-dashboard.js).
+   Loaded only by the iqsig build. Light and dark both come from the --iq-* tokens. */
+
+/* ===== 1. Shared components, IQ Sig look ===== */
+body.chat-shell .card {
+  background: var(--iq-surface);
+  border: 1px solid var(--iq-line);
+  border-radius: var(--iq-r);
+  box-shadow: var(--iq-sh-1);
+}
+body.chat-shell .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; letter-spacing: -.005em; }
+body.chat-shell .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
+body.chat-shell .tile {
+  background: var(--iq-surface);
+  border: 1px solid var(--iq-line);
+  border-radius: var(--iq-r);
+  box-shadow: var(--iq-sh-1);
+}
+body.chat-shell a.tile:hover { border-color: var(--iq-indigo-200); box-shadow: var(--iq-sh-2); }
+
+body.chat-shell .btn {
+  border-radius: var(--iq-r-sm);
+  background: var(--iq-action);
+  border-color: var(--iq-action);
+  color: var(--iq-on-action);
+  font-weight: 600;
+  box-shadow: var(--iq-sh-1);
+}
+body.chat-shell .btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
+body.chat-shell .btn.ghost {
+  background: var(--iq-surface);
+  border-color: var(--iq-line-strong);
+  color: var(--iq-ink);
+  box-shadow: none;
+}
+body.chat-shell .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
+body.chat-shell .btn:focus-visible,
+body.chat-shell .iq-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
+
+body.chat-shell .badge,
+body.chat-shell .tag { border-radius: var(--iq-pill); font-weight: 600; }
+
+body.chat-shell .table-wrap,
+body.chat-shell .table-card { border-radius: var(--iq-r); border-color: var(--iq-line); }
+body.chat-shell .list-table thead th {
+  background: var(--iq-surface-sunk);
+  color: var(--iq-ink-3);
+  font-size: var(--iq-fs-label);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--iq-line);
+}
+body.chat-shell .list-table tbody tr:hover { background: var(--iq-indigo-50); }
+
+body.chat-shell .seg { border-radius: var(--iq-r-sm); background: var(--iq-surface-sunk); border-color: var(--iq-line); }
+body.chat-shell .seg [aria-pressed="true"] { background: var(--iq-surface); color: var(--iq-action); box-shadow: var(--iq-sh-1); }
+
+body.chat-shell input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+body.chat-shell select:focus-visible,
+body.chat-shell textarea:focus-visible { border-color: var(--iq-ring); }
+
+/* Sign-in and signed-out pages: same buttons and card as the app. */
+body.chat-shell.auth-shell .auth-card { border-radius: var(--iq-r-lg); border-color: var(--iq-line); box-shadow: var(--iq-sh-2); }
+
+/* ===== 2. IQ Sig components ===== */
+
+/* Card */
+.iq-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--iq-surface);
+  border: 1px solid var(--iq-line);
+  border-radius: var(--iq-r);
+  box-shadow: var(--iq-sh-1);
+}
+.iq-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px var(--iq-pad) 12px;
+}
+.iq-card-title { margin: 0; color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; line-height: 22px; }
+.iq-card-sub { margin: 2px 0 0; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: 16px; }
+.iq-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.iq-card-body { padding: 0 var(--iq-pad) var(--iq-pad); min-width: 0; }
+.iq-card-body.flush { padding: 0; }
+.iq-card-foot {
+  margin-top: auto;
+  padding: 10px var(--iq-pad);
+  border-top: 1px solid var(--iq-line);
+  color: var(--iq-ink-3);
+  font-size: var(--iq-fs-label);
+}
+.iq-link { color: var(--iq-link); font-size: var(--iq-fs-small); font-weight: 600; text-decoration: none; }
+.iq-link:hover { text-decoration: underline; }
+
+/* Buttons */
+.iq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--iq-action);
+  border-radius: var(--iq-r-sm);
+  background: var(--iq-action);
+  color: var(--iq-on-action);
+  font: inherit;
+  font-size: var(--iq-fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--iq-sh-1);
+}
+.iq-btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
+.iq-btn.secondary { background: var(--iq-surface); border-color: var(--iq-line-strong); color: var(--iq-ink); box-shadow: none; }
+.iq-btn.secondary:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
+.iq-btn.sm { height: 30px; padding: 0 10px; font-size: var(--iq-fs-label); }
+.iq-btn .i { width: 16px; height: 16px; }
+
+/* Pills */
+.iq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--iq-pill);
+  background: var(--iq-neutral-soft);
+  color: var(--iq-neutral);
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.iq-pill.brand { background: var(--iq-action-soft); color: var(--iq-action); }
+.iq-pill.ok { background: var(--iq-ok-soft); color: var(--iq-ok); }
+.iq-pill.warn { background: var(--iq-warn-soft); color: var(--iq-warn); }
+.iq-pill.bad { background: var(--iq-bad-soft); color: var(--iq-bad); }
+.iq-pill.info { background: var(--iq-info-soft); color: var(--iq-info); }
+.iq-pill.hi { background: var(--iq-orange-soft); color: var(--iq-orange-ink); }
+.iq-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* Tables */
+.iq-table-wrap { overflow-x: auto; }
+.iq-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--iq-fs-small); }
+.iq-table th {
+  position: sticky;
+  top: 0;
+  padding: 9px 12px;
+  background: var(--iq-surface-sunk);
+  border-bottom: 1px solid var(--iq-line);
+  color: var(--iq-ink-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.iq-table td { padding: 11px 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); vertical-align: middle; }
+.iq-table tr:last-child td { border-bottom: 0; }
+.iq-table tbody tr:hover td { background: var(--iq-indigo-50); }
+.iq-table th:first-child, .iq-table td:first-child { padding-left: var(--iq-pad); }
+.iq-table th:last-child, .iq-table td:last-child { padding-right: var(--iq-pad); }
+.iq-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.iq-table .muted { color: var(--iq-ink-3); }
+.iq-cell-title {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--iq-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.iq-cell-title:hover { color: var(--iq-action); text-decoration: underline; }
+.iq-cell-sub { display: block; margin-top: 2px; color: var(--iq-ink-3); font-size: var(--iq-fs-label); }
+
+/* Lists */
+.iq-list { list-style: none; margin: 0; padding: 0; }
+.iq-list > li { display: flex; align-items: center; gap: 12px; padding: 11px var(--iq-pad); border-top: 1px solid var(--iq-line); }
+.iq-list > li:first-child { border-top: 0; }
+.iq-list .grow { flex: 1 1 auto; min-width: 0; }
+
+/* Empty state */
+.iq-empty { padding: 18px var(--iq-pad) 22px; color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
+.iq-empty strong { display: block; margin-bottom: 2px; color: var(--iq-ink); font-size: var(--iq-fs-body); }
+
+/* Charts */
+.iq-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.iq-chart .track { fill: var(--iq-chart-track); }
+.iq-chart .bar-1 { fill: var(--iq-chart-1); }
+.iq-chart .bar-2 { fill: var(--iq-chart-2); }
+.iq-chart .bar-3 { fill: var(--iq-chart-3); }
+.iq-chart .bar-hi { fill: var(--iq-chart-hi); }
+.iq-chart .axis { stroke: var(--iq-line); stroke-width: 1; }
+.iq-chart .lbl { fill: var(--iq-ink-3); font-size: 11px; }
+.iq-chart .val { fill: var(--iq-ink); font-size: 12px; font-weight: 600; }
+.iq-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--iq-ink-2); font-size: var(--iq-fs-label); }
+.iq-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.iq-legend .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--iq-chart-1); }
+.iq-legend .sw.s2 { background: var(--iq-chart-3); }
+.iq-legend .sw.hi { background: var(--iq-chart-hi); }
+
+/* Meter (horizontal bar inside a list or table) */
+.iq-meter { position: relative; height: 8px; border-radius: var(--iq-pill); background: var(--iq-chart-track); overflow: hidden; }
+.iq-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--iq-pill); background: var(--iq-chart-1); }
+.iq-meter.alt > span { background: var(--iq-chart-3); }
+
+@media (forced-colors: active) {
+  .iq-pill, .iq-btn, .iq-card { border: 1px solid CanvasText; }
+  .iq-meter > span, .iq-chart .bar-1, .iq-chart .bar-2, .iq-chart .bar-hi { forced-color-adjust: none; }
+}

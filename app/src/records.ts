@@ -1,0 +1,313 @@
+import crypto from "node:crypto";
+import type { DB } from "./db.js";
+import { diff, logActivity, type Actor } from "./activity.js";
+import { allows, type Caps } from "./permissions.js";
+import { cleanCustom, customDiff, loadDefs } from "./custom.js";
+import { CLOSED_STAGES, CONTRACT_TYPES, DEFAULT_TARGET_PCT, STAGES, cleanMoney, cleanPct, computeTargetDollars, isHttpUrl, phaseOf, stageEntry, valuation } from "./pipeline.js";
+
+export { CLOSED_STAGES, STAGES };
+
+export const ROLES = ["Admin", "Manager", "Editor", "Member", "Viewer"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PARTNER_TYPES = ["Prime", "Sub", "Mentor", "Consortium"];
+export const TA = ["Not started", "In draft", "Signed", "Expired"];
+export const NDA = ["Not started", "Requested", "On file"];
+export const CONTACT_KINDS = ["Government", "Partner"];
+const PRIORITIES = ["High", "Medium", "Low"];
+const BIDS = ["Pending", "Bid", "No-bid"];
+const PURSUIT_ROLES = ["Prime", "Sub"];
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+type Kind = "str" | "list";
+type Ref = "partners" | "contacts" | "team";
+/** `ref` marks a field whose values must be ids of existing rows in that table (checked when cleanInput gets a db).
+ * `url` accepts only absolute http(s) links; `money` a non-negative dollar amount, stored as plain number text; `email` an email address. */
+interface Field { key: string; col: string; kind: Kind; max?: number; oneOf?: string[]; required?: boolean; date?: boolean; ref?: Ref; url?: boolean; money?: boolean; pct?: boolean; email?: boolean }
+export interface Collection { name: "partners" | "contacts" | "pursuits"; entity: string; prefix: string; fields: Field[]; label: (r: any) => string }
+
+const f = (key: string, opts: Partial<Field> = {}): Field => ({ key, col: key.replace(/[A-Z]/g, c => "_" + c.toLowerCase()), kind: "str", max: 2000, ...opts });
+
+export const COLLECTIONS: Record<Collection["name"], Collection> = {
+  partners: {
+    name: "partners", entity: "partner", prefix: "p", label: r => r.name,
+    fields: [f("name", { required: true, max: 120 }), f("type", { oneOf: PARTNER_TYPES }), f("uei", { max: 20 }), f("caps", { kind: "list" }),
+      f("vehicles", { kind: "list" }), f("ta", { oneOf: TA }), f("nda", { oneOf: NDA }), f("contact", { max: 60, ref: "contacts" }),
+      f("contactName", { max: 120 }), f("contactPhone", { max: 40 }), f("contactEmail", { max: 200, email: true }), f("sharepoint", { max: 2000, url: true }),
+      f("customers", { kind: "list" }), f("taExpires", { date: true }), f("ndaExpires", { date: true }), f("requestedSupport", { kind: "list" }),
+      f("consortiumType", { max: 80 }), f("dateJoined", { date: true }), f("consortiumOwner", { max: 120 }), f("website", { max: 2000, url: true }), f("notes", { max: 4000 })]
+  },
+  contacts: {
+    name: "contacts", entity: "contact", prefix: "k", label: r => r.name,
+    fields: [f("name", { required: true, max: 120 }), f("role", { max: 80 }), f("org", { max: 120 }), f("division", { max: 120 }), f("kind", { oneOf: CONTACT_KINDS }),
+      f("owner", { max: 20, ref: "team" }), f("email", { max: 200 }), f("phone", { max: 40 }), f("notes", { max: 4000 })]
+  },
+  pursuits: {
+    name: "pursuits", entity: "pursuit", prefix: "o", label: r => r.title,
+    fields: [f("title", { required: true, max: 200 }), f("agency", { max: 160 }), f("solicitation", { max: 60 }), f("naics", { max: 6 }), f("type", { max: 40 }),
+      f("setAside", { max: 40 }), f("role", { oneOf: PURSUIT_ROLES }), f("route", { max: 40 }), f("vehicle", { max: 160 }), f("prime", { max: 60, ref: "partners" }),
+      f("partners", { kind: "list", ref: "partners" }), f("contacts", { kind: "list", ref: "contacts" }), f("stage", { oneOf: STAGES }), f("owner", { max: 20, ref: "team" }), f("priority", { oneOf: PRIORITIES }),
+      f("due", { date: true }), f("qaCutoff", { date: true }), f("bid", { oneOf: BIDS }), f("bidReason", { max: 1000 }), f("incumbent", { max: 160 }), f("notes", { max: 4000 }),
+      f("sharepoint", { max: 2000, url: true }), f("totalValue", { max: 20, money: true }), f("shareValue", { max: 20, money: true }), f("contractType", { oneOf: CONTRACT_TYPES }), f("targetPct", { max: 10, pct: true }),
+      f("created", { date: true }), f("closed", { date: true }), f("stageEntered", { date: true })]
+  }
+};
+
+/** JSON list columns besides the list fields. The first one per table is written by insert(); pursuits.stages is the phase log. */
+export const JSON_EXTRA: Record<string, string[]> = { partners: ["history"], contacts: ["log"], pursuits: ["history", "stages"] };
+
+export const newId = (prefix: string) => prefix + crypto.randomBytes(6).toString("hex");
+
+export function fromRow(c: Collection, row: any) {
+  if (!row) return null;
+  const out: any = { id: row.id };
+  for (const fd of c.fields) out[fd.key] = fd.kind === "list" ? JSON.parse(row[fd.col] || "[]") : row[fd.col] ?? "";
+  for (const k of JSON_EXTRA[c.name]) out[k] = JSON.parse(row[k] || "[]");
+  out.createdBy = row.created_by;
+  out.createdAt = row.created_at;
+  out.updatedAt = row.updated_at;
+  if ("import_batch_id" in row) out.importBatchId = row.import_batch_id;
+  if (c.name === "pursuits") { out.source = row.source ?? ""; out.sourceId = row.source_id ?? ""; out.sourceUrl = row.source_url ?? ""; }
+  out.custom = JSON.parse(row.custom || "{}");
+  if (c.name === "pursuits") {
+    out.targetPct = out.targetPct === "" ? DEFAULT_TARGET_PCT : String(out.targetPct);
+    out.phase = phaseOf(out);
+    out.valuation = valuation(out);
+    out.targetDollars = computeTargetDollars(out);
+  }
+  return out;
+}
+
+/** Dates the server owns. A client request may not set them (they would skew win-rate, aging and phase-duration numbers). */
+const SERVER_FIELDS: Record<string, string[]> = { pursuits: ["created", "closed", "stageEntered"] };
+export function withoutServerFields(c: Collection, input: any) {
+  if (!input || typeof input !== "object") return input;
+  const out = { ...input };
+  for (const k of SERVER_FIELDS[c.name] || []) delete out[k];
+  return out;
+}
+
+const REF_LABEL: Record<Ref, string> = { partners: "partner", contacts: "contact", team: "team member" };
+const refExists = (db: DB, ref: Ref, id: string) => !!db.prepare(`SELECT 1 FROM ${ref} WHERE id = ?`).get(id);
+
+/**
+ * Validates and normalizes input. Returns errors keyed by field. `partial` keeps unspecified fields out.
+ * With `db`, fields that point at other records (prime, partners, contacts, owner, contact) must hold ids that exist;
+ * the error never echoes the submitted value. Seeding from fixtures omits `db` because the targets may not exist yet.
+ * With `db`, custom field values are checked against the Admin's definitions (custom.ts) on create, and on edit when `custom`
+ * is sent; `values.custom` is then the full merged object, starting from `currentCustom`.
+ */
+export function cleanInput(c: Collection, input: any, partial = false, db?: DB, currentCustom: Record<string, unknown> = {}): { values: Record<string, any>; errors: Record<string, string> } {
+  const values: Record<string, any> = {}, errors: Record<string, string> = {};
+  const src = input && typeof input === "object" ? input : {};
+  for (const fd of c.fields) {
+    if (partial && !(fd.key in src)) continue;
+    let v = src[fd.key];
+    if (fd.kind === "list") {
+      if (v == null || v === "") v = [];
+      if (!Array.isArray(v)) { errors[fd.key] = "Must be a list."; continue; }
+      values[fd.key] = v.map(x => String(x).trim().slice(0, 200)).filter(Boolean).slice(0, 50);
+      if (db && fd.ref && values[fd.key].some((id: string) => !refExists(db, fd.ref!, id))) errors[fd.key] = `Pick only existing ${REF_LABEL[fd.ref]}s.`;
+      continue;
+    }
+    v = v == null ? "" : String(v).trim();
+    if (fd.required && !v) errors[fd.key] = "Required.";
+    else if (fd.max && v.length > fd.max) errors[fd.key] = `Keep it under ${fd.max} characters.`;
+    else if (v && fd.oneOf && !fd.oneOf.includes(v)) errors[fd.key] = `Must be one of: ${fd.oneOf.join(", ")}.`;
+    else if (v && fd.date && !ISO.test(v)) errors[fd.key] = "Use a YYYY-MM-DD date.";
+    else if (v && fd.url && !isHttpUrl(v)) errors[fd.key] = "Use a full link that starts with https:// or http://.";
+    else if (v && fd.money && cleanMoney(v) === null) errors[fd.key] = "Enter a dollar amount, like 1250000 or 1,250,000.50.";
+    else if (v && fd.pct && cleanPct(v) === null) errors[fd.key] = "Enter a percentage from 0 to 100.";
+    else if (v && db && fd.ref && !refExists(db, fd.ref, v)) errors[fd.key] = `Pick an existing ${REF_LABEL[fd.ref]}.`;
+    else if ((fd.key === "email" || fd.email) && v && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) errors[fd.key] = "Not a valid email address.";
+    values[fd.key] = v && fd.money ? cleanMoney(v) ?? v : v && fd.pct ? cleanPct(v) ?? v : fd.key === "targetPct" && !v ? DEFAULT_TARGET_PCT : v;
+  }
+  if (db && (!partial || "custom" in src)) {
+    const custom = cleanCustom(loadDefs(db, c.name), src.custom, currentCustom);
+    Object.assign(errors, custom.errors);
+    values.custom = custom.values;
+  }
+  if (!partial) {
+    if (c.name === "partners") { values.type ||= "Sub"; values.ta ||= "Not started"; values.nda ||= "Not started"; }
+    if (c.name === "contacts") values.kind ||= "Government";
+    if (c.name === "pursuits") { values.stage ||= "Identified"; values.role ||= "Prime"; values.priority ||= "Medium"; values.bid ||= "Pending"; values.route ||= "Own bid"; values.targetPct ||= DEFAULT_TARGET_PCT; }
+  }
+  return { values, errors };
+}
+
+export const list = (db: DB, c: Collection) => db.prepare(`SELECT * FROM ${c.name} ORDER BY created_at DESC, rowid DESC`).all().map(r => fromRow(c, r));
+export const getOne = (db: DB, c: Collection, id: string) => fromRow(c, db.prepare(`SELECT * FROM ${c.name} WHERE id = ?`).get(id));
+
+export function insert(db: DB, c: Collection, values: Record<string, any>, extra: { id?: string; createdBy: number | null; importBatchId?: string | null; history?: unknown[]; log?: unknown[] }) {
+  const id = extra.id || newId(c.prefix);
+  // A pursuit enters its first stage when it is created (fixtures carry their own created date).
+  if (c.name === "pursuits") values = { ...values, stageEntered: values.stageEntered || values.created || new Date().toISOString().slice(0, 10) };
+  const cols = ["id", ...c.fields.map(fd => fd.col), "created_by", "import_batch_id"];
+  const vals: unknown[] = [id, ...c.fields.map(fd => (fd.kind === "list" ? JSON.stringify(values[fd.key] || []) : values[fd.key] ?? "")), extra.createdBy, extra.importBatchId ?? null];
+  const jsonCol = JSON_EXTRA[c.name][0];
+  cols.push(jsonCol); vals.push(JSON.stringify((jsonCol === "log" ? extra.log : extra.history) || []));
+  if (c.name === "pursuits") { cols.push("stages"); vals.push(JSON.stringify([stageEntry(values.stage, values.stageEntered)])); }
+  if (values.custom) { cols.push("custom"); vals.push(JSON.stringify(values.custom)); }
+  db.prepare(`INSERT INTO ${c.name} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`).run(...vals);
+  return id;
+}
+
+export function update(db: DB, c: Collection, id: string, values: Record<string, any>, history?: unknown[]) {
+  const fds = c.fields.filter(fd => fd.key in values);
+  const sets = fds.map(fd => `${fd.col} = ?`);
+  const vals: unknown[] = fds.map(fd => (fd.kind === "list" ? JSON.stringify(values[fd.key]) : values[fd.key]));
+  if (values.custom) { sets.push("custom = ?"); vals.push(JSON.stringify(values.custom)); }
+  if (history) { sets.push("history = ?"); vals.push(JSON.stringify(history)); }
+  if (c.name === "pursuits" && Array.isArray(values.stages)) { sets.push("stages = ?"); vals.push(JSON.stringify(values.stages)); }
+  sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
+  db.prepare(`UPDATE ${c.name} SET ${sets.join(", ")} WHERE id = ?`).run(...vals, id);
+}
+
+/** Server-owned dates on a new pursuit: created and in its first stage today, closed today when it starts in a closed stage. */
+export function stampNewPursuit(values: Record<string, any>, today: string) {
+  values.created = today;
+  values.closed = CLOSED_STAGES.includes(values.stage) ? today : "";
+  values.stageEntered = today;
+}
+
+/** On a stage change: the close date follows the stage, the new stage's entry date is today, and the phase log gains an entry.
+ * Writes into `values` (what update() saves) and `merged` (what the activity diff compares). No stage change, no effect. */
+export function stampStageChange(before: Record<string, any>, values: Record<string, any>, merged: Record<string, any>, today: string) {
+  if (!values.stage || values.stage === before.stage) return;
+  merged.closed = values.closed = CLOSED_STAGES.includes(values.stage) ? (before.closed || today) : "";
+  merged.stageEntered = values.stageEntered = today;
+  values.stages = [...(Array.isArray(before.stages) ? before.stages : []), stageEntry(values.stage, today)];
+}
+
+export interface Orphan { entity: "followup" | "contract"; id: string; text: string }
+/** Deleting a partner or contact also clears references to it on other records; deleting a pursuit drops its AI suggestion.
+ * Contributions (and a partner's agreement reminders) go with their partner or pursuit.
+ * Follow-ups and contracts linked only to the deleted record are deleted with it (each needs a link; a contract takes its
+ * task orders with it); others just lose the link. Returns what was deleted with it, for the activity log. */
+export function remove(db: DB, c: Collection, id: string): Orphan[] {
+  const fuCol = ({ partners: "partner", contacts: "contact", pursuits: "pursuit" } as Record<string, string>)[c.name];
+  const orphans: Orphan[] = fuCol ? (db.prepare(`SELECT id, text FROM followups WHERE ${fuCol} = ? AND ${["partner", "contact", "pursuit"].filter(k => k !== fuCol).map(k => `COALESCE(${k}, '') = ''`).join(" AND ")}`).all(id) as { id: string; text: string }[])
+    .map(f => ({ entity: "followup", id: f.id, text: f.text })) : [];
+  if (fuCol) {
+    for (const f of orphans) db.prepare("DELETE FROM followups WHERE id = ?").run(f.id);
+    db.prepare(`UPDATE followups SET ${fuCol} = '', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE ${fuCol} = ?`).run(id);
+  }
+  const ctCol = ({ partners: "partner", pursuits: "pursuit" } as Record<string, string>)[c.name];
+  if (ctCol) {
+    const other = ctCol === "partner" ? "pursuit" : "partner";
+    for (const k of db.prepare(`SELECT id, number FROM contracts WHERE ${ctCol} = ? AND ${other} = ''`).all(id) as { id: string; number: string }[]) {
+      db.prepare("DELETE FROM task_orders WHERE contract_id = ?").run(k.id);
+      db.prepare("DELETE FROM contracts WHERE id = ?").run(k.id);
+      orphans.push({ entity: "contract", id: k.id, text: k.number });
+    }
+    db.prepare(`UPDATE contracts SET ${ctCol} = '', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE ${ctCol} = ?`).run(id);
+  }
+  if (c.name === "pursuits") db.prepare("UPDATE sam_notices SET pursuit_id = '' WHERE pursuit_id = ?").run(id);
+  if (c.name === "pursuits") db.prepare("UPDATE roadmap_items SET pursuit_id = '', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE pursuit_id = ?").run(id);
+  if (c.name === "partners" || c.name === "contacts") {
+    const key = c.name;
+    for (const p of db.prepare(`SELECT id, prime, partners, contacts FROM pursuits`).all() as any[]) {
+      const ids: string[] = JSON.parse(p[key]);
+      const clearPrime = key === "partners" && p.prime === id;
+      if (ids.includes(id) || clearPrime) {
+        db.prepare(`UPDATE pursuits SET ${key} = ?${clearPrime ? ", prime = ''" : ""} WHERE id = ?`).run(JSON.stringify(ids.filter(x => x !== id)), p.id);
+      }
+    }
+    if (key === "contacts") db.prepare("UPDATE partners SET contact = '' WHERE contact = ?").run(id);
+  }
+  if (c.name === "pursuits") db.prepare("DELETE FROM ai_suggestions WHERE pursuit_id = ?").run(id);
+  if (c.name === "pursuits") db.prepare("DELETE FROM pursuit_proposals WHERE pursuit_id = ?").run(id);
+  if (c.name === "pursuits") db.prepare("DELETE FROM board_positions WHERE pursuit_id = ?").run(id);
+  if (c.name === "pursuits" || c.name === "partners") db.prepare(`DELETE FROM partner_contributions WHERE ${c.name === "partners" ? "partner" : "pursuit"} = ?`).run(id);
+  if (c.name === "partners") db.prepare("DELETE FROM agreement_reminders WHERE partner = ?").run(id);
+  db.prepare(`DELETE FROM ${c.name} WHERE id = ?`).run(id);
+  return orphans;
+}
+
+/** Runs remove() then writes the same delete + orphan activity rows the DELETE /api/:collection/:id route logs.
+ * Caller must already have checked permissions and should wrap this in a transaction when combining other writes. */
+export function deleteRecordLogged(db: DB, c: Collection, actor: Actor, before: { id: string; custom?: unknown; [k: string]: unknown }): Orphan[] {
+  const orphans = remove(db, c, before.id);
+  const fieldKeys = c.fields.map(f => f.key);
+  const snapshot = { ...Object.fromEntries(fieldKeys.map(k => [k, before[k]])), custom: before.custom };
+  logActivity(db, actor, "delete", c.entity, before.id, `Deleted ${c.entity} "${c.label(before)}"`, snapshot);
+  for (const f of orphans) {
+    logActivity(db, actor, "delete", f.entity, f.id, `Deleted ${f.entity === "contract" ? "contract" : "follow-up"} "${f.text}" with its ${c.entity}`, { [c.entity]: before.id });
+  }
+  return orphans;
+}
+
+// ---------- permissions ----------
+/** `caps` is resolved per request from the role and the Admin's overrides; without it the role's defaults apply. */
+/** isOwner: the account owner (users.is_owner), the one user who sees everyone's activity. */
+export interface SessionUser { id: number; email: string; name: string; role: Role; caps?: Caps; isOwner?: boolean; mustChangePassword?: boolean }
+
+type Rec = { createdBy?: number | null };
+export const can = {
+  read: (u: SessionUser) => allows(u, "read"),
+  create: (u: SessionUser) => allows(u, "create"),
+  /** Members may edit and delete only records they created. */
+  edit: (u: SessionUser, rec: Rec) => allows(u, "edit", rec),
+  delete: (u: SessionUser, rec: Rec) => allows(u, "delete", rec),
+  /** Same as edit. */
+  modify: (u: SessionUser, rec: Rec) => allows(u, "edit", rec),
+  export: (u: SessionUser) => allows(u, "export"),
+  import: (u: SessionUser) => allows(u, "import"),
+  importPursuits: (u: SessionUser) => allows(u, "importPursuits"),
+  undoImport: (u: SessionUser, batch: { created_by: number | null }) => u.role === "Admin" || (allows(u, "import") && (u.role === "Editor" || u.role === "Manager" || batch.created_by === u.id)),
+  viewActivity: (u: SessionUser) => allows(u, "viewActivity"),
+  manageUsers: (u: SessionUser) => allows(u, "manageUsers"),
+  resetPasswords: (u: SessionUser) => allows(u, "resetPasswords"),
+  backup: (u: SessionUser) => allows(u, "backup"),
+  manageSchema: (u: SessionUser) => allows(u, "manageSchema"),
+  editRoadmap: (u: SessionUser) => allows(u, "editRoadmap")
+};
+
+/** Who may change the company profile behind match scores. */
+export const canEditProfile = (u: SessionUser) => allows(u, "editProfile");
+
+/** True when a user is restricted to their own records (Members / roles with own-only edit rights; never the account owner). */
+export const isOwnRecordsOnly = (u?: SessionUser | null) =>
+  !!u && !u.isOwner && (u.role === "Member" || u.caps?.edit === "own");
+
+/** True when `u` may read a pursuit (or pursuit-scoped sub-resource / linked pursuit metadata). Members may only see pursuits they created. */
+export const canSeePursuit = (u: SessionUser | null | undefined, rec?: Rec | null) =>
+  !isOwnRecordsOnly(u) || (rec?.createdBy != null && rec.createdBy === u!.id);
+
+export const recordChangeNote = (c: Collection, changes: Record<string, { from: unknown; to: unknown }>) => {
+  if (c.name === "pursuits" && changes.stage) return `Stage moved from ${changes.stage.from} to ${changes.stage.to}.`;
+  if (c.name === "partners" && changes.ta) return `Teaming agreement: ${changes.ta.to}.`;
+  if (c.name === "partners" && changes.nda) return `NDA: ${changes.nda.to}.`;
+  if (c.name === "partners" && changes.taExpires) return changes.taExpires.to ? `Teaming agreement expires ${changes.taExpires.to}.` : "Teaming agreement expiration date cleared.";
+  if (c.name === "partners" && changes.ndaExpires) return changes.ndaExpires.to ? `NDA expires ${changes.ndaExpires.to}.` : "NDA expiration date cleared.";
+  return `Updated ${Object.keys(changes).join(", ")}.`;
+};
+
+export type EditRecordResult =
+  | { status: 403; error: string }
+  | { status: 404; error: string }
+  | { status: 400; error: string; fields: Record<string, string> }
+  | { status: 200; changed: boolean; before: any; merged: any; changes: Record<string, { from: unknown; to: unknown }> };
+
+/**
+ * Shared record-edit pipeline (permission check, cleanInput, pursuit stage-change stamping, diff, history, update, activity log).
+ * Used by both PUT /api/:collection/:id and POST /api/board/move so stage changes go through one single code path.
+ */
+export function applyRecordEdit(db: DB, c: Collection, user: SessionUser, actor: Actor, id: string, rawBody: unknown, todayStr: string): EditRecordResult {
+  if (!can.edit(user, { createdBy: user.id })) return { status: 403, error: "Your role cannot edit records." };
+  const before = getOne(db, c, id);
+  if (!before || !can.edit(user, before)) return { status: 404, error: "Not found." };
+  const { values, errors } = cleanInput(c, withoutServerFields(c, rawBody), true, db, before.custom);
+  if (Object.keys(errors).length) return { status: 400, error: "Please fix the highlighted fields.", fields: errors };
+  const merged = { ...before, ...values };
+  if (c.name === "pursuits") stampStageChange(before, values, merged, todayStr);
+  const fieldKeys = c.fields.map(f => f.key);
+  const changes = { ...diff(before, merged, fieldKeys), ...(values.custom ? customDiff(loadDefs(db, c.name), before.custom, values.custom) : {}) };
+  if (!Object.keys(changes).length) return { status: 200, changed: false, before, merged, changes };
+  db.transaction(() => {
+    const history = c.name === "contacts" ? undefined : [{ d: todayStr, by: user.name, text: recordChangeNote(c, changes) }, ...(before.history || [])].slice(0, 200);
+    update(db, c, id, values, history);
+    logActivity(db, actor, "edit", c.entity, id, `Edited ${c.entity} "${c.label(merged)}": ${Object.keys(changes).join(", ")}`, changes);
+  })();
+  return { status: 200, changed: true, before, merged, changes };
+}

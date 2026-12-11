@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="application-name" content="{{APP_NAME}}">
+  <meta name="description" content="Capture &amp; partners CRM">
+  <title>Sign in · {{APP_NAME}}</title>
+  <link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{APP_NAME}}">
+  <meta property="og:title" content="{{APP_NAME}}">
+  <meta property="og:description" content="Capture &amp; partners CRM">
+  <meta property="og:image" content="{{PUBLIC_URL}}/brand/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Phasewick logo with the tagline Your next follow-up, first.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/scrollbars.js"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card card">
+      <div class="auth-brand">
+        <img class="auth-mark" src="/brand/phasewick-mark.svg" alt="" width="56" height="56">
+        <div class="brand-name">{{APP_WORDMARK}}</div>
+        <p class="auth-tagline">Your next follow-up, first.</p>
+      </div>
+      <h1 id="login-title">Sign in</h1>
+      {{LOGIN_NOTICE}}
+      <p class="auth-idle small" id="login-idle" role="status" hidden>You were signed out after a period without activity. Sign in again to continue.</p>
+      <div class="auth-session" id="login-session" role="status" hidden>
+        <p id="login-session-msg"></p>
+        <div class="auth-session-actions">
+          <button type="button" class="btn" id="login-continue">Continue</button>
+          <button type="button" class="btn ghost" id="login-signout">Sign out</button>
+        </div>
+      </div>
+      <form id="login-form" class="form" novalidate>
+        <div class="form-summary" id="login-error" role="alert" hidden></div>
+        <div class="field"><label class="lbl" for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required autofocus></div>
+        <div class="field"><label class="lbl" for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <button type="submit" class="btn auth-submit" id="login-btn">Sign in</button>
+        <button type="button" class="link-btn small auth-forgot" id="login-forgot" hidden>Forgot password?</button>
+      </form>
+      <form id="forgot-form" class="form" novalidate hidden>
+        <div class="form-summary" id="forgot-error" role="alert" hidden></div>
+        <p class="muted" id="forgot-intro">Enter the email you sign in with. We'll send a link to choose a new password. It works once and expires in 30 minutes.</p>
+        <div class="field"><label class="lbl" for="forgot-email">Email</label><input id="forgot-email" name="email" type="email" autocomplete="username" required></div>
+        <button type="submit" class="btn auth-submit" id="forgot-btn">Email me a reset link</button>
+        <button type="button" class="btn ghost sm" id="forgot-back">Back to sign in</button>
+      </form>
+      <form id="reset-form" class="form" novalidate hidden>
+        <div class="form-summary" id="reset-error" role="alert" hidden></div>
+        <p class="muted">Choose a new password. You'll sign in with it next, and any other browser signed in as you is signed out.</p>
+        <div class="field"><label class="lbl" for="reset-password">New password</label><input id="reset-password" name="newPassword" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label class="lbl" for="reset-confirm">Type it again</label><input id="reset-confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+        <button type="submit" class="btn auth-submit" id="reset-btn">Set new password</button>
+        <button type="button" class="btn ghost sm" id="reset-back">Back to sign in</button>
+      </form>
+      <div class="auth-sso" id="login-sso" hidden>
+        <div class="form-summary" id="sso-error" role="alert" hidden></div>
+        <div class="auth-divider" id="login-sso-divider"><span>or</span></div>
+        <a class="btn ghost auth-submit" id="login-sso-btn" href="/api/auth/sso/start">Sign in with SSO</a>
+        <button type="button" class="btn ghost sm" id="login-show-password" hidden>Admin sign-in with password</button>
+      </div>
+      <form id="mfa-form" class="form" novalidate hidden>
+        <div class="form-summary" id="mfa-error" role="alert" hidden></div>
+        <p class="muted">Enter the 6-digit code from your authenticator app. If you lost your device, enter one of your recovery codes.</p>
+        <div class="field"><label class="lbl" for="mfa-code">Code</label><input id="mfa-code" name="code" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="20" required></div>
+        <button type="submit" class="btn auth-submit" id="mfa-btn">Verify</button>
+        <button type="button" class="btn ghost sm" id="mfa-back">Use a different account</button>
+      </form>
+      <form id="enroll-form" class="form" novalidate hidden>
+        <div class="form-summary" id="enroll-error" role="alert" hidden></div>
+        <p>Your organization requires two-step sign-in. Scan this code with an authenticator app such as Microsoft Authenticator, Google Authenticator or 1Password, then enter the code it shows.</p>
+        <img class="mfa-qr" id="enroll-qr" alt="QR code for your authenticator app" width="200" height="200">
+        <p class="small muted">Can't scan? Enter this key in the app: <code class="mfa-secret" id="enroll-secret"></code></p>
+        <div class="field"><label class="lbl" for="enroll-code">6-digit code</label><input id="enroll-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div>
+        <button type="submit" class="btn auth-submit" id="enroll-btn">Turn on and sign in</button>
+        <button type="button" class="btn ghost sm" id="enroll-back">Cancel</button>
+      </form>
+      <div class="auth-session" id="recovery-box" hidden>
+        <p><strong>Save your recovery codes.</strong> Each one signs you in once if you lose your device. They will not be shown again.</p>
+        <ol class="recovery-codes" id="recovery-list"></ol>
+        <div class="auth-session-actions">
+          <button type="button" class="btn ghost" id="recovery-copy">Copy codes</button>
+          <button type="button" class="btn" id="recovery-done">I saved them, continue</button>
+        </div>
+      </div>
+      <div class="auth-foot">
+        <p class="small muted">After 5 failed attempts, wrong codes included, the account is locked for 15 minutes.</p>
+        {{LOGIN_SAMPLE_NOTE}}
+        {{DEMO_FOOTER}}
+      </div>
+    </div>
+  </main>
+  <script src="/login.js"></script>
+</body>
+</html>

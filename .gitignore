@@ -1,0 +1,20 @@
+# NEVER commit: passwords, keys, tokens, or any real IQ Sig / Ray data
+.env
+.env.*
+*.pem
+*.key
+secrets.json
+*password*
+*.sqlite
+*.sqlite3
+*.db
+data/real/
+imports/
+exports/
+*.csv
+node_modules/
+dist/
+.DS_Store
+app/data/
+!.env.example
+a-*.log

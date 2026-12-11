@@ -1,0 +1,211 @@
+[Response Type] for [Agency / Customer]
+[Opportunity Title]
+
+Date: [Date]
+
+Submitted by:
+IQ Sig LLC
+4720 Montgomery Lane, Floor 11
+Bethesda, MD, 20814
+UEI: KBN2NUTEJLA7
+CAGE Code: 8M9C3
+
+Point of Contact:
+[Point of Contact Name]
+[Point of Contact Title]
+Phone: [###-###-####]
+[Email]@iQsig.com
+
+RESTRICTED USE NOTICE
+This proposal includes data that shall not be disclosed outside the Government and shall not be duplicated, used, or disclosed—in whole or in part—for any purpose other than to evaluate this proposal. If a contract is awarded as a result of this submission, the Government may use the data to the extent provided in the resulting contract. This restriction does not limit the Government's right to use information obtained from another source without restriction.
+
+================================================================================
+Executive Summary
+================================================================================
+[Executive summary: In 2–4 sentences, state what IQ Sig proposes, the customer need or problem described in the notice, and the outcome the Government gains. Introduce the core components of the approach summarized below.]
+
+Key discriminators:
+• [Key capability or discriminator 1]
+• [Key capability or discriminator 2]
+• [Key capability or discriminator 3]
+• [Key capability or discriminator 4]
+• [Key capability or discriminator 5]
+• [Key capability or discriminator 6]
+
+[Explain what differentiates the IQ Sig approach from traditional or competing approaches, and how the effort will be measured or validated against the customer's objectives.]
+
+================================================================================
+Relevant Past Performance and Organizational Capability
+================================================================================
+Past Performance
+The following table summarizes recent and relevant IQ Sig projects which provide evidence of our ability to perform.
+
+Relevant Project | Key Elements | Relevance to [Program Name]
+[Project 1 / Contract Name, Customer] | [Scope summary: work performed, customer, period of performance, and key outcomes.] | • [Relevant element 1] • [Relevant element 2]
+[Project 2 / Contract Name, Customer] | [Scope summary] | • [Relevant element 1] • [Relevant element 2]
+[Project 3 / Contract Name, Customer] | [Scope summary] | • [Relevant element 1] • [Relevant element 2]
+
+Organizational Capability
+[Summarize IQ Sig's organizational capabilities relevant to this requirement: expertise, contract experience, tools, and customer base.]
+[Describe teaming, partner, small business, or nontraditional participation, and any compliance considerations required by the notice (e.g., OTA cost-share or statutory basis).]
+
+================================================================================
+Proposed Period of Performance
+================================================================================
+IQ Sig recommends a [number] ([#]) month period of performance to [summarize the objectives of the effort].
+
+Phased Execution Plan
+Phase | Focus | Key Activities | Outputs
+Phase 0 | [Focus] | [Key activities] | [Outputs]
+Phase 1 | [Focus] | [Key activities] | [Outputs]
+Phase 2 | [Focus] | [Key activities] | [Outputs]
+Phase 3 | [Focus] | [Key activities] | [Outputs]
+
+[Summarize how the phases progress from start-up through completion and transition.]
+
+Applicable Documents
+The [Program Name] effort will align with Government-provided guidance, directives, and documentation provided throughout execution. Applicable documents may include:
+• [Applicable document 1]
+• [Applicable document 2]
+• [Applicable document 3]
+• [Applicable document 4]
+We will incorporate additional guidance as priorities evolve during execution.
+
+================================================================================
+Proposed Technical Approach
+================================================================================
+[Technical Area 1 Title]
+[Describe the overall solution framework and how it meets the requirement stated in the notice.]
+[Describe the roles, organizations, and how the framework operates in the customer's environment.]
+[Describe the governance, processes, and procedures that make the approach repeatable.]
+
+[Technical Area 2 Title]
+[Describe the purpose of this element and the value it delivers to the customer.]
+[Describe what this element includes and who it supports.] Key elements include:
+• [Element 1]
+• [Element 2]
+• [Element 3]
+• [Element 4]
+[Describe supporting materials, sustainment, and how success will be measured.]
+
+[Technical Area 3 Title]
+[Describe the activity and the areas it will address.] Areas may include:
+• [Area 1] • [Area 4]
+• [Area 2] • [Area 5]
+• [Area 3] • [Area 6]
+[Describe objectives, success criteria, assessment measures, and expected outcomes.]
+
+[Technical Area 4 Title]
+[Describe how outcomes move into operational use, follow-on production, or sustainment, including applicable acquisition or contracting pathways.]
+[Sub-topic Title]
+[Introduce the sub-topic and the items that follow:]
+• [Item 1]
+• [Item 2]
+• [Item 3]
+[Describe what each item includes and how it supports Government decisions.]
+
+================================================================================
+Performance Metrics and Assessment
+================================================================================
+The [Program Name] effort will generate measurable data to support Government decisions on [sustainment, expansion, or future implementation]. Performance will be assessed using metrics including:
+• [Metric 1]
+• [Metric 2]
+• [Metric 3]
+• [Metric 4]
+These measures will provide objective evidence of performance and inform decisions on future scaling across [Agency / Customer].
+
+================================================================================
+Proposed Deliverables
+================================================================================
+The [Program Name] effort will produce [summary of deliverables].
+
+Deliverable 1: [Deliverable Title]
+IQ Sig will [describe the deliverable and its purpose]. Deliverables include:
+• [Deliverable item 1]
+• [Deliverable item 2]
+• [Deliverable item 3]
+• [Deliverable item 4]
+
+Deliverable 2: [Deliverable Title]
+IQ Sig will [describe the deliverable and its purpose]. Deliverables include:
+• [Deliverable item 1]
+• [Deliverable item 2]
+• [Deliverable item 3]
+• [Deliverable item 4]
+
+================================================================================
+Proposed Schedule and Milestones
+================================================================================
+[Insert schedule / milestone chart]
+
+This proposed project schedule and milestone map illustrates the interdependence between deliverable activities. IQ Sig intends to maintain close collaboration with all [Agency / Customer] stakeholders. In addition to the activities shown above, the PM will provide formal monthly status reports summarizing progress in each deliverable area and anticipated work for the upcoming month. Informal reports will be provided on an as-needed basis.
+
+================================================================================
+Proposed Payment Schedule
+================================================================================
+IQ Sig recommends milestone-based payments aligned to successful completion of major activities.
+
+Milestone | Payment Percentage
+[Milestone 1] | [XX%]
+[Milestone 2] | [XX%]
+[Milestone 3] | [XX%]
+[Milestone 4] | [XX%]
+
+This structure aligns Government investment with demonstrated progress and measurable deliverable completion.
+
+================================================================================
+Proposed Patents and Data Rights
+================================================================================
+Patents
+IQ Sig does not anticipate the development of patentable technologies under this effort. Should patentable inventions arise, rights and responsibilities will be addressed in accordance with the resulting agreement.
+
+Data Rights
+IQ Sig intends to utilize existing commercial methods, operational processes, and intellectual property developed independently of Government funding.
+IQ Sig will identify all pre-existing tools, templates, software, data models, and proprietary materials for use in [Program Name]. For artifacts developed under this effort, IQ Sig will propose rights sufficient for the Government to use, reproduce, modify, and share [list of deliverable artifacts] across [Agency / Customer] for Government purposes. Background intellectual property remains the property of IQ Sig. Deliverables developed under the resulting agreement will be provided with appropriate Government Purpose Rights, or as otherwise negotiated.
+
+================================================================================
+Rough Order of Magnitude (ROM) Cost Estimate
+================================================================================
+The [Program Name] effort is anticipated to require an initial [#]-month period of performance supporting [summary of scope]. [Describe any option periods or follow-on support.]
+The total ROM for the first year of effort is estimated between $[X.X]M and $[X.X]M.
+
+Milestone | Estimated ROM | OY1 | OY2 | OY3 | OY4
+[Deliverable / Milestone 1] | [$XXX,XXX - $XXX,XXX] | TBD | TBD | TBD | TBD
+[Deliverable / Milestone 2] | [$XXX,XXX - $XXX,XXX] | TBD | TBD | TBD | TBD
+[Deliverable / Milestone 3] | [$XXX,XXX - $XXX,XXX] | TBD | TBD | TBD | TBD
+Total ROM | [$X.XM - $X.XM] | TBD | TBD | TBD | TBD
+
+================================================================================
+Prototype Risk Management
+================================================================================
+The [Program Name] effort will incorporate proactive risk management throughout execution to support [key objectives, e.g., operational relevance, stakeholder participation, transition readiness, and compliance].
+
+Risk | Impact | Mitigation
+[Risk] | [Impact] | [Mitigation]
+[Risk] | [Impact] | [Mitigation]
+[Risk] | [Impact] | [Mitigation]
+
+================================================================================
+Prototype Hypothesis & Validation Approach
+================================================================================
+Prototype Hypothesis
+If [Agency / Customer] implements [proposed approach], then [expected measurable outcomes].
+
+Validation Approach
+IQ Sig will validate this hypothesis through [validation method], measuring [key measures]. Results will be evaluated against defined metrics to assess effectiveness and identify improvements prior to broader implementation.
+
+================================================================================
+Why IQ Sig?
+================================================================================
+IQ Sig is a Service-Disabled Veteran-Owned Small Business (SDVOSB) and graduate of the National Veteran's Institute for Procurement (VIP) Program. The company utilizes its proprietary PRIME (Performance, Readiness, Integration, Measurement, and Execution) Quality Management System to ensure consistent costs, time, and quality performance.
+
+IQ Sig Capabilities
+• [IQ Sig capability 1]
+• [IQ Sig capability 2]
+• [IQ Sig capability 3]
+• [IQ Sig capability 4]
+• [IQ Sig capability 5]
+• [IQ Sig capability 6]
+
+IQ Sig offers specialized solutions and services to the Department of War, Department of Justice, and the Intelligence Community.
+Through this effort, [Agency / Customer] will gain [summary of value delivered]. [Closing statement on how results support the Government's decision to sustain, expand, or transition the capability.]

@@ -1,0 +1,20 @@
+# Local run: `docker compose up --build`, then seed once:
+#   SEED_ADMIN_PASSWORD='your-long-passphrase' docker compose run --rm crm node dist/seed.js
+services:
+  crm:
+    build: .
+    ports:
+      - "127.0.0.1:3100:3100"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3100
+      DB_FILE: /data/crm.sqlite
+      COOKIE_SECURE: "false"
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    volumes:
+      - crm-data:/data
+    restart: unless-stopped
+
+volumes:
+  crm-data:

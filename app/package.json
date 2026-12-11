@@ -1,0 +1,32 @@
+{
+  "name": "phasewick",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phasewick capture & partners CRM, Phase 1: local app on fictional data",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "seed": "tsx src/seed.ts",
+    "create-user": "tsx src/create-user.ts",
+    "backup:decrypt": "tsx src/backup-decrypt.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^10.1.8",
+    "better-sqlite3": "^11.10.0",
+    "fastify": "^5.12.7"
+  }
+}

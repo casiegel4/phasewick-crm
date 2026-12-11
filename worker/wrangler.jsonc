@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "phasewick-crm",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-20",
+  "compatibility_flags": ["nodejs_compat"],
+  // Regenerates src/generated/* (public files, migrations, fixtures) before every dev/deploy bundle.
+  "build": { "command": "node scripts/build-assets.mjs" },
+  "durable_objects": {
+    "bindings": [{ "name": "CRM_DO", "class_name": "CrmDO" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CrmDO"] }],
+  "observability": { "enabled": true },
+  // One daily run at 11:00 UTC for every scheduled job (CrmDO.runScheduled): agreement expiry follow-ups, then the SAM.gov pull.
+  // The SAM.gov pull is skipped when the SAM_GOV_API_KEY secret is not set. Saving a partner also runs the expiry sweep for that partner.
+  "triggers": { "crons": ["0 11 * * *"] },
+  // keep_vars keeps live vars and secrets that are not in this file (SEED_ADMIN_EMAIL, SEED_VIEWER_EMAIL,
+  // SEED_VIEWER_NAME, and secret_text bindings). Wrangler 4.86 sets keepSecrets = keepVars || secretsFile, so
+  // upload metadata gets keep_bindings: ["plain_text","json","secret_text","secret_key"] and a bare
+  // `wrangler deploy` cannot drop them. SEED_* values stay out of git. The post-PASS API upload should still
+  // re-send the full live var set.
+  "keep_vars": true,
+  // iqsig's live plain-text vars, plus CLIENTS_ENABLED + CLIENT_FILES_ENABLED (the Clients area and per-client file upload)
+  // and ROADMAP_FLOW_ENABLED (the n8n-style Flow layout on the roadmap page).
+  // Every other optional feature flag (for example financials by client) stays unset, so it stays off. AI, Ask AI and Chat Home are on (see the end of vars).
+  // Secrets (SAM_GOV_API_KEY, GOVWIN_* ...) are set on the deployed Worker or in a git-ignored .dev.vars for `wrangler dev`; see README.md.
+  "vars": {
+    "APP_NAME": "Phasewick",
+    "COOKIE_SECURE": "true",
+    "DEMO_MODE": "1",
+    "PUBLIC_URL": "https://iqsig.crmpicks.org",
+    "CLIENTS_ENABLED": "1",
+    "CLIENT_FILES_ENABLED": "1",
+    "ROADMAP_FLOW_ENABLED": "1",
+    // LinkedIn "Connections.csv" import (Import page > LinkedIn connections). See LINKEDIN_IMPORT_ENABLED in config.ts.
+    "LINKEDIN_IMPORT_ENABLED": "1",
+    // Account-setup half of the welcome-email feature: new users must set a password on first sign-in.
+    // Auto-send stays off on iqsig (see docs/welcome-email.md) so we spend nothing.
+    "FORCE_PASSWORD_CHANGE_ON_CREATE": "1",
+    // Chat Home + Ask AI. Branding needs no var: APP_NAME stays "Phasewick" and APP_LOGO stays unset
+    // (Phasewick default), which is what the chat home reads. The ANTHROPIC_API_KEY secret is NOT in this file: until
+    // `wrangler secret put ANTHROPIC_API_KEY -c wrangler.jsonc` is run, every AI route answers 503 and nothing calls out.
+    "AI_ENABLED": "1",
+    "AI_ASSISTANT_ENABLED": "1",
+    "CHAT_HOME_ENABLED": "1",
+    "AI_DAILY_CAP": "150",
+    "AI_MAX_TOKENS": "1024"
+  }
+}
