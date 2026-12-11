@@ -46,3 +46,15 @@ test("reorder buttons use the arrow icons, not text arrows", () => {
     assert.match(js, /\$\{icon\("arrowUp"\)\}<\/button>/, f);
   }
 });
+
+test("the page area keeps its full width: a size-contained #view with auto margins also sets width: 100%", () => {
+  // #view is a size container, so its width can't come from its content. In the .main column, auto side margins turn
+  // off stretching, and without an explicit width the page collapses to its padding (one letter per line).
+  assert.match(read("styles.css"), /#view \{ container: view \/ inline-size; \}/);
+  for (const f of ["styles.css", "iq-tokens.css", "iq-shell.css", "iq-components.css", "iq-dashboard.css"]) {
+    for (const m of read(f).matchAll(/([^{}]*#view)\s*\{([^}]*)\}/g)) {
+      if (/margin:\s*0 auto|margin-(left|right|inline):\s*auto/.test(m[2])) assert.match(m[2], /(^|;)\s*width:\s*100%/, `${f}: ${m[1].trim()} centers #view, so it needs width: 100%`);
+    }
+  }
+  assert.match(read("iq-shell.css"), /body\.iq-app:not\(\.iq-auth\) #view \{ width: 100%; max-width: 1440px; margin: 0 auto;/);
+});
