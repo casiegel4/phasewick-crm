@@ -187,7 +187,7 @@
         <label class="sec-row"><input type="checkbox" data-require-mfa${s.requireMfa ? " checked" : ""}${s.requireMfaLocked ? " disabled" : ""}> <span>Require MFA for everyone who signs in with a password</span></label>
         <p class="small muted">${s.requireMfaLocked ? "MFA is required by the server configuration and cannot be turned off here." : "When on, people without MFA set it up the next time they sign in, and password-only sessions are signed out now. Turn MFA on for your own account first."}</p>
         <p class="small">${esc(`${s.usersWithMfa} of ${A.plural(s.activeUsers, "active user")} use MFA.`)}</p>
-        ${s.mfaEncrypted ? "" : `<p class="callout small">${icon("lock")}<span>${A.legacy && A.legacy("chat-copy") ? "MFA secrets are not encrypted yet. Set the MFA_ENCRYPTION_KEY secret on the server before real data goes in." : "MFA secrets are not encrypted yet. Ask whoever runs the server to turn on encryption for them before real data goes in."}</span></p>`}</div>
+        ${s.mfaEncrypted ? "" : `<p class="callout small">${icon("lock")}<span>MFA secrets are not encrypted yet. Ask whoever runs the server to turn on encryption for them before real data goes in.</span></p>`}</div>
       <div class="bk-block"><h3>Single sign-on</h3>
         ${sso.enabled
           ? `<dl class="kv">${row("Provider", esc(sso.label))}${row("Issuer", `<span class="mono">${esc(sso.issuer)}</span>`)}${row("Redirect URI", `<span class="mono">${esc(sso.redirectUri)}</span>`)}
@@ -197,8 +197,8 @@
               ${row("Provider MFA required", sso.requireMfaClaim ? "Yes" : "No")}
               ${row("Password sign-in", sso.required ? "Admins only (break-glass, with MFA)" : "Allowed")}</dl>
               <p class="small">${esc(`${s.usersWithSso} linked to SSO.`)}</p>`
-          : `<p class="small">Not set up.${sso.problem ? (A.legacy && A.legacy("chat-copy") ? ` <span class="err-text">${esc(sso.problem)}</span>` : ' <span class="err-text">The single sign-on settings on the server are incomplete. Ask whoever runs the server to check them.</span>') : ""}</p>`}
-        <p class="small muted">${A.legacy && A.legacy("chat-copy") ? "SSO is set with OIDC_* settings on the server, so a mistake here cannot lock everyone out. See docs/auth.md." : "SSO is set up on the server, not here, so a mistake here cannot lock everyone out."}</p></div>`;
+          : `<p class="small">Not set up.${sso.problem ? ' <span class="err-text">The single sign-on settings on the server are incomplete. Ask whoever runs the server to check them.</span>' : ""}</p>`}
+        <p class="small muted">SSO is set up on the server, not here, so a mistake here cannot lock everyone out.</p></div>`;
     const cb = A.$("[data-require-mfa]", box);
     cb.addEventListener("change", async () => {
       cb.disabled = true;

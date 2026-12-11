@@ -92,6 +92,6 @@ test("Worker bundle excludes app/src/config.ts (module-scope import.meta.url / f
     external: ["node:*", "cloudflare:*"], logLevel: "silent"
   });
   const inputs = Object.keys(result.metafile!.inputs).map(p => p.replace(/\\/g, "/"));
-  assert.deepEqual(inputs.filter(p => p.endsWith("app/src/config.ts")), [], "import shared helpers from a pure module (e.g. app/src/legacy-features.ts), types only from config.ts");
-  assert.ok(inputs.some(p => p.endsWith("app/src/legacy-features.ts")), "legacy-features.ts should be bundled");
+  assert.deepEqual(inputs.filter(p => p.endsWith("app/src/config.ts")), [], "import shared helpers from a pure module (e.g. app/src/brand-layer.ts), types only from config.ts");
+  assert.ok(inputs.some(p => p.endsWith("app/src/brand-layer.ts")), "brand-layer.ts should be bundled");
 });

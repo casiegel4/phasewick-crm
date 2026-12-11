@@ -80,7 +80,7 @@
     if (!st) return;
     const filters = JSON.parse(JSON.stringify(st));
     A.formDialog({
-      title: (A.legacy && A.legacy("saved-search-label") ? "Save search" : "Save view"),
+      title: "Save view",
       submitLabel: "Save",
       values: { name: "", isWatchlist: [] },
       fields: [
@@ -111,7 +111,7 @@
 
   const removeSaved = saved => {
     A.confirm({
-      title: (A.legacy && A.legacy("saved-search-label") ? "Delete saved search?" : "Delete saved view?"),
+      title: "Delete saved view?",
       message: `Delete <strong>${esc(saved.name)}</strong>?`,
       onConfirm: async () => {
         try {
@@ -125,12 +125,11 @@
     });
   };
 
-  /** Compact control for a list page toolbar / page-head. Label is "Saved views" (or #49 "Saved"/"Save search" with saved-search-label). */
+  /** Compact control for a list page toolbar / page-head. Label is "Saved views". */
   A.savedSearchBar = entity => {
     const list = forEntity(entity);
-    const legacy = !!(A.legacy && A.legacy("saved-search-label"));
-    const saveLbl = legacy ? "Save search" : "Save view";
-    const menuLbl = legacy ? "Saved" : "Saved views";
+    const saveLbl = "Save view";
+    const menuLbl = "Saved views";
     const items = list.map(s => {
       const n = newMatchCount(s, matchIdsFor(entity, s.filters));
       return `<div class="ss-row" data-ssid="${esc(s.id)}">

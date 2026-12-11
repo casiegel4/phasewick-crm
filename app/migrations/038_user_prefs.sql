@@ -1,4 +1,4 @@
--- 038: Chat Home per-user UI prefs (theme). Additive only, gated behind CHAT_HOME_ENABLED.
+-- 038: Per-user UI prefs (theme) from a retired feature; the table stays, unused. Additive only.
 -- One row per signed-in user; never CRM record data. Exported in backups but never restored
 -- (same spirit as chats / chat_messages — private to the user, not shared CRM state).
 

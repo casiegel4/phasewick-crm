@@ -18,16 +18,13 @@ test("Worker C1: no co-brand chips or co-brand styles in this site", () => {
   assert.doesNotMatch(css, /cobrand/);
 });
 
-test("Worker C2: Keep navigation gated on A.legacy(\"nav-pin\"); navPinned still in prefs base", () => {
+test("Worker C2: Keep navigation pin removed; navPinned still in prefs base", () => {
   const index = read("index.html");
   const client = read("client.js");
   const core = read("core.js");
   assert.doesNotMatch(index, /rail-pin|Keep navigation|rail-foot/);
-  assert.match(client, /A\.legacy\("nav-pin"\)/);
-  assert.match(client, /Keep navigation open/);
-  assert.match(client, /function applyPin\(/);
+  assert.doesNotMatch(client, /A\.legacy\(|Keep navigation open|function applyPin\(|rail-pin/);
   assert.match(core, /navPinned: false/);
-  assert.match(client, /void \(A\.prefs && A\.prefs\.navPinned\);/);
 });
 
 test("Worker C3: .ui-select sets background-repeat no-repeat and size; dark only swaps the chevron image", () => {

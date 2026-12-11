@@ -125,7 +125,7 @@ test("shell wiring: scripts after client.js, the Integrations section, the contr
   const index = read("index.html"), client = read("client.js");
   for (const f of ["contracts.js", "integrations.js"]) assert.ok(index.indexOf('<script src="/client.js"></script>') < index.indexOf(`<script src="/${f}"></script>`), f);
   assert.match(client, /\["integrations", "Integrations", intIcon, "set-int"\]/);
-  assert.match(client, /intIcon = A\.legacy && A\.legacy\("settings-tabs"\) \? "external" : "sliders"/);
+  assert.match(client, /const intIcon = "sliders";/);
   assert.match(client, /integrations: \(\) => \(A\.integrationsSettings \? A\.integrationsSettings\(el\) : null\)/);
   assert.match(client, /\["Connections", "list", \["integrations"\]\]/, "Connections tab holds Integrations (S1)");
   assert.match(client, /A\.contractsCard \? A\.contractsCard\("pursuit", p\) : ""/);

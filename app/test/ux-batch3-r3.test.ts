@@ -19,10 +19,9 @@ const mig040 = fs.readFileSync(path.join(APP_ROOT, "migrations/040_saved_views_r
 
 test("B3-CLIENT: summary on top; tabs Pursuits, Files, People, Activity (+ Overview); old hashes alias", () => {
   assert.match(clients, /class="client-summary"/);
-  // Default (LEGACY_FEATURES unset) uses CLIENT_TABS_MAIN; client-tabs restores the #49 set.
   assert.match(clients, /CLIENT_TABS_MAIN = \["pursuits", "files", "people", "activity", "overview"\]/);
-  assert.match(clients, /A\.legacy\("client-tabs"\)/);
-  // Main tabDefs order (Files / People / Overview). Pursuits also appears in the client-tabs branch.
+  assert.doesNotMatch(clients, /A\.legacy\(|CLIENT_TABS_LEGACY/);
+  // tabDefs order (Files / People / Overview).
   const iFiles = clients.indexOf('{ key: "files", label: "Files"');
   const iPeople = clients.indexOf('{ key: "people", label: "People"');
   const iOverview = clients.indexOf('{ key: "overview", label: "Overview"');
@@ -88,8 +87,7 @@ test("B3-LIST: five lists share search + tabs + Filters + Saved views wording", 
   // Saved views label (not "Save search")
   assert.match(saved, /Save view/);
   assert.match(saved, /Saved views/);
-  assert.match(saved, /A\.legacy\("saved-search-label"\)/);
-  assert.match(saved, /Save search/);
+  assert.doesNotMatch(saved, /A\.legacy\(|Save search/);
   assert.match(saved, /responses: "respond"/);
   assert.ok(SAVED_ENTITIES.includes("responses"));
   assert.match(mig040, /'responses'/);

@@ -467,7 +467,7 @@ test("Client page (#/clients/:id): People (contacts/follow-ups/partners) and Fil
   assert.ok(panel.innerHTML.includes("client-people-contacts") && panel.innerHTML.includes("client-people-followups") && panel.innerHTML.includes("client-people-partners"));
 
   select("files");
-  assert.ok(!panel.innerHTML.includes("GoColosseum") && !panel.innerHTML.includes("gc-doc"), "no challenge documents list in the Files tab");
+  assert.ok(!panel.innerHTML.includes("gc-doc"), "no challenge documents list in the Files tab");
   assert.ok(panel.innerHTML.includes("No files here yet"), "files tab shows its empty state when uploads are off");
 
   select("overview");

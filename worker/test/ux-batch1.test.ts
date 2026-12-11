@@ -29,16 +29,11 @@ test("G2: the Worker renders the one-line footer and the About and privacy text 
   assert.doesNotMatch(live, /sample-badge|fictional/);
 });
 
-const LEGACY_CHAT_COPY_JS = new Set(["/account.js", "/integrations.js"]);
-test("G3: the embedded public scripts never name a secret or a docs/ path (except chat-copy-gated #49 hints), and assets match app/public", () => {
+test("G3: the embedded public scripts never name a secret or a docs/ path, and assets match app/public", () => {
   for (const [p, a] of Object.entries(ASSETS)) {
     if (!p.endsWith(".js") || !a.text) continue;
     const src = stripComments(a.text);
     const m = SECRET_NAMES.exec(src);
-    if (LEGACY_CHAT_COPY_JS.has(p) && m) {
-      assert.match(src, /A\.legacy\("chat-copy"\)|chatCopyOn|legacy\("chat-copy"\)/, `${p} names ${m[0]} without chat-copy gate`);
-      continue;
-    }
     assert.equal(m, null, `${p} names ${m && m[0]}`);
   }
   assert.equal(ASSETS["/core.js"].text, fs.readFileSync(PUBLIC + "core.js", "utf8"), "run npm run typecheck (build-assets) after editing app/public");

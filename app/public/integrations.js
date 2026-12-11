@@ -27,7 +27,7 @@
     return `<div class="bk-block int-block" data-int="sam"><h3>SAM.gov opportunities</h3>
       ${status(on ? "Connected" : NOT_CONNECTED, on ? "ok" : "neutral")}
       <p class="small muted">Pulls new notices from SAM.gov's public Opportunities API with the saved searches below, and adds each new one to the pipeline as a pursuit marked SAM.gov, with its notice link. Notices already imported are skipped. Every sync is recorded in the activity log.</p>
-      ${on ? "" : `<p class="callout small">${icon("lock")}<span>${A.legacy && A.legacy("chat-copy") ? "Set the SAM_GOV_API_KEY secret on the server to connect. Until then nothing is sent to SAM.gov and these controls stay off. See docs/integrations.md." : "SAM.gov is not connected yet. Ask whoever runs the server to add the SAM.gov key. Until then nothing is sent to SAM.gov and these controls stay off."}</span></p>`}
+      ${on ? "" : `<p class="callout small">${icon("lock")}<span>SAM.gov is not connected yet. Ask whoever runs the server to add the SAM.gov key. Until then nothing is sent to SAM.gov and these controls stay off.</span></p>`}
       <dl class="kv">
         <dt>Schedule</dt><dd>${esc(sam.schedule || "Manual only")}${on ? "" : " (once connected)"}</dd>
         <dt>Each sync</dt><dd>${esc(`Up to ${A.plural(sam.maxRequests, "request")} to SAM.gov (one per NAICS code), ${sam.pageSize} notices each`)}</dd>
@@ -44,7 +44,7 @@
   const govwinBlock = g => `<div class="bk-block int-block" data-int="govwin"><h3>GovWin IQ</h3>
       ${status(g.configured ? "Keys found – not built yet" : "Not connected", g.configured ? "warn" : "neutral")}
       <p class="small muted">Deltek GovWin IQ is a paid subscription. This is a placeholder for a later phase: no GovWin calls are made, with or without keys.</p>
-      ${g.missing && g.missing.length ? `<p class="small">${A.legacy && A.legacy("chat-copy") ? `Settings still missing on the server: ${g.missing.map(k => `<span class="mono">${esc(k)}</span>`).join(", ")}.` : `${esc(A.plural(g.missing.length, "setting"))} still missing on the server. Ask whoever runs the server to finish the setup.`}</p>` : ""}
+      ${g.missing && g.missing.length ? `<p class="small">${esc(A.plural(g.missing.length, "setting"))} still missing on the server. Ask whoever runs the server to finish the setup.</p>` : ""}
       <div class="int-actions"><button type="button" class="btn ghost" data-action="govwin-test"${g.configured ? "" : off("Not connected")}>Test connection</button></div></div>`;
 
   A.integrationsSettings = async el => {

@@ -103,8 +103,8 @@ test("each hash opens the tab holding its section, keeps every existing heading 
 });
 
 test("every Settings section sits in exactly one tab, and the Security help points to the user's own Account security page", () => {
-  // Default IA (LEGACY_FEATURES unset): General folds datamodel+backup; Connections holds integrations.
-  const defaultTabs = /: \[\["General", "sliders", \["profile", "ai", "agreements", "datamodel", "backup"\]\], \["People", "user", \["users", "permissions"\]\], \["Security", "lock", \["security"\]\], \["Connections", "list", \["integrations"\]\]\]/.exec(client);
+  // General folds datamodel+backup; Connections holds integrations.
+  const defaultTabs = /=> \[\["General", "sliders", \["profile", "ai", "agreements", "datamodel", "backup"\]\], \["People", "user", \["users", "permissions"\]\], \["Security", "lock", \["security"\]\], \["Connections", "list", \["integrations"\]\]\]/.exec(client);
   assert.ok(defaultTabs, "default SETTINGS_TABS_BASE path present");
   const sectionIds = ["users", "permissions", "profile", "ai", "agreements", "backup", "datamodel", "security", "integrations"];
   for (const id of sectionIds) assert.match(client, new RegExp(`\\["${id}", "`));

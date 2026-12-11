@@ -104,10 +104,7 @@
       const p = hashQuery(), q = (p.get("q") || "").trim(), type = KIND[p.get("type") || ""] ? p.get("type") : "";
       const input = $("#top-search-q");
       if (input && document.activeElement !== input) input.value = q;
-      // LEGACY_FEATURES=search-blurb: #49 “Partners, contacts…” copy (default stays “Records and activity…”).
-      const blurb = (A.legacy && A.legacy("search-blurb"))
-        ? "Partners, contacts, pursuits and activity you can see."
-        : "Records and activity you can see.";
+      const blurb = "Records and activity you can see.";
       const head = `<div class="page-head"><div><h1>Search</h1><p>${blurb}${q ? ` Results for “${esc(q)}”.` : ""}</p></div>${type ? `<div class="actions"><a class="btn ghost" href="${esc(searchHref(q))}">${icon("back")}All result types</a></div>` : ""}</div>`;
       if (q.length < MIN) {
         el.innerHTML = `${head}<div class="card">${A.ui.empty("search", "Type at least two characters", "Use the search box at the top. Press / to jump to it from anywhere.")}</div>`;

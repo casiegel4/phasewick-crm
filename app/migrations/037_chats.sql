@@ -1,6 +1,5 @@
--- 037: Chat Home — private per-user AI chat threads, their messages, and a cached text extraction for client files
--- so chat answers can cite file contents without re-reading bytes on every question. Additive only, gated behind
--- CHAT_HOME_ENABLED. chats/chat_messages are private to the user who owns the chat (checked in app code, never a
+-- 037: Private per-user AI chat threads (a retired feature; the tables stay, unused), their messages, and a cached
+-- text extraction for client files (still used by Ask AI). Additive only. chats/chat_messages are private to the user who owns the chat (checked in app code, never a
 -- cross-user join); client_file_text is keyed by client_files.id and holds no bytes, only extracted text.
 
 CREATE TABLE IF NOT EXISTS chats (

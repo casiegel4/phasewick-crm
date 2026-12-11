@@ -17,14 +17,13 @@ const css = read("styles.css");
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 test("C1: client page has one Files tab (not Documents+Files); uploads live there; old #documents hash maps", () => {
-  // Default IA keeps Files; LEGACY_FEATURES=client-tabs restores Documents/Pipeline labels.
   assert.match(clients, /\{ key: "files", label: "Files"/);
   assert.match(clients, /CLIENT_TABS_MAIN/);
-  assert.match(clients, /A\.legacy\("client-tabs"\)/);
+  assert.doesNotMatch(clients, /A\.legacy\(/);
   assert.match(clients, /documents: \["files"\]/);
   assert.match(clients, /function renderClientFilesTab/);
   assert.match(clients, /data-client-files-host/);
-  assert.doesNotMatch(clients, /gcDocumentsHtml|data-client-onedrive-host|GoColosseum/);
+  assert.doesNotMatch(clients, /gcDocumentsHtml|data-client-onedrive-host/);
   // Bare .../documents and ?tab=documents land on Files (main alias map)
   assert.match(clients, /TAB_ALIAS_MAIN[\s\S]*documents: \["files"\]/);
   assert.ok(clients.includes('if (t === "pursuits" && !q.get("view"))') || clients.includes('raw === "pursuits" && !parts[3]'));
@@ -45,10 +44,9 @@ test("C2: one Pursuits tab with Board/List toggle, remembered preference, old pi
   assert.match(clients, /Do not re-apply alias views here/);
 });
 
-test("RB2: summary line by default; respond-legacy restores rb-note + Ready tile; hide chip when tabs; … menu; same counts", () => {
+test("RB2: summary line; no Ready tile or rb-note; hide chip when tabs; … menu; same counts", () => {
   assert.match(respond, /rb-tiles rb-summary/);
-  assert.match(respond, /A\.legacy\("respond-legacy"\)/);
-  assert.match(respond, /rb-note/);
+  assert.doesNotMatch(respond, /A\.legacy\(|rb-note/);
   assert.match(respond, /class="icon-btn sm bare rb-info"/);
   assert.match(respond, /Drafts are placeholder templates/);
   assert.match(respond, /class="rb-hide-sent"/);

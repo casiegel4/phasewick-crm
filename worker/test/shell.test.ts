@@ -98,15 +98,11 @@ test("menus: arrows, Home/End, Esc returns focus to the button, Tab and outside 
   assert.match(client, /!m\.menu\.contains\(e\.target\) && !m\.btn\.contains\(e\.target\)/);
 });
 
-test("Keep navigation control is off by default; LEGACY_FEATURES=nav-pin restores it; drawer toggle, scrim and Esc still work", () => {
+test("Keep navigation control is gone; drawer toggle, scrim and Esc still work", () => {
   assert.match(core, /const base = \{ theme: "", pipeMode: "board", navPinned: false \};/);
   assert.doesNotMatch(index, /rail-pin|Keep navigation/);
-  assert.match(client, /A\.legacy\("nav-pin"\)/);
-  assert.match(client, /function applyPin\(/);
-  assert.match(client, /Keep navigation open/);
-  assert.match(client, /void \(A\.prefs && A\.prefs\.navPinned\);/);
-  assert.match(css, /body\.legacy-nav-pin [\s\S]*\.rail-pin/);
-  assert.match(css, /body\.legacy-nav-pin [\s\S]*\.rail-foot/);
+  assert.doesNotMatch(client, /A\.legacy\(|function applyPin\(|Keep navigation open/);
+  assert.doesNotMatch(css, /legacy-nav-pin|\.rail-pin|\.rail-foot/);
   const drawer = /function setDrawer\(open, returnFocus\) \{([\s\S]*?)\n  \}\n/.exec(client)?.[1] ?? "";
   assert.match(drawer, /toggle\.setAttribute\("aria-expanded", String\(open\)\)/);
   assert.match(drawer, /else if \(returnFocus\) toggle\.focus\(\);/);

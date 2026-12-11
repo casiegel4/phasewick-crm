@@ -271,9 +271,9 @@ test("Stepped flow source: AI notice panel anchors inside the first step; Edit k
   assert.match(client, /\(anchor && anchor\.parentNode \? anchor\.parentNode : form\)\.insertBefore\(panel, anchor\)/);
   assert.doesNotMatch(client, /\n    form\.insertBefore\(panel, anchor\);/);
   assert.match(client, /const PURSUIT_STEPS = \[\{ key: "basics", label: "Basics" \}, \{ key: "partners", label: "Partners" \}, \{ key: "money", label: "Money" \}, \{ key: "more", label: "More details" \}\];/);
-  // Default create still uses PURSUIT_STEPS; LEGACY_FEATURES=pursuit-single-form skips steps.
-  assert.match(client, /steps: \(rec \|\| singleForm\) \? undefined : PURSUIT_STEPS,/);
-  assert.match(client, /A\.legacy\("pursuit-single-form"\)/);
+  // Create uses PURSUIT_STEPS; editing is one page.
+  assert.match(client, /steps: rec \? undefined : PURSUIT_STEPS,/);
+  assert.doesNotMatch(client, /singleForm|A\.legacy\(/);
   assert.match(client, /Some are on later steps\./);
   assert.match(core, /App\.formDrafts\.write\(dkey, App\.formDraftValues\(form, flat\), meta\(\)\)/);
   assert.match(core, /details\.open = true/, "collapsed-section error opening kept for one-page forms");

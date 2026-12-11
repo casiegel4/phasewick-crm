@@ -15,9 +15,9 @@ const index = read("index.html");
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-test("client-files.js loads after sources/doc-viewer; CSP-safe", () => {
+test("client-files.js is loaded; CSP-safe", () => {
   assert.ok(index.includes('<script src="/client-files.js"></script>'));
-  assert.ok(index.indexOf("/doc-viewer.js") < index.indexOf("/client-files.js"));
+  assert.doesNotMatch(index, /\/(?:sources|doc-viewer)\.js/, "no script tags for the removed sources page or document viewer");
   assert.doesNotMatch(filesJs, /\bon(?:click|change|input|submit|keydown)\s*=/i);
   assert.doesNotMatch(filesJs, /\beval\s*\(|new\s+Function\s*\(/);
   assert.doesNotMatch(filesJs, /https?:\/\/cdn|unpkg\.com|jsdelivr/i);
@@ -96,4 +96,11 @@ test("filesSectionHtml: Preview + Download icon + more; empty uses ui.empty; per
   assert.match(viewer, /data-cf-download=/);
   assert.doesNotMatch(viewer, /data-cf-more=/);
   assert.doesNotMatch(viewer, /data-cf-new-folder/);
+});
+
+test("every local script and stylesheet on the app page exists", () => {
+  const refs = [...index.matchAll(/(?:src|href)="\/([\w.-]+\.(?:js|css))"/g)].map(m => m[1]);
+  assert.ok(refs.length > 10);
+  const missing = refs.filter(f => !fs.existsSync(path.join(PUBLIC, f)));
+  assert.deepEqual(missing, []);
 });

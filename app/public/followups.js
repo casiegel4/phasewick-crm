@@ -141,18 +141,9 @@
         presets: [{ key: "open", label: "Open", set: {} }, { key: "mine", label: "Mine", set: { scope: "mine" } }, { key: "overdue", label: "Overdue", set: { overdue: true } },
           { key: "done", label: "Done", set: { status: "done" } }] };
       const mineLateN = A.fuLateMine(), teamLateN = open.filter(isLate).length, due7N = open.filter(f => isDueIn(f, 7)).length;
-      // LEGACY_FEATURES=fu-tiles: static KPI tiles (#49); default keeps clickable presets.
-      const fuTilesLegacy = !!(A.legacy && A.legacy("fu-tiles"));
-      // LEGACY_FEATURES=list-inline: chips start visible (Filters button remains).
-      const listInline = !!(A.legacy && A.legacy("list-inline"));
       const tile = (preset, label, value, hint, warn) =>
         `<button type="button" class="tile fu-preset${warn ? " warn" : ""}${presetPressed(preset) ? " is-pressed" : ""}" data-action="fu-preset" data-preset="${esc(preset)}" aria-pressed="${esc(String(presetPressed(preset)))}">
           <div class="label">${esc(label)}</div><div class="value">${esc(A.fmtNum(value))}</div><div class="hint">${esc(hint)}</div></button>`;
-      const staticTiles = `<div class="tiles fu-tiles">
-          <div class="tile ${mineLateN ? "warn" : ""}"><div class="label">Your overdue</div><div class="value">${esc(A.fmtNum(mineLateN))}</div><div class="hint">${esc(A.plural(open.filter(isMine).length, "open follow-up"))} assigned to you</div></div>
-          <div class="tile"><div class="label">Overdue, whole team</div><div class="value">${esc(A.fmtNum(teamLateN))}</div><div class="hint">${esc(A.plural(open.length, "open follow-up"))}</div></div>
-          <div class="tile"><div class="label">Due in the next 7 days</div><div class="value">${esc(A.fmtNum(due7N))}</div><div class="hint">not overdue yet</div></div>
-        </div>`;
       const presetTiles = `<div class="tiles fu-tiles" role="group" aria-label="Follow-up presets">
           ${tile("mineLate", "Your overdue", mineLateN, `${A.plural(open.filter(isMine).length, "open follow-up")} assigned to you`, !!mineLateN)}
           ${tile("teamLate", "Overdue, whole team", teamLateN, A.plural(open.length, "open follow-up"), false)}
@@ -162,12 +153,12 @@
         <div class="page-head"><div><h1>Follow-ups</h1><p>Calls, emails, meetings and tasks tied to a partner, contact or pursuit, soonest due first.</p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="fu-new">${icon("plus")}New follow-up</button>` : ""}</div></div>
         ${readOnlyNote()}
-        ${fuTilesLegacy ? staticTiles : presetTiles}
+        ${presetTiles}
         ${indexTabs(tabs)}
         <div class="toolbar fu-toolbar list-toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search follow-ups" placeholder="Search follow-ups" value="${esc(S.q || "")}"></div>
-          <button type="button" class="btn ghost sm fu-filters-btn list-filters-btn" data-fu-filters aria-expanded="${esc(listInline)}" aria-controls="fu-filters-panel">${icon("filter")}Filters<span class="fu-filters-n" hidden></span></button>
-          <div class="fu-filters-panel list-filters-panel${listInline ? "" : " is-collapsed"}" id="fu-filters-panel" role="group" aria-label="Follow-up filters"${listInline ? "" : " hidden"}>
+          <button type="button" class="btn ghost sm fu-filters-btn list-filters-btn" data-fu-filters aria-expanded="false" aria-controls="fu-filters-panel">${icon("filter")}Filters<span class="fu-filters-n" hidden></span></button>
+          <div class="fu-filters-panel list-filters-panel is-collapsed" id="fu-filters-panel" role="group" aria-label="Follow-up filters" hidden>
             ${filterChip("scope", "Owner", [{ value: "mine", label: "Mine" }], S.scope, "Everyone")}
             ${filterChip("status", "Status", [{ value: "open", label: "Open" }, { value: "done", label: "Done" }], S.status, "Open and done")}
             ${toggleChip("overdue", "Overdue only", S.overdue)}
