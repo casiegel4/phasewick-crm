@@ -18,8 +18,7 @@ test("C3: client board collapses empty stages; open wording and Unvalued tooltip
   assert.match(clients, /plural\(r\.openCount, "open", "open"\)/);
   assert.match(clients, /title="Unvalued pursuits/);
   assert.match(clients, /valued only/);
-  assert.match(clients, /A\.legacy\("value-label"\)/);
-  assert.match(clients, /excluding \$1 placeholders/);
+  assert.doesNotMatch(clients, /A\.legacy\(|excluding \$1 placeholders/);
 });
 
 test("C4: App.prompt helper; client-files rename/new folder use it", () => {
@@ -70,7 +69,7 @@ test("F3: How these numbers work disclosure; Unvalued; no computed server-side",
   assert.match(client, /details class="fin-how"/);
   assert.match(client, /unvaluedWord|counts as \$\{unvaluedWord\(\)\}|Unvalued/);
   assert.doesNotMatch(client, /computed server-side/);
-  assert.match(client, /A\.legacy\("value-label"\)/);
+  assert.doesNotMatch(client, /A\.legacy\(/);
   assert.match(client, /unvaluedWord\(\)/);
   assert.match(client, /"Unvalued"/);
 });

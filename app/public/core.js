@@ -234,8 +234,6 @@
     if (data.financial) { App.CONTRACT_TYPES = data.financial.contractTypes; App.PLACEHOLDER_TYPES = data.financial.placeholderTypes; }
     // Custom field definitions come once per refresh, not per record. Without them forms simply show no custom section.
     try { App.db.customFields = (await App.api("GET", "/api/custom-fields")).fields || []; } catch (e) { App.db.customFields = []; }
-    // LEGACY_FEATURES body markers follow every bootstrap refresh (idempotent; no-op when legacy is absent).
-    if (typeof App.applyLegacyBody === "function") { try { App.applyLegacyBody(); } catch (e) { /* never break a refresh */ } }
     // Shell bits that depend on bootstrap flags (e.g. the account menu's "Customize menu") re-sync here, so they
     // follow every refresh, including the first one at boot. The hook must be idempotent.
     if (typeof App.afterRefresh === "function") { try { App.afterRefresh(App.db); } catch (e) { /* never break a refresh */ } }
@@ -249,26 +247,6 @@
   // Demo / fictional-data / "Phase 1" wording shows only in demo mode (DEMO_MODE=1 sends bootstrap.demoMode). FOR-28 G3.
   App.demoMode = () => !!(App.db && App.db.demoMode === true);
   App.setAsidesOn = () => !App.db || App.db.setAsidesEnabled !== false;
-  // LEGACY_FEATURES: bootstrap.legacy is omitted when empty. A.legacy(token) is false unless that token is listed.
-  App.legacy = tok => {
-    const list = App.db && Array.isArray(App.db.legacy) ? App.db.legacy : [];
-    return list.includes(String(tok || "").trim().toLowerCase());
-  };
-  // Keep <body> data-legacy + legacy-* classes in sync with bootstrap (pages.ts also stamps them on first HTML).
-  App.applyLegacyBody = () => {
-    const body = document.body;
-    if (!body) return;
-    const prev = (body.getAttribute("data-legacy") || "").split(/\s+/).filter(Boolean);
-    prev.forEach(t => body.classList.remove(`legacy-${t}`));
-    const list = App.db && Array.isArray(App.db.legacy) ? App.db.legacy.map(t => String(t).trim().toLowerCase()).filter(Boolean) : [];
-    if (!list.length) {
-      body.removeAttribute("data-legacy");
-      return;
-    }
-    body.setAttribute("data-legacy", list.join(" "));
-    list.forEach(t => body.classList.add(`legacy-${t}`));
-  };
-
   App.get = (kind, id) => { const coll = id && App.COLL[kind]; return coll && App.db[coll] ? App.db[coll].find(x => x.id === id) : undefined; };
   // Team roster first; then bootstrap assignees (real users) so Respond-by can store a user id as owner.
   App.member = id => {

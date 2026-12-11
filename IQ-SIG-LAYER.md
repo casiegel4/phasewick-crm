@@ -32,7 +32,7 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 | File | What it does |
 | --- | --- |
 | `layer.ts` | Builds the IQ Sig `BrandLayer` (product name "Phasewick") from the parts below. The one entry point the registry and the Worker build call. |
-| `ui.ts` | The IQ Sig page hook and bootstrap hook. Adds the IQ Sig stylesheets and scripts to the signed-in app page (after the shared sheets, before the chat scripts) and the IQ Sig sheets to the sign-in and signed-out pages, only when Chat Home is on (both live sites run with it on). Adds `brandUi: "iqsig"` and the preferred proposal outline id to `/api/bootstrap`. |
+| `ui.ts` | The IQ Sig page hook and bootstrap hook. Adds the IQ Sig stylesheets and scripts to the signed-in app page (after the shared sheets, before the shared late scripts) and the IQ Sig sheets to the sign-in and signed-out pages. Adds `brandUi: "iqsig"` and the preferred proposal outline id to `/api/bootstrap`. |
 | `proposal-template.ts` | IQ Sig's company proposal outline: its fixed id (`pt00000000d001`), its name, when it is seeded (demo instances with sample notices and clients off), and the seed itself. |
 | `fixtures/proposal-template.txt` | The body of IQ Sig's proposal outline (company name, address and section headings). Embedded into the iqsig Worker build only. |
 | `welcome-email.ts` | IQ Sig's welcome email kit: sends the Phasewick welcome for `iqsig.crmpicks.org`, its sender name, subject and attachments. |
@@ -43,12 +43,11 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 | File | What it does |
 | --- | --- |
 | `iq-tokens.css` | IQ Sig design tokens: indigo brand scale, orange accent, surfaces, borders, text, status colors, radius, shadow and spacing, each with a light and a dark value. Maps the shared shell's color variables onto these tokens so every shared view picks up the IQ Sig palette. |
-| `iq-shell.css` | IQ Sig app shell and navigation layout: a lavender side rail with a white active item and an orange marker, a wider centered content frame, and the workspace app bar above each page (hidden on the chat home and in print). |
+| `iq-shell.css` | IQ Sig app shell and navigation layout: a lavender side rail with a white active item and an orange marker, a wider centered content frame, and the workspace app bar above each page (hidden in print). |
 | `iq-components.css` | IQ Sig component styles: its own card, table, list, button, pill, empty state, meter, legend and chart classes (`iq-*`), plus an IQ Sig restyle of the shared cards, tiles, buttons, badges, tags, list tables and segmented controls. |
 | `iq-dashboard.css` | Layout for IQ Sig's own Dashboard: hero band, four KPI cards, two-column board, stage table, win-rate donut, activity timeline, responsive and print rules. |
 | `iq-shell.js` | Marks the page as the IQ Sig product UI (`data-brand-ui="iqsig"` on `<html>`) and draws the workspace app bar (product pill, page title, today's date), following the route. Makes no data calls. |
 | `iq-dashboard.js` | IQ Sig's own Dashboard view. Replaces the shared Dashboard in the view registry. Hero with what needs attention today, KPI cards with weekly column trends, pipeline by stage, upcoming deadlines, best matches, respond next, follow-ups (Mine or Team), win rate, value by fiscal year and recent activity. Uses the same API and actions as the shared view. |
-| `chat-home-phasewick.css` | The Phasewick indigo brand sheet for the chat-home shell (moved here from `app/public`). |
 | `brand/brand-sheet.html` | The Phasewick brand sheet page (logo, colors, type), served at `/brand/brand-sheet.html`. |
 
 ### Worker-only content: `worker/src/brands/iqsig/`

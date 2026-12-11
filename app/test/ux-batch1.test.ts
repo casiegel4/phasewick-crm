@@ -92,16 +92,10 @@ test("G2: the footer is one short line with an About and privacy link; the full 
 
 // ---------- G3: demo and developer wording ----------
 const SECRET_NAMES = /ANTHROPIC_API_KEY|MFA_ENCRYPTION_KEY|SAM_GOV_API_KEY|GOVWIN_[A-Z_]+|OIDC_[A-Z_*]+|OWNER_EMAIL|SEED_[A-Z_]+|ONEDRIVE_[A-Z_]+_KEY|docs\/[\w.-]+/;
-// Files that may mention env-var names only behind LEGACY_FEATURES=chat-copy (#49 admin hints).
-const LEGACY_CHAT_COPY_JS = new Set(["account.js", "integrations.js"]);
-test("G3: no public script puts a secret / env-var name or a docs/ path on screen (except chat-copy-gated #49 hints)", () => {
+test("G3: no public script puts a secret / env-var name or a docs/ path on screen", () => {
   for (const f of PUBLIC_JS) {
     const src = stripComments(read(f));
     const m = SECRET_NAMES.exec(src);
-    if (LEGACY_CHAT_COPY_JS.has(f) && m) {
-      assert.match(src, /A\.legacy\("chat-copy"\)|chatCopyOn|legacy\("chat-copy"\)/, `${f} names ${m[0]} without chat-copy gate`);
-      continue;
-    }
     assert.equal(m, null, `${f} names ${m && m[0]}`);
   }
   for (const f of ["index.html", "login.html", "logout.html"]) assert.doesNotMatch(read(f), SECRET_NAMES, f);
@@ -145,7 +139,7 @@ test("G3: bootstrap carries demoMode only in demo mode, and core.js reads it thr
   assert.equal(A.demoMode(), false, "sample notices alone are not demo mode");
 });
 
-test("G3: every demo / fictional / Phase 1 / sample sentence in the UI is behind A.demoMode() (or A.legacy for import-help)", () => {
+test("G3: every demo / fictional / Phase 1 / sample sentence in the UI is behind A.demoMode()", () => {
   const PHRASES = [/fictional/i, /Phase 1/, /sample records/, /sample scoring model/, /SAMPLE-(K|TO)-/];
   for (const f of PUBLIC_JS) {
     const lines = stripComments(read(f)).split("\n");
@@ -153,7 +147,7 @@ test("G3: every demo / fictional / Phase 1 / sample sentence in the UI is behind
       // only quoted text counts (code identifiers such as sampleNotices do not reach the screen)
       const quoted = (line.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'/g) || []).join(" ");
       if (!PHRASES.some(p => p.test(quoted))) return;
-      assert.match(line, /A\.demoMode\(\)|A\.legacy\(/, `${f}:${i + 1} shows demo wording outside demo mode: ${line.trim().slice(0, 140)}`);
+      assert.match(line, /A\.demoMode\(\)/, `${f}:${i + 1} shows demo wording outside demo mode: ${line.trim().slice(0, 140)}`);
     });
   }
   const client = read("client.js");
@@ -161,8 +155,7 @@ test("G3: every demo / fictional / Phase 1 / sample sentence in the UI is behind
   assert.match(client, /help: A\.demoMode\(\) \? "Fictional values only in Phase 1\." : ""/);
   assert.match(client, /`Share the starting password with the person directly, not by email\.\$\{A\.demoMode\(\) \? " Use fictional people only in Phase 1\." : ""\}`/);
   assert.match(client, /First row must contain column names/);
-  assert.match(client, /A\.legacy\("import-help"\)/);
-  assert.match(client, /Fictional data only in Phase 1/);
+  assert.doesNotMatch(client, /Fictional data only in Phase 1/);
   // Generic placeholder (no customer or partner chrome)
   assert.match(read("roadmap.js"), /placeholder: "e\.g\. Platform name"/);
   assert.doesNotMatch(read("roadmap.js"), /SWATIS/);
@@ -288,7 +281,7 @@ test("G5: Create adds New client, New roadmap item and New contract with the sam
   const client = read("client.js");
   assert.match(client, /let html = quickCreateItems\(\)\.map\(/);
   assert.match(client, /\$\("#qc-menu"\)\.innerHTML = html;/);
-  assert.match(client, /A\.afterRefresh = \(\) => \{ try \{ syncNavPin\(\); \} catch \(e\) \{[^}]*\} if \(A\.user\) \{ syncImportMenuItems\(\); renderQuickCreate\(\); \}/, "flags from bootstrap apply after every refresh");
+  assert.match(client, /A\.afterRefresh = \(\) => \{ if \(A\.user\) \{ syncImportMenuItems\(\); renderQuickCreate\(\); \}/, "flags from bootstrap apply after every refresh");
   assert.match(read("clients.js"), /actions\["new-client"\] = \(\) => \{\s*if \(!clientsOn\(\) \|\| !A\.can\("create"\)\) return;/);
   // New roadmap item: the company roadmap needs editRoadmap; otherwise a personal item, like the Roadmap page
   const rm = read("roadmap.js");

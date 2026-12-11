@@ -4,6 +4,21 @@ Phasewick is a custom, in-house CRM for IQ Sig: partner and contact tracking, fo
 
 **Status:** early. `demo/` is a clickable prototype on fictional data. `app/` is the real Phase 1 app (in progress). See `docs/build-plan.md` for the stack, what is real versus mock in each phase, and the first milestone.
 
+## What Phasewick does
+
+- **Home and Dashboard:** a welcome page, key counts, best matches, upcoming due dates, follow-ups due and recent activity.
+- **Pipeline and pursuits:** every opportunity by stage, as a board or a list, with an automatic match score built from the company profile (NAICS codes, set-asides and contract vehicles).
+- **Clients:** one page per client with its pursuits, files, people, activity and its own pipeline stages.
+- **Partners and contacts:** teaming partners, agreements and NDAs, consortia, contacts and their touchpoints.
+- **Follow-ups, Respond-by and Calendar:** reminders tied to records, a queue of RFIs and solicitations soonest due first, and a month and week view of every due date. Phasewick never sends anything itself.
+- **Proposals:** proposal outlines and per-pursuit sections that people write by hand.
+- **Financials and Roadmap:** contract values and work share by pursuit, and a timeline of the pipeline.
+- **Import and Integrations:** CSV and Excel import with column matching, plus a SAM.gov feed and a GovWin placeholder that stay off until an Admin sets their keys.
+- **AI help (optional):** when a site has an AI key set on the server, Admins, Editors and Managers get a small Ask AI box on client, pursuit, partner and contact pages, an AI suggestion beside the match score, and help filling a pursuit from a pasted notice. Each question stands alone; nothing is saved. See [AI.md](AI.md).
+- **Admin:** users and roles, role permissions, sign-in security, backups and an append-only activity log.
+
+The in-app user manual (User manual in the account menu) walks through each page.
+
 ## Run the demo
 
 Open `demo/index.html` in a browser. No server, no network calls. Everything is fictional.

@@ -155,13 +155,8 @@
   const exportBtn = kind => A.can("export") ? `<a class="btn ghost" href="/api/export/${esc(kind)}.csv" download>${icon("download")}Export CSV</a>${A.can("manageSchema") && (A.db.customFields || []).some(d => d.entity === kind && d.archivedAt)
     ? `<a class="btn ghost" href="/api/export/${esc(kind)}.csv?archived=1" download title="Adds a column for each archived custom field">${icon("download")}Export with archived fields</a>` : ""}` : "";
   // FOR-28 PC2: Export / Import share a … menu so New stays the primary header action. Links stay reachable.
-  // LEGACY_FEATURES=list-inline also shows Export CSV + Import CSV as inline buttons (#49); the … menu stays.
-  const listInlineOn = () => !!(A.legacy && A.legacy("list-inline"));
   const listIoMenuBtn = kind => (A.can("export") || A.can("import"))
     ? `<button type="button" class="btn ghost" data-action="list-io-menu" data-kind="${esc(kind)}" aria-haspopup="menu" aria-expanded="false" aria-label="Export and import">${icon("more")}</button>`
-    : "";
-  const listIoInlineBtns = kind => listInlineOn()
-    ? `${exportBtn(kind)}${A.can("import") ? `<a class="btn ghost" href="#/import">${icon("download")}Import CSV</a>` : ""}`
     : "";
   actions["list-io-menu"] = (_id, el) => {
     const kind = el && el.dataset && el.dataset.kind;
@@ -511,21 +506,15 @@
               <button type="button" data-pmode="list" aria-pressed="${mode === "list"}">${icon("list")}List</button>
             </div>`;
       const moreN = pipeMoreActiveCount(st);
-      // LEGACY_FEATURES=list-inline: Export CSV/Excel/PDF buttons + chips visible (More/Filters menus stay).
-      const listInline = listInlineOn();
-      const pipeOpen = listInline || pipeFiltersOpen;
-      const moreOpen = listInline;
       el.innerHTML = `
         <div class="page-head"><div><h1>Pipeline</h1><p>Every pursuit from first look to award.</p></div>
           <div class="actions">
             ${A.db && A.db.clientsEnabled ? `<a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>` : ""}
-            ${listInline && A.can("export") ? `${exportBtn("pursuits")}<button type="button" class="btn ghost" data-action="export-pipe-xlsx">${icon("download")}Export Excel</button>
-            <button type="button" class="btn ghost" data-action="export-pipe-pdf">${icon("print")}Export PDF</button>` : ""}
             ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export</button>` : ""}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : ""}
           </div></div>
         ${readOnlyNote()}
-        <div class="pipe-layout${pipeOpen ? " filters-open" : ""}" data-pipe-layout>
+        <div class="pipe-layout${pipeFiltersOpen ? " filters-open" : ""}" data-pipe-layout>
         <div class="pipe-filterbar">
           <button type="button" class="btn ghost sm pipe-filters-btn" data-pipe-filters aria-expanded="${esc(pipeFiltersOpen)}" aria-controls="pipe-chrome">${icon("filter")}Filters<span class="pipe-more-n pipe-filters-n" hidden></span></button>
           <span class="pipe-filterbar-count small muted" data-pipe-count-sm></span>
@@ -536,8 +525,8 @@
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search pursuits" placeholder="Search title, agency, number, vehicle" value="${esc(st.q)}"></div>
           ${A.db && A.db.clientsEnabled ? filterChip("client", "Client", () => [{ value: "__unassigned__", label: "Unassigned" }].concat((A.db.clients || []).map(c => ({ value: String(c.id), label: c.name }))), st.client, "All clients") : ""}
           ${filterChip("owner", "Owner", teamOpts, st.owner, "All owners")}
-          <button type="button" class="btn ghost sm pipe-more-btn" data-pipe-more aria-expanded="${esc(moreOpen)}" aria-controls="pipe-more-panel">${icon("filter")}More filters<span class="pipe-more-n"${moreN ? "" : " hidden"}>${esc(String(moreN))}</span></button>
-          <div class="pipe-more-panel${moreOpen ? "" : " is-collapsed"}" id="pipe-more-panel" role="group" aria-label="More filters">
+          <button type="button" class="btn ghost sm pipe-more-btn" data-pipe-more aria-expanded="false" aria-controls="pipe-more-panel">${icon("filter")}More filters<span class="pipe-more-n"${moreN ? "" : " hidden"}>${esc(String(moreN))}</span></button>
+          <div class="pipe-more-panel is-collapsed" id="pipe-more-panel" role="group" aria-label="More filters">
             ${A.db && A.db.clientsEnabled && mode === "board" ? toggleChip("groupByClient", "Group by client", st.groupByClient) : ""}
             ${filterChip("agency", "Agency", A.unique(A.db.pursuits.map(p => p.agency)), st.agency, "All agencies")}
             ${filterChip("role", "Prime or sub", A.ROLES, st.role, "Prime and sub")}
@@ -850,8 +839,6 @@
     const defaults = nextPursuitDefaults;
     nextPursuitDefaults = null;
     const aiState = { fillId: "" };
-    // LEGACY_FEATURES=pursuit-single-form: New pursuit uses the #49 single sectioned form (no PURSUIT_STEPS).
-    const singleForm = !rec && !!(A.legacy && A.legacy("pursuit-single-form"));
     const baseRec = rec ? Object.assign({}, rec) : Object.assign({ stage: "Identified", role: "Prime", route: "Own bid", priority: "Medium", bid: "Pending", owner: (A.db.team[0] || {}).id, targetPct: "10", partners: [], contacts: [] }, defaults || {});
     if (A.db && A.db.clientsEnabled) {
       baseRec.client_id = baseRec.client_id != null && baseRec.client_id !== "" ? String(baseRec.client_id) : "";
@@ -860,75 +847,43 @@
     const stageOptions = rec && rec.stage && !A.STAGES.includes(rec.stage) ? A.STAGES.concat([rec.stage]) : A.STAGES;
     const clientField = A.db && A.db.clientsEnabled ? [{ name: "client_id", label: "Client", type: "select", options: () => (A.db.clients || []).map(c => ({ value: String(c.id), label: c.name })), empty: "Unassigned" }] : [];
     let fields;
-    if (singleForm) {
-      // #49 create: one long sectioned form (FAR-based stays collapsible).
-      fields = ([
-          { section: "Opportunity" },
-          { name: "title", label: "Title", required: true, max: 200, full: true },
-          { name: "agency", label: "Agency", max: 160, list: () => A.unique(A.db.pursuits.map(p => p.agency)) },
-          { name: "solicitation", label: "Solicitation number", max: 60 },
-          { name: "naics", label: "NAICS", max: 6, inputmode: "numeric", placeholder: "541512" },
-          { name: "type", label: "Notice type", type: "select", options: A.SOL_TYPES, empty: "Choose" },
-          { name: "setAside", label: "Set-aside", type: "select", options: A.SET_ASIDES, empty: "Choose" },
-          { name: "due", label: "Response due", type: "date" },
-          { name: "qaCutoff", label: "Q&A cutoff", type: "date", help: "Optional. Questions-and-answers deadline for the solicitation." },
-          { name: "sharepoint", label: "SharePoint folder link", type: "url", max: 2000, full: true, placeholder: "https://", help: "Paste the folder's https:// link. Opportunity documents stay in SharePoint." },
-          { section: "Approach" },
-          { name: "role", label: "Our role", type: "select", options: A.ROLES },
-          { name: "route", label: "Route to market", type: "select", options: A.ROUTES },
-          { name: "vehicle", label: "Contract vehicle", max: 160 },
-          { name: "prime", label: "Prime partner", type: "select", options: partnerOpts, empty: "None", showIf: x => x.role === "Sub" },
-          { name: "partners", label: "Teaming partners", type: "checks", options: partnerOpts, full: true, emptyText: "No partners yet." },
-          { name: "contacts", label: "Contacts", type: "checks", options: contactOpts, full: true, emptyText: "No contacts yet." },
-          { section: "Status" },
-          { name: "stage", label: "Stage", type: "select", options: stageOptions },
-          { name: "owner", label: "Owner", type: "select", options: teamOpts, empty: "Unassigned" },
-          { name: "priority", label: "Priority", type: "select", options: A.PRIORITIES },
-          { name: "bid", label: "Bid decision", type: "select", options: A.BIDS },
-          { name: "bidReason", label: "No-bid reason", type: "textarea", max: 1000, full: true, showIf: x => x.bid === "No-bid" },
-          { name: "incumbent", label: "Incumbent", max: 160 },
-          { name: "notes", label: "Notes", type: "textarea", max: 4000, full: true }
-        ].concat(clientField, financialFields(), cfFormFields("pursuits"))).filter(f => f.name !== "setAside" || SA());
-    } else {
-      // FOR-28 P6: Title, Client, Stage, Owner, Due first (required Title stays visible); everything else in collapsed groups.
-      const basics = [
-        { section: "Basics", step: "basics" },
-        { name: "title", label: "Title", required: true, max: 200, full: true },
-        ...clientField,
-        { name: "stage", label: "Stage", type: "select", options: stageOptions },
-        { name: "owner", label: "Owner", type: "select", options: teamOpts, empty: "Unassigned" },
-        { name: "due", label: "Response due", type: "date" }
-      ];
-      fields = (basics.concat([
-          { section: "Opportunity details", collapsible: true, collapsed: true, step: "more" },
-          { name: "agency", label: "Agency", max: 160, list: () => A.unique(A.db.pursuits.map(p => p.agency)) },
-          { name: "solicitation", label: "Solicitation number", max: 60 },
-          { name: "naics", label: "NAICS", max: 6, inputmode: "numeric", placeholder: "541512" },
-          { name: "type", label: "Notice type", type: "select", options: A.SOL_TYPES, empty: "Choose" },
-          { name: "setAside", label: "Set-aside", type: "select", options: A.SET_ASIDES, empty: "Choose" },
-          { name: "qaCutoff", label: "Q&A cutoff", type: "date", help: "Optional. Questions-and-answers deadline for the solicitation." },
-          { name: "sharepoint", label: "SharePoint folder link", type: "url", max: 2000, full: true, placeholder: "https://", help: "Paste the folder's https:// link. Opportunity documents stay in SharePoint." },
-          { section: "Partners and contacts", collapsible: true, collapsed: true, step: "partners" },
-          { name: "role", label: "Our role", type: "select", options: A.ROLES },
-          { name: "route", label: "Route to market", type: "select", options: A.ROUTES },
-          { name: "vehicle", label: "Contract vehicle", max: 160 },
-          { name: "prime", label: "Prime partner", type: "select", options: partnerOpts, empty: "None", showIf: x => x.role === "Sub" },
-          { name: "partners", label: "Teaming partners", type: "checks", options: partnerOpts, full: true, emptyText: "No partners yet." },
-          { name: "contacts", label: "Contacts", type: "checks", options: contactOpts, full: true, emptyText: "No contacts yet." },
-          { section: "Status details", collapsible: true, collapsed: true, step: "more" },
-          { name: "priority", label: "Priority", type: "select", options: A.PRIORITIES },
-          { name: "bid", label: "Bid decision", type: "select", options: A.BIDS },
-          { name: "bidReason", label: "No-bid reason", type: "textarea", max: 1000, full: true, showIf: x => x.bid === "No-bid" },
-          { name: "incumbent", label: "Incumbent", max: 160 },
-          { name: "notes", label: "Notes", type: "textarea", max: 4000, full: true }
-        ], financialFields().map((f, i) => i === 0 ? Object.assign({}, f, { collapsible: true, collapsed: true, step: "money" }) : f), cfFormFields("pursuits"))).filter(f => f.name !== "setAside" || SA());
-    }
+    // FOR-28 P6: Title, Client, Stage, Owner, Due first (required Title stays visible); everything else in collapsed groups.
+    const basics = [
+      { section: "Basics", step: "basics" },
+      { name: "title", label: "Title", required: true, max: 200, full: true },
+      ...clientField,
+      { name: "stage", label: "Stage", type: "select", options: stageOptions },
+      { name: "owner", label: "Owner", type: "select", options: teamOpts, empty: "Unassigned" },
+      { name: "due", label: "Response due", type: "date" }
+    ];
+    fields = (basics.concat([
+        { section: "Opportunity details", collapsible: true, collapsed: true, step: "more" },
+        { name: "agency", label: "Agency", max: 160, list: () => A.unique(A.db.pursuits.map(p => p.agency)) },
+        { name: "solicitation", label: "Solicitation number", max: 60 },
+        { name: "naics", label: "NAICS", max: 6, inputmode: "numeric", placeholder: "541512" },
+        { name: "type", label: "Notice type", type: "select", options: A.SOL_TYPES, empty: "Choose" },
+        { name: "setAside", label: "Set-aside", type: "select", options: A.SET_ASIDES, empty: "Choose" },
+        { name: "qaCutoff", label: "Q&A cutoff", type: "date", help: "Optional. Questions-and-answers deadline for the solicitation." },
+        { name: "sharepoint", label: "SharePoint folder link", type: "url", max: 2000, full: true, placeholder: "https://", help: "Paste the folder's https:// link. Opportunity documents stay in SharePoint." },
+        { section: "Partners and contacts", collapsible: true, collapsed: true, step: "partners" },
+        { name: "role", label: "Our role", type: "select", options: A.ROLES },
+        { name: "route", label: "Route to market", type: "select", options: A.ROUTES },
+        { name: "vehicle", label: "Contract vehicle", max: 160 },
+        { name: "prime", label: "Prime partner", type: "select", options: partnerOpts, empty: "None", showIf: x => x.role === "Sub" },
+        { name: "partners", label: "Teaming partners", type: "checks", options: partnerOpts, full: true, emptyText: "No partners yet." },
+        { name: "contacts", label: "Contacts", type: "checks", options: contactOpts, full: true, emptyText: "No contacts yet." },
+        { section: "Status details", collapsible: true, collapsed: true, step: "more" },
+        { name: "priority", label: "Priority", type: "select", options: A.PRIORITIES },
+        { name: "bid", label: "Bid decision", type: "select", options: A.BIDS },
+        { name: "bidReason", label: "No-bid reason", type: "textarea", max: 1000, full: true, showIf: x => x.bid === "No-bid" },
+        { name: "incumbent", label: "Incumbent", max: 160 },
+        { name: "notes", label: "Notes", type: "textarea", max: 4000, full: true }
+      ], financialFields().map((f, i) => i === 0 ? Object.assign({}, f, { collapsible: true, collapsed: true, step: "money" }) : f), cfFormFields("pursuits"))).filter(f => f.name !== "setAside" || SA());
     A.formDialog({
       title: rec ? "Edit pursuit" : "New pursuit", submitLabel: rec ? "Save changes" : "Add pursuit", values: v,
       fields,
       // Batch 3: New pursuit is a short stepped flow (custom fields and anything without a step land on More details). Edit pursuit stays one form with collapsed groups.
-      // LEGACY_FEATURES=pursuit-single-form skips steps on create.
-      steps: (rec || singleForm) ? undefined : PURSUIT_STEPS,
+      steps: rec ? undefined : PURSUIT_STEPS,
       validate: x => {
         const errs = Object.assign({}, x.naics && !/^\d{6}$/.test(x.naics) ? { naics: "NAICS codes are six digits." } : {},
           x.sharepoint && !A.isHttpUrl(x.sharepoint) ? { sharepoint: "Use a full link that starts with https:// or http://." } : {}, moneyErrors(x));
@@ -1053,8 +1008,7 @@
   // ================= financial (Work > Financial) =================
   // One row per pursuit, linked to its record. The value comes from the server's rule (valuation() in src/pipeline.ts); values are
   // entered by hand here or on the pursuit form. Unvalued (no value / IDIQ / GWAC / unfunded) is labelled as such, never as revenue.
-  // LEGACY_FEATURES=value-label restores the #49 "$1 placeholder" wording in financial tiles/tags.
-  const unvaluedWord = () => (A.legacy && A.legacy("value-label") ? "$1 placeholder" : "Unvalued");
+  const unvaluedWord = () => "Unvalued";
   const FIN_RULE = () => `Prime efforts use the total contract value; sub efforts use our work-share value. A pursuit with no value, or marked IDIQ, GWAC or unfunded, counts as ${unvaluedWord()}, which comes before any ceiling or prime/sub value and is not expected revenue. Target $ is Value used × Target %.`;
   const FIN_PERIODS = [["fy", "Fiscal year"], ["year", "Calendar year"], ["quarter", "Quarter"], ["month", "Month"]];
   const finTileMoney = n => {
@@ -1179,7 +1133,7 @@
         formatValue: A.fmtMoney
       }) : "";
       const tot = data.totals || { count: 0, tcv: 0, targetDollars: 0, placeholders: 0 };
-      box.innerHTML = `${chartHtml}<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">${esc(A.legacy && A.legacy("value-label") ? "$1 Placeholders" : "Unvalued")}</th></tr></thead><tbody>` +
+      box.innerHTML = `${chartHtml}<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Unvalued</th></tr></thead><tbody>` +
         buckets.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td></tr>`).join("") +
         `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td></tr></tfoot></table></div>`;
     },
@@ -1217,7 +1171,7 @@
         { label: "Target $ total", money: finTileMoney(Math.round(sumTarget(valued) * 100) / 100), hint: `${VL()} × Target %` },
         { label: "As prime", money: finTileMoney(sum(valued.filter(p => p.role === "Prime"))), hint: "total contract value" },
         { label: "As sub", money: finTileMoney(sum(valued.filter(p => p.role === "Sub"))), hint: "our work-share value" },
-        { label: A.legacy && A.legacy("value-label") ? "$1 placeholders" : "Unvalued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
+        { label: "Unvalued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
       ].map(t => {
         if (t.money) {
           return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}">${esc(t.money.short)}</div><div class="hint">${esc(t.hint)}</div></div>`;
@@ -1263,17 +1217,16 @@
       cfInitFilters("partners", st);
       const tabs = { page: "partners", label: "Partner views", panel: "partner-results", st, base: { type: "" }, count: s => A.db.partners.filter(p => this.matches(p, s)).length,
         presets: [{ key: "all", label: "All" }, ...A.PARTNER_TYPES.map(t => ({ key: t.toLowerCase(), label: t, set: { type: t } }))].map(p => ({ set: {}, ...p })) };
-      const listInline = listInlineOn();
       el.innerHTML = `
         <div class="page-head"><div><h1>Partners</h1><p>Primes, subs, mentors and consortia, with teaming and NDA status.</p></div>
-          <div class="actions">${listIoInlineBtns("partners")}${listIoMenuBtn("partners")}
+          <div class="actions">${listIoMenuBtn("partners")}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-partner">${icon("plus")}New partner</button>` : ""}</div></div>
         ${readOnlyNote()}
         ${indexTabs(tabs)}
         <div class="toolbar list-toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search partners" placeholder="Search partners" value="${esc(st.q)}"></div>
-          <button type="button" class="btn ghost sm list-filters-btn" data-pa-filters aria-expanded="${esc(listInline)}" aria-controls="pa-filters-panel">${icon("filter")}Filters<span class="list-filters-n" hidden></span></button>
-          <div class="list-filters-panel${listInline ? "" : " is-collapsed"}" id="pa-filters-panel" role="group" aria-label="Partner filters"${listInline ? "" : " hidden"}>
+          <button type="button" class="btn ghost sm list-filters-btn" data-pa-filters aria-expanded="false" aria-controls="pa-filters-panel">${icon("filter")}Filters<span class="list-filters-n" hidden></span></button>
+          <div class="list-filters-panel is-collapsed" id="pa-filters-panel" role="group" aria-label="Partner filters" hidden>
             ${filterChip("type", "Partner type", A.PARTNER_TYPES, st.type, "All types")}
             ${filterChip("ta", "Teaming agreement", A.TA, st.ta, "Any teaming status")}
             ${cfChips("partners", st)}
@@ -1460,16 +1413,15 @@
       const tabs = { page: "contacts", label: "Contact views", panel: "contact-results", st, base: { kind: "", owner: "" }, count: s => A.db.contacts.filter(c => this.matches(c, s)).length,
         presets: [{ key: "all", label: "All", set: {} }, ...(myTeamId() ? [{ key: "mine", label: "Mine", set: { owner: myTeamId() } }] : []),
           ...A.CONTACT_KINDS.map(k => ({ key: k.toLowerCase(), label: k, set: { kind: k } }))] };
-      const listInline = listInlineOn();
       el.innerHTML = `
         <div class="page-head"><div><h1>Contacts</h1><p>Agency and partner contacts.</p></div>
-          <div class="actions">${listIoInlineBtns("contacts")}${listIoMenuBtn("contacts")}${newContactBtn()}</div></div>
+          <div class="actions">${listIoMenuBtn("contacts")}${newContactBtn()}</div></div>
         ${readOnlyNote()}
         ${indexTabs(tabs)}
         <div class="toolbar list-toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search contacts" placeholder="Search contacts" value="${esc(st.q)}"></div>
-          <button type="button" class="btn ghost sm list-filters-btn" data-ct-filters aria-expanded="${esc(listInline)}" aria-controls="ct-filters-panel">${icon("filter")}Filters<span class="list-filters-n" hidden></span></button>
-          <div class="list-filters-panel${listInline ? "" : " is-collapsed"}" id="ct-filters-panel" role="group" aria-label="Contact filters"${listInline ? "" : " hidden"}>
+          <button type="button" class="btn ghost sm list-filters-btn" data-ct-filters aria-expanded="false" aria-controls="ct-filters-panel">${icon("filter")}Filters<span class="list-filters-n" hidden></span></button>
+          <div class="list-filters-panel is-collapsed" id="ct-filters-panel" role="group" aria-label="Contact filters" hidden>
             ${filterChip("kind", "Contact type", A.CONTACT_KINDS, st.kind, "Government and partner")}
             ${filterChip("owner", "Owner", teamOpts, st.owner, "All owners")}
             ${A.db && A.db.clientsEnabled ? filterChip("client", "Client", () => [{ value: "__unassigned__", label: "No client" }].concat((A.db.clients || []).map(c => ({ value: String(c.id), label: c.name }))), st.client, "All clients") : ""}
@@ -1878,7 +1830,7 @@
             <label class="sr-only" for="imp-file">CSV or Excel (.xlsx) file</label>
             <div class="dropzone${imp.filename ? " has-file" : ""}" data-dropzone><span class="dz-ic" aria-hidden="true">${icon("upload")}</span>
               <span class="dz-text"><strong>${imp.filename ? esc(imp.filename) : "Drop a CSV or Excel (.xlsx) file here, or choose one"}</strong>
-              <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded · ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : (A.legacy && A.legacy("import-help") ? "First row must contain column names. Fictional data only in Phase 1." : "First row must contain column names.")}</span></span>
+              <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded · ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : "First row must contain column names."}</span></span>
               <input id="imp-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="imp-file-help"></div></div>
         </section>
         ${step >= 2 ? `<section class="card imp-card" aria-labelledby="imp-h2">
@@ -2189,12 +2141,10 @@
   const ACT_KINDS = { __proto__: null, pursuit: "pursuit", partner: "partner", contact: "contact" };
   // FOR-28 AL1: sign-in noise is hidden by default; every fetched entry stays in actRows and returns when the switch is on.
   const SIGN_IN_ACTIONS = { __proto__: null, login: 1, logout: 1, failed_login: 1, lockout: 1 };
-  // LEGACY_FEATURES=activity-defaults: #49 defaulted Timeline and showed sign-ins.
   const actMode = () => (A.prefs.actMode === "table" || A.prefs.actMode === "timeline") ? A.prefs.actMode
-    : (A.legacy && A.legacy("activity-defaults") ? "timeline"
-      : (typeof matchMedia === "function" && matchMedia("(min-width: 901px)").matches ? "table" : "timeline"));
+    : (typeof matchMedia === "function" && matchMedia("(min-width: 901px)").matches ? "table" : "timeline");
   const actVisible = rows => {
-    if ((A.legacy && A.legacy("activity-defaults") && A.prefs.actShowSignIns == null) || A.prefs.actShowSignIns || SIGN_IN_ACTIONS[S.activity.action]) return rows;
+    if (A.prefs.actShowSignIns || SIGN_IN_ACTIONS[S.activity.action]) return rows;
     return rows.filter(r => !SIGN_IN_ACTIONS[r.action]);
   };
   const actTimelineItems = rows => rows.map(r => {
@@ -2212,7 +2162,7 @@
     async render(el) {
       if (!A.can("viewActivity")) { el.innerHTML = `<div class="page-head"><div><h1>Activity log</h1></div></div><div class="card">${empty("log", "Your role cannot view the activity log", "Admins and Managers always can, and Editors can by default. Ask an Admin if you need access.")}</div>`; return; }
       const st = S.activity, mode = actMode();
-      const showSignIns = (A.legacy && A.legacy("activity-defaults") && A.prefs.actShowSignIns == null) ? true : !!A.prefs.actShowSignIns;
+      const showSignIns = !!A.prefs.actShowSignIns;
       actRows = [];
       const scopeNote = (A.user || {}).isOwner ? "You are the account owner, so you see everyone's activity." : "You see only your own activity. Only the account owner sees everyone's.";
       el.innerHTML = `<div class="page-head"><div><h1>Activity log</h1><p>Append-only record of who did what and when. Entries cannot be edited or deleted. ${scopeNote}</p></div>
@@ -2272,9 +2222,8 @@
   // ================= settings (Admin): users, role permissions, match-score profile, AI assistance =================
   // Sections of the Settings page, grouped into tabs. The hash is #/settings/<section>: it opens the tab holding that section
   // and scrolls to it; the default is users. id is the section element's id.
-  // LEGACY_FEATURES=settings-tabs (D42): Integrations section icon back to external.
   const SETTINGS_SECTIONS_BASE = () => {
-    const intIcon = A.legacy && A.legacy("settings-tabs") ? "external" : "sliders";
+    const intIcon = "sliders";
     return [["users", "Users", "user", "set-users"], ["permissions", "Role permissions", "lock", "set-perms"], ["profile", "Match-score profile", "sliders", "set-profile"], ["ai", "AI assistance", "ai", "set-ai"], ["agreements", "Agreement reminders", "clock", "set-agr"], ["backup", "Backup and restore", "download", "set-backup"], ["datamodel", "Data model", "board", "set-dm"], ["security", "Security", "lock", "set-sec"], ["integrations", "Integrations", intIcon, "set-int"]];
   };
   // The Company profile section is appended only when its flag is on; with it off, Settings has
@@ -2283,10 +2232,7 @@
     .concat(A.db && A.db.companyProfile ? [["companyknowledge", "Company profile", "sliders", "set-company-knowledge"]] : []);
   // FOR-28 S1: four tabs (General, People, Security, Connections). Each tab links to its first section (no new routes).
   // The optional Company profile section folds into General when its flag is on.
-  // LEGACY_FEATURES=settings-tabs restores #49 tab names/split (Data & Backups, Integrations icon=external).
-  const SETTINGS_TABS_BASE = () => (A.legacy && A.legacy("settings-tabs")
-    ? [["General", "sliders", ["profile", "ai", "agreements"]], ["Users & Permissions", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Data & Backups", "download", ["datamodel", "backup"]], ["Integrations", "external", ["integrations"]]]
-    : [["General", "sliders", ["profile", "ai", "agreements", "datamodel", "backup"]], ["People", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Connections", "list", ["integrations"]]]);
+  const SETTINGS_TABS_BASE = () => [["General", "sliders", ["profile", "ai", "agreements", "datamodel", "backup"]], ["People", "user", ["users", "permissions"]], ["Security", "lock", ["security"]], ["Connections", "list", ["integrations"]]];
   const SETTINGS_TABS = () => {
     const tabs = SETTINGS_TABS_BASE().map(([label, ic, keys]) => [label, ic, keys.slice()]);
     if (A.db && A.db.companyProfile) tabs[0][2].splice(1, 0, "companyknowledge");
@@ -3045,8 +2991,6 @@
     return (sub ? t.replace(String(sub.textContent || ""), "") : t).replace(/\s+/g, " ").trim() || "Dashboard card";
   };
   const foldDashboard = el => {
-    // LEGACY_FEATURES=dash-customize also restores #49 no-fold cards (D40).
-    if (A.legacy && A.legacy("dash-customize")) return;
     const grid = el.querySelector(".dash-grid");
     if (!grid || !A.ui.foldCards) return;
     const wraps = () => Array.from(grid.children).filter(w => w.classList && w.classList.contains("dash-a"));
@@ -3677,39 +3621,8 @@
     menus.forEach(m => { if (!m.menu.hidden && !m.menu.contains(e.target) && !m.btn.contains(e.target)) m.close(false); });
   });
 
-  // ----- rail: hover/focus opens it; under 900px it is a drawer. LEGACY_FEATURES=nav-pin restores applyPin / Keep navigation. -----
+  // ----- rail: hover/focus opens it; under 900px it is a drawer. -----
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
-  function ensureRailPin() {
-    if (!A.legacy || !A.legacy("nav-pin")) return null;
-    const rail = $("#rail");
-    if (!rail) return null;
-    let foot = $(".rail-foot", rail);
-    if (!foot) {
-      foot = document.createElement("div");
-      foot.className = "rail-foot";
-      rail.appendChild(foot);
-    }
-    let pin = $("#rail-pin", foot);
-    if (!pin) {
-      pin = document.createElement("button");
-      pin.type = "button";
-      pin.className = "rail-pin";
-      pin.id = "rail-pin";
-      pin.setAttribute("aria-pressed", "false");
-      pin.setAttribute("aria-label", "Keep navigation open");
-      pin.title = "Keep navigation open";
-      foot.appendChild(pin);
-    }
-    return pin;
-  }
-  function applyPin() {
-    if (!A.legacy || !A.legacy("nav-pin")) return;
-    const pin = ensureRailPin();
-    if (!pin) return;
-    const on = !!A.prefs.navPinned;
-    $("#shell").classList.toggle("nav-pinned", on);
-    pin.setAttribute("aria-pressed", String(on));
-  }
   function setDrawer(open, returnFocus) {
     const rail = $("#rail"), toggle = $("#rail-toggle");
     rail.classList.toggle("drawer-open", open);
@@ -3729,25 +3642,6 @@
     if (!rail.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
     else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
-  }
-  // Pin markup is injected after bootstrap (A.afterRefresh) so a site with LEGACY_FEATURES unset never gets a rail-foot.
-  function syncNavPin() {
-    if (!A.legacy || !A.legacy("nav-pin")) {
-      const foot = $(".rail-foot");
-      if (foot) foot.remove();
-      const shell = $("#shell");
-      if (shell) shell.classList.remove("nav-pinned");
-      void (A.prefs && A.prefs.navPinned);
-      return;
-    }
-    const pin = ensureRailPin();
-    if (!pin) return;
-    if (!pin.dataset.bound) {
-      pin.innerHTML = `${icon("pin")}<span class="lbl">Keep navigation open</span>`;
-      pin.addEventListener("click", () => { A.prefs.navPinned = !A.prefs.navPinned; A.savePrefs(); applyPin(); });
-      pin.dataset.bound = "1";
-    }
-    applyPin();
   }
   function initShell() {
     $("#rail-toggle").innerHTML = icon("menu");
@@ -4016,7 +3910,7 @@
   }
 
   // renderQuickCreate runs again after every refresh, so items that depend on bootstrap flags (New client) appear.
-  A.afterRefresh = () => { try { syncNavPin(); } catch (e) { /* never break a refresh */ } if (A.user) { syncImportMenuItems(); renderQuickCreate(); } if (A.aiAssistant) A.aiAssistant.syncTopButton(); };
+  A.afterRefresh = () => { if (A.user) { syncImportMenuItems(); renderQuickCreate(); } if (A.aiAssistant) A.aiAssistant.syncTopButton(); };
 
   async function boot() {
     const view = $("#view");

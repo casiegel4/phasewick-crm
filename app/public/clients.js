@@ -124,13 +124,9 @@
   // Batch 3: summary + tabs Pursuits / Files / People / Activity (+ Overview for settings).
   // Batch 2 C1/C2 kept: one Pursuits tab (Board/List) and one Files tab. Old tab names in a link
   // (#/clients/<id>/<tab>[/<view>] or ?tab=<tab>) still land on the merged tab with the matching view.
-  // LEGACY_FEATURES=client-tabs restores the #49 tab set (Pipeline, Pursuits, Contacts, …, Settings).
-  const clientTabsLegacyOn = () => !!(A.legacy && A.legacy("client-tabs"));
   const CLIENT_TABS_MAIN = ["pursuits", "files", "people", "activity", "overview"];
-  const CLIENT_TABS_LEGACY = ["pipeline", "pursuits", "contacts", "followups", "partners", "documents", "activity", "settings"];
-  const CLIENT_TABS = () => (clientTabsLegacyOn() ? CLIENT_TABS_LEGACY : CLIENT_TABS_MAIN);
-  // "pursuits" is the live tab key on main, so it is not an alias — bare #/.../pursuits (no /board|/list) is the old table tab.
-  // Under client-tabs, pipeline/contacts/… are live keys; main-era names alias onto them.
+  const CLIENT_TABS = () => CLIENT_TABS_MAIN;
+  // "pursuits" is the live tab key, so it is not an alias — bare #/.../pursuits (no /board|/list) is the old table tab.
   const TAB_ALIAS_MAIN = {
     __proto__: null,
     pipeline: ["pursuits", "board"], board: ["pursuits", "board"], list: ["pursuits", "list"],
@@ -138,40 +134,28 @@
     contacts: ["people"], followups: ["people"], partners: ["people"], team: ["people"],
     settings: ["overview"], more: ["overview"]
   };
-  const TAB_ALIAS_LEGACY = {
-    __proto__: null,
-    board: ["pipeline"], files: ["documents"], docs: ["documents"],
-    people: ["contacts"], team: ["contacts"], overview: ["settings"], more: ["settings"]
-  };
-  // Deep-link focus inside People (old contacts/followups/partners hashes) or Overview (settings) — main only.
+  // Deep-link focus inside People (old contacts/followups/partners hashes) or Overview (settings).
   const PEOPLE_FOCUS = { __proto__: null, contacts: "contacts", followups: "followups", partners: "partners", team: "contacts" };
   const normalizeClientTab = (raw, view) => {
     const key = String(raw || "").toLowerCase();
-    const legacy = clientTabsLegacyOn();
     const tabs = CLIENT_TABS();
-    const aliasMap = legacy ? TAB_ALIAS_LEGACY : TAB_ALIAS_MAIN;
-    const alias = aliasMap[key];
+    const alias = TAB_ALIAS_MAIN[key];
     const tab = alias ? alias[0] : (tabs.includes(key) ? key : "");
     if (!tab) return null;
     const v = String(view || "").toLowerCase();
-    // Main pursuits tab still accepts board/list; legacy pipeline is the board and pursuits is the list.
-    const pview = (!legacy && tab === "pursuits")
+    // The pursuits tab accepts board/list.
+    const pview = tab === "pursuits"
       ? (v === "board" || v === "list" ? v : (alias && alias[1]) || "")
       : "";
-    const focus = (!legacy && tab === "people") ? (PEOPLE_FOCUS[key] || (v && PEOPLE_FOCUS[v]) || "") : "";
+    const focus = tab === "people" ? (PEOPLE_FOCUS[key] || (v && PEOPLE_FOCUS[v]) || "") : "";
     return { tab, view: pview, focus };
   };
   const clientTabFromHash = () => {
     const parts = hashParts();
-    const legacy = clientTabsLegacyOn();
     if (parts[2]) {
       const raw = String(parts[2] || "").toLowerCase();
-      // Main: old deep link #/clients/<id>/pursuits was the table tab; with /board or /list prefer that view.
-      if (!legacy && raw === "pursuits" && !parts[3]) return { tab: "pursuits", view: "list" };
-      // Legacy: #/.../pursuits/board → pipeline; #/.../pursuits/list → pursuits.
-      if (legacy && raw === "pursuits" && (parts[3] === "board" || parts[3] === "list")) {
-        return { tab: parts[3] === "board" ? "pipeline" : "pursuits", view: "", focus: "" };
-      }
+      // Old deep link #/clients/<id>/pursuits was the table tab; with /board or /list prefer that view.
+      if (raw === "pursuits" && !parts[3]) return { tab: "pursuits", view: "list" };
       return normalizeClientTab(parts[2], parts[3]);
     }
     const h = String(location.hash || "");
@@ -180,7 +164,7 @@
     const q = new URLSearchParams(h.slice(qi + 1));
     if (!q.get("tab")) return null;
     const t = String(q.get("tab") || "").toLowerCase();
-    if (!legacy && t === "pursuits" && !q.get("view")) return { tab: "pursuits", view: "list" };
+    if (t === "pursuits" && !q.get("view")) return { tab: "pursuits", view: "list" };
     return normalizeClientTab(q.get("tab"), q.get("view"));
   };
   const CP_MODE_KEY = "clientPursuitsMode";
@@ -192,8 +176,7 @@
   };
   // Keeps the address bar on the tab being shown, so reloads, Back and shared links reopen it.
   const writeClientTabHash = (clientId, tab, view) => {
-    const legacy = clientTabsLegacyOn();
-    const viewBit = (!legacy && tab === "pursuits" && view) ? `/${view}` : "";
+    const viewBit = (tab === "pursuits" && view) ? `/${view}` : "";
     const next = `#/clients/${encodeURIComponent(clientId)}/${tab}${viewBit}`;
     if (location.hash !== next && typeof history !== "undefined" && history.replaceState) {
       try { history.replaceState(null, "", next); } catch (e) { /* ignore */ }
@@ -597,11 +580,10 @@
     const r = client.rollups || { pursuitCount: 0, openCount: 0, tcvSum: 0, targetSum: 0, byStage: {}, nextDue: null };
     const editable = canEditClient(client);
     const deletable = canDeleteClient(client);
-    const legacyTabs = clientTabsLegacyOn();
     const fromHash = clientTabFromHash();
     const saved = normalizeClientTab(clientTabState[client.id]);
     const canActivity = A.can("viewActivity");
-    const defaultTab = legacyTabs ? "pipeline" : "pursuits";
+    const defaultTab = "pursuits";
     let activeTab = (fromHash && fromHash.tab) || (saved && saved.tab) || defaultTab;
     if (activeTab === "activity" && !canActivity) activeTab = defaultTab;
     if (!CLIENT_TABS().includes(activeTab) || (activeTab === "activity" && !canActivity)) activeTab = defaultTab;
@@ -611,27 +593,14 @@
     // Files tab badge: uploads are added after load.
     const filesCount = 0;
     const activityCount = (client.recentActivity || []).length;
-    const followupsCount = (client.followups || []).filter(f => !f.done).length;
-    const partnersCount = (client.partners || []).length;
 
-    const tabDefs = legacyTabs
-      ? [
-        { key: "pipeline", label: "Pipeline", count: r.pursuitCount },
-        { key: "pursuits", label: "Pursuits", count: r.pursuitCount },
-        { key: "contacts", label: "Contacts", count: peopleCount },
-        { key: "followups", label: "Follow-ups", count: followupsCount },
-        { key: "partners", label: "Partners", count: partnersCount },
-        { key: "documents", label: "Documents", count: filesCount },
-        ...(canActivity ? [{ key: "activity", label: "Activity", count: activityCount }] : []),
-        { key: "settings", label: "Settings" }
-      ]
-      : [
-        { key: "pursuits", label: "Pursuits", count: r.pursuitCount },
-        { key: "files", label: "Files", count: filesCount },
-        { key: "people", label: "People", count: peopleCount },
-        ...(canActivity ? [{ key: "activity", label: "Activity", count: activityCount }] : []),
-        { key: "overview", label: "Overview" }
-      ];
+    const tabDefs = [
+      { key: "pursuits", label: "Pursuits", count: r.pursuitCount },
+      { key: "files", label: "Files", count: filesCount },
+      { key: "people", label: "People", count: peopleCount },
+      ...(canActivity ? [{ key: "activity", label: "Activity", count: activityCount }] : []),
+      { key: "overview", label: "Overview" }
+    ];
     if (!tabDefs.some(t => t.key === activeTab)) activeTab = defaultTab;
 
     el.innerHTML = `
@@ -654,7 +623,7 @@
         <div class="tiles kpi-strip client-kpis" aria-label="Client summary">
           <div class="tile"><div class="label">Pursuits</div><div class="value">${esc(A.fmtNum(r.pursuitCount))}</div><div class="hint">${esc(A.plural(r.openCount, "open", "open"))}</div></div>
           <div class="tile"><div class="label">Open pursuits</div><div class="value">${esc(A.fmtNum(r.openCount))}</div><div class="hint">active pipeline</div></div>
-          <div class="tile"><div class="label">${esc(A.valueLabel() === "TCV" ? "Valued TCV" : `${A.valueLabel()} (valued)`)}</div><div class="value">${esc(A.fmtMoney(r.tcvSum))}</div><div class="hint" title="Unvalued pursuits (no value, IDIQ, GWAC or unfunded) are not included in this total">${A.legacy && A.legacy("value-label") ? "excluding $1 placeholders" : "valued only"}</div></div>
+          <div class="tile"><div class="label">${esc(A.valueLabel() === "TCV" ? "Valued TCV" : `${A.valueLabel()} (valued)`)}</div><div class="value">${esc(A.fmtMoney(r.tcvSum))}</div><div class="hint" title="Unvalued pursuits (no value, IDIQ, GWAC or unfunded) are not included in this total">valued only</div></div>
           <div class="tile"><div class="label">Target $</div><div class="value">${esc(A.fmtMoney(r.targetSum))}</div><div class="hint">${esc(A.valueLabel())} × Target %</div></div>
           <div class="tile"><div class="label">Next due</div><div class="value">${r.nextDue ? esc(A.fmtDate(r.nextDue)) : "–"}</div><div class="hint">${r.nextDue ? esc(A.fmtLong(r.nextDue)) : "no upcoming deadline"}</div></div>
         </div>
@@ -669,7 +638,6 @@
         })}
       </div>
       <div id="client-tab-panel" role="tabpanel" aria-labelledby="client-tabs-${esc(activeTab)}"></div>
-      ${legacyTabs ? `<div data-client-files-host></div>` : ""}
       ${A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? `<div class="client-ask-ai">${A.aiAssistant.boxHtml("client", client.id)}</div>` : ""}`;
 
     const editBtn = el.querySelector("[data-client-edit]");
@@ -692,20 +660,11 @@
       clientTabState[client.id] = key;
       if (fromUser) {
         peopleFocus = "";
-        writeClientTabHash(client.id, key, (!legacyTabs && key === "pursuits") ? pursuitsView : "");
+        writeClientTabHash(client.id, key, key === "pursuits" ? pursuitsView : "");
       } else if (norm.focus) {
         peopleFocus = norm.focus;
       }
-      if (legacyTabs) {
-        if (key === "pipeline") renderClientBoard(panel, client);
-        else if (key === "pursuits") renderClientPursuits(panel, client);
-        else if (key === "contacts") renderClientContacts(panel, client);
-        else if (key === "followups") renderClientFollowups(panel, client);
-        else if (key === "partners") renderClientPartners(panel, client);
-        else if (key === "documents") renderClientDocuments(panel, client);
-        else if (key === "activity") renderClientActivity(panel, client);
-        else if (key === "settings") renderClientSettings(panel, client, editable, () => renderClientHome(el, client.id));
-      } else if (key === "pursuits") renderClientPursuitsTab(panel, client, pursuitsView, setPursuitsView);
+      if (key === "pursuits") renderClientPursuitsTab(panel, client, pursuitsView, setPursuitsView);
       else if (key === "files") renderClientFilesTab(panel, client, el, editable);
       else if (key === "people") renderClientPeople(panel, client, peopleFocus);
       else if (key === "activity") renderClientActivity(panel, client);
@@ -715,27 +674,6 @@
     const tabList = el.querySelector("#client-tabs");
     if (tabList) A.ui.bindTabs(tabList, (key, tab) => renderTab(key, tab, true));
     renderTab(activeTab);
-
-    // #49: the Files card sits below the tabs when client-tabs is on.
-    if (legacyTabs) {
-      const filesHost = el.querySelector("[data-client-files-host]");
-      let refreshFiles = null;
-      if (filesHost && A.clientFiles && A.clientFiles.enabled && A.clientFiles.enabled()) {
-        refreshFiles = async () => {
-          if (!filesHost.isConnected) return;
-          try {
-            const data = await A.clientFiles.loadFiles(client.id);
-            if (!filesHost.isConnected) return;
-            const fileOpts = {};
-            filesHost.innerHTML = A.clientFiles.filesSectionHtml(data, client, fileOpts);
-            A.clientFiles.bindClientFiles(filesHost.querySelector("[data-client-files]"), client, refreshFiles, fileOpts);
-          } catch (err) {
-            filesHost.innerHTML = `<div class="card"><p class="err-text small">${esc(err.message || "Could not load files.")}</p></div>`;
-          }
-        };
-        refreshFiles();
-      }
-    }
   }
 
   // ---------- Pursuits tab: one tab, Board/List toggle (Batch 2 C2) ----------
@@ -1274,13 +1212,6 @@
     panel.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners on ${esc(client.name)}'s pursuits</caption>
       <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Pursuits</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
-  }
-
-  // LEGACY_FEATURES=client-tabs: #49 Documents tab. It shows LinkedIn (if linkedinImport) or just the Files-card note;
-  // uploads stay in the Files card below.
-  function renderClientDocuments(panel, client) {
-    const note = `<p class="small muted client-docs-note">Files uploaded directly to this client are in the Files card below.</p>`;
-    panel.innerHTML = linkedinImportOn() ? `${linkedinSectionHtml(client)}${note}` : note;
   }
 
   function renderClientActivity(panel, client) {

@@ -293,26 +293,8 @@
     render(el) {
       const open = responses().filter(r => !isClosed(r));
       const lv = r => countdown(r).level;
-      const legacyRespond = !!(A.legacy && A.legacy("respond-legacy"));
-      // LEGACY_FEATURES=list-inline: filter chips start visible (Filters panel/button remain).
-      const listInline = !!(A.legacy && A.legacy("list-inline"));
       // Batch 2 RB2: one summary line instead of KPI tiles; the same due/overdue counts stay clickable presets.
-      // LEGACY_FEATURES=respond-legacy restores #49 Ready tile + inline rb-note disclaimer (D30/D31).
       const summaryLine = () => {
-        if (legacyRespond) {
-          const readyN = open.filter(r => r.status === "Ready for review").length;
-          const groupTile = g => {
-            const items = open.filter(r => g.kinds.includes(r.kind)), late = items.filter(r => lv(r) === "late").length;
-            return `<div class="tile"><div class="label">${esc(g.label)}</div><div class="rb-metrics">
-              <button type="button" class="rb-metric" data-action="rb-view" data-group="${esc(g.key)}" data-late="0" aria-pressed="${esc(String(S.group === g.key && !S.late))}"><span class="rb-metric-n">${esc(A.fmtNum(items.length))}</span><span class="rb-metric-lbl">due</span></button>
-              <button type="button" class="rb-metric rb-gm-late${late ? " is-late" : ""}" data-action="rb-view" data-group="${esc(g.key)}" data-late="1" aria-pressed="${esc(String(S.group === g.key && S.late))}"><span class="rb-metric-n">${esc(A.fmtNum(late))}</span><span class="rb-metric-lbl">overdue</span></button>
-            </div></div>`;
-          };
-          return `<div class="tiles rb-tiles">
-          ${A.RB_GROUPS.filter(g => g.key !== "partner" || open.some(r => g.kinds.includes(r.kind))).map(groupTile).join("")}
-          <div class="tile rb-ready"><div class="label">Ready for review</div><div class="rb-metrics"><div class="rb-metric is-static"><span class="rb-metric-n">${esc(A.fmtNum(readyN))}</span><span class="rb-metric-lbl">waiting</span></div></div><div class="hint">waiting on a reviewer</div></div>
-        </div>`;
-        }
         const groups = A.RB_GROUPS.filter(g => g.key !== "partner" || open.some(r => g.kinds.includes(r.kind)));
         const parts = groups.map(g => {
           const items = open.filter(r => g.kinds.includes(r.kind)), late = items.filter(r => lv(r) === "late").length;
@@ -330,17 +312,16 @@
         presets: [{ key: "open", label: "Open", set: {} }, ...(mineOwner ? [{ key: "mine", label: "Mine", set: { owner: mineOwner } }] : []),
           { key: "ready", label: "Ready for review", set: { status: "Ready for review" } }, { key: "sent", label: "Sent", set: { status: "Sent" } }, { key: "skipped", label: "Skipped", set: { status: "Skipped" } }] };
       el.innerHTML = `
-        <div class="page-head"><div><h1>Respond-by</h1><p>RFIs, market surveys, sources-sought notices, solicitations and partner requests, soonest due first. The first to respond often wins.${legacyRespond ? "" : `
-          <button type="button" class="icon-btn sm bare rb-info" title="${esc(disclaimer)}" aria-label="${esc(disclaimer)}">${icon("info")}</button>`}</p></div>
+        <div class="page-head"><div><h1>Respond-by</h1><p>RFIs, market surveys, sources-sought notices, solicitations and partner requests, soonest due first. The first to respond often wins.
+          <button type="button" class="icon-btn sm bare rb-info" title="${esc(disclaimer)}" aria-label="${esc(disclaimer)}">${icon("info")}</button></p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="rb-new">${icon("plus")}New item</button>` : ""}</div></div>
         ${readOnlyNote()}
         ${summaryLine()}
-        ${legacyRespond ? `<p class="small muted rb-note">${esc(disclaimer)}</p>` : ""}
         ${indexTabs(tabs)}
         <div class="toolbar rb-toolbar list-toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search Respond-by" placeholder="Search title, org, kind" value="${esc(S.q || "")}"></div>
-          <button type="button" class="btn ghost sm rb-filters-btn list-filters-btn" data-rb-filters aria-expanded="${esc(listInline)}" aria-controls="rb-filters-panel">${icon("filter")}Filters<span class="rb-filters-n" hidden></span></button>
-          <div class="rb-filters-panel list-filters-panel${listInline ? "" : " is-collapsed"}" id="rb-filters-panel" role="group" aria-label="Respond-by filters"${listInline ? "" : " hidden"}>
+          <button type="button" class="btn ghost sm rb-filters-btn list-filters-btn" data-rb-filters aria-expanded="false" aria-controls="rb-filters-panel">${icon("filter")}Filters<span class="rb-filters-n" hidden></span></button>
+          <div class="rb-filters-panel list-filters-panel is-collapsed" id="rb-filters-panel" role="group" aria-label="Respond-by filters" hidden>
             ${filterChip("owner", "Owner", rbOwnerOpts, S.owner, "All owners")}
             ${filterChip("status", "Status", A.RB_STATUSES, S.status, "Any status")}
             ${filterChip("group", "Type", A.RB_GROUPS.map(g => ({ value: g.key, label: g.label })), S.group, "All types")}

@@ -235,9 +235,9 @@ figure.fig.wide2 img { max-height:4.2in; }
 <p><strong>Follow-ups</strong> are simple reminders — a call, email, meeting or task — tied to a partner, contact or pursuit, with a due date, an owner, notes, and a done/not-done state. Three tiles at the top show your overdue count, the whole team's overdue count, and what's due in the next 7 days. View tabs switch between <strong>Open</strong>, <strong>Mine</strong>, <strong>Overdue</strong> and <strong>Done</strong>; the toolbar adds owner and status filters and an <strong>Overdue only</strong> toggle.</p>
 <p>Click <strong>New follow-up</strong> to add one — type what needs doing, pick a type (<strong>Call</strong>, <strong>Email</strong>, <strong>Meeting</strong> or <strong>Task</strong>), a due date, an owner, and link it to at least one partner, contact or pursuit, with optional notes. A <strong>Follow-ups</strong> card also appears on every partner, contact and pursuit page so you can add one right from the record it concerns. Check the circle next to a follow-up to mark it done.</p>
 <h2>Respond-by</h2>
-<figure class="fig"><img src="assets/14-respond-by.png" alt=""><figcaption><span>Figure 16</span>The Respond-by queue, with the type tiles and the draft reply dialog open.</figcaption></figure>
+<figure class="fig"><img src="assets/14-respond-by.png" alt=""><figcaption><span>Figure 16</span>The Respond-by queue, with the summary line and the draft reply dialog open.</figcaption></figure>
 
-<p><strong>Respond-by</strong> is the queue of RFIs, market surveys, sources-sought notices, solicitations and partner requests — everything with a deadline that needs a written reply — sorted soonest due first, with a live countdown on each. Tiles at the top group items by type (RFI/Market survey, Sources sought, Solicitation, and Partner request when there are any), each showing how many are due and how many are overdue, plus a tile for items <strong>Ready for review</strong>.</p>
+<p><strong>Respond-by</strong> is the queue of RFIs, market surveys, sources-sought notices, solicitations and partner requests — everything with a deadline that needs a written reply — sorted soonest due first, with a live countdown on each. A summary line at the top groups items by type (RFI/Market survey, Sources sought, Solicitation, and Partner request when there are any), each showing how many are due and how many are overdue, plus how many are <strong>Ready for review</strong>. Click a count to show just those items.</p>
 <p>Every item moves through a status: <strong>New</strong> → <strong>Drafting</strong> → <strong>Ready for review</strong> → <strong>Sent</strong>, or <strong>Skipped</strong>. Click an item's status badge to change it with the <strong>Change status</strong> dialog. Click an item's title (or <strong>Edit draft</strong>) to open the <strong>Draft reply</strong> dialog: it starts from a fixed, fictional placeholder template written for that type of item, which you edit directly in the box provided, then <strong>Save draft</strong>, or just <strong>Copy</strong> it to paste elsewhere.</p>
 <blockquote class="note"><p><strong>Note</strong> Phasewick never sends anything on your behalf. <strong>Mark as sent</strong> only records that a person sent the reply somewhere else outside the app — the confirmation dialog says so plainly before you confirm it.</p>
 </blockquote>
@@ -290,8 +290,8 @@ figure.fig.wide2 img { max-height:4.2in; }
 <p>A <strong>Recent imports</strong> table at the bottom of the page lists every import batch: when it ran, what kind, the file name, how many rows, who ran it, and its status. <strong>Undo this import</strong> removes every record that batch added — in one step, recorded in the activity log. Undo removes the whole batch exactly as it was added, even if some of those records have since been edited by someone else, so use it with that in mind. Undo does <strong>not</strong> restore anything that existed before the import or reverse any other kind of change — it only takes back that one import.</p>
 </section><section class="chapter"><h1 id="s14"><span class="num">14</span>Backups (Admin)</h1>
 
-<p>Settings → <strong>Data &amp; Backups</strong> → <strong>Backup and restore</strong> gives Admins (or anyone an Admin grants the right to) two tools.</p>
-<figure class="fig"><img src="assets/23-backups.png" alt=""><figcaption><span>Figure 22</span>Settings > Data & Backups, with the Backup and restore card.</figcaption></figure>
+<p>Settings → <strong>General</strong> → <strong>Backup and restore</strong> gives Admins (or anyone an Admin grants the right to) two tools.</p>
+<figure class="fig"><img src="assets/23-backups.png" alt=""><figcaption><span>Figure 22</span>Settings > General, with the Backup and restore card.</figcaption></figure>
 
 <p><strong>Export all</strong> downloads one file holding a complete copy of Phasewick's data: every partner, contact, pursuit, Respond-by item, follow-up, import record, setting, role permission, roadmap item, proposal section and template, client, client file list, and the activity log — along with the list of user accounts, but never their passwords. Sign-in sessions are never included either. Every export is itself recorded in the activity log.</p>
 <p><strong>Restore from a backup</strong> replaces all of that data with a chosen file's copy, in one all-or-nothing step. Choose a file and Phasewick checks it first automatically, showing a table of how many rows of each kind exist <strong>now</strong> versus <strong>after the restore</strong>, and flags any links in the file that point to records it doesn't have (those links are simply cleared rather than causing a failure). Type the word <strong>RESTORE</strong> into the confirmation box to enable the red <strong>Restore backup</strong> button.</p>
@@ -406,11 +406,11 @@ figure.fig.wide2 img { max-height:4.2in; }
 <blockquote class="note"><p><strong>Note</strong> The grid in Settings lists <strong>Import opportunities</strong> as its own right. On this install the <strong>Import</strong> page offers partners and contacts.</p>
 </blockquote>
 <p>A <strong>Member</strong> can add most kinds of records but can only edit or delete the ones they personally created; everything else is read-only to them. A <strong>Viewer</strong> can look at almost everything but change nothing at all.</p>
-<p>An Admin can fine-tune these defaults for any role (except the Admin role's own locked abilities) under Settings → <strong>Users &amp; Permissions</strong> → <strong>Role permissions</strong> — a grid of checkboxes, one row per ability, one column per role — with a <strong>Reset to defaults</strong> button to undo any customization. Whoever is set as the account's owner always keeps every ability, no matter what the grid says, so the system can never be locked out of its own settings.</p>
+<p>An Admin can fine-tune these defaults for any role (except the Admin role's own locked abilities) under Settings → <strong>People</strong> → <strong>Role permissions</strong> — a grid of checkboxes, one row per ability, one column per role — with a <strong>Reset to defaults</strong> button to undo any customization. Whoever is set as the account's owner always keeps every ability, no matter what the grid says, so the system can never be locked out of its own settings.</p>
 <h2>The Users area (Admin)</h2>
-<figure class="fig"><img src="assets/22-users.png" alt=""><figcaption><span>Figure 23</span>Settings > Users & Permissions, showing the table of people with their roles and row actions, with the role permissions grid below.</figcaption></figure>
+<figure class="fig"><img src="assets/22-users.png" alt=""><figcaption><span>Figure 23</span>Settings > People, showing the table of people with their roles and row actions, with the role permissions grid below.</figcaption></figure>
 
-<p>Settings → <strong>Users &amp; Permissions</strong> → <strong>Users</strong> lists everyone with an account, their role (changeable right there in a dropdown), and their status. Click <strong>New user</strong> to add someone: their name, email, role, and a starting password of at least 12 characters, which you then share with them directly.</p>
+<p>Settings → <strong>People</strong> → <strong>Users</strong> lists everyone with an account, their role (changeable right there in a dropdown), and their status. Click <strong>New user</strong> to add someone: their name, email, role, and a starting password of at least 12 characters, which you then share with them directly.</p>
 <p>Per-person actions appear on each row as needed: <strong>Unlock</strong> (if they're currently locked out), <strong>Reset password</strong> (generates a new one-time password shown once in a dialog, which signs them out everywhere), <strong>Reset MFA</strong> (turns off their two-step sign-in after you've confirmed it's really them), and <strong>Deactivate</strong>/<strong>Reactivate</strong>.</p>
 </section><section class="chapter"><h1 id="s16"><span class="num">16</span>Activity log and Financial</h1>
 
@@ -523,19 +523,19 @@ figure.fig.wide2 img { max-height:4.2in; }
 </tr>
 <tr>
 <td>Back up everything</td>
-<td>Settings → <strong>Data &amp; Backups</strong> → <strong>Download backup (JSON)</strong></td>
+<td>Settings → <strong>General</strong> → <strong>Download backup (JSON)</strong></td>
 </tr>
 <tr>
 <td>Restore from a backup</td>
-<td>Settings → <strong>Data &amp; Backups</strong> → choose file → type <strong>RESTORE</strong></td>
+<td>Settings → <strong>General</strong> → choose file → type <strong>RESTORE</strong></td>
 </tr>
 <tr>
 <td>Add a person (Admin)</td>
-<td>Settings → <strong>Users &amp; Permissions</strong> → <strong>New user</strong></td>
+<td>Settings → <strong>People</strong> → <strong>New user</strong></td>
 </tr>
 <tr>
 <td>Change what a role can do (Admin)</td>
-<td>Settings → <strong>Users &amp; Permissions</strong> → <strong>Role permissions</strong></td>
+<td>Settings → <strong>People</strong> → <strong>Role permissions</strong></td>
 </tr>
 <tr>
 <td>See who did what</td>

@@ -14,7 +14,7 @@ import { brandDir } from "../src/brands/index.js";
 import { ADMIN, login, setup } from "./helpers.js";
 
 const IQSIG_PUBLIC = path.join(brandDir("iqsig"), "public");
-const iqsigVars = { APP_NAME: "Phasewick", CHAT_HOME_ENABLED: "1", AI_ASSISTANT_ENABLED: "1", ROADMAP_FLOW_ENABLED: "1" };
+const iqsigVars = { APP_NAME: "Phasewick", AI_ASSISTANT_ENABLED: "1", ROADMAP_FLOW_ENABLED: "1" };
 const IQ_FILES = [...IQSIG_APP_STYLES, ...IQSIG_APP_SCRIPTS];
 
 test("brand registry: the IQ Sig layer is the only layer and every config maps to it", () => {

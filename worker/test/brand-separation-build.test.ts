@@ -1,6 +1,6 @@
 // Brand separation, checked on the real Worker bundle. We run scripts/build-assets.mjs the way wrangler.jsonc does
 // into a temp folder, then bundle src/index.ts with esbuild against that output, as wrangler would. The test checks the
-// bundle holds the IQ Sig layer (so a broken build can't pass by being empty) and holds no Bid Desk marker.
+// bundle holds the IQ Sig layer (so a broken build can't pass by being empty) and holds nothing from another product.
 // Assertions report what leaked, never file bodies.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -69,7 +69,7 @@ const layerSources = (inputs: string[], brand: Brand) => inputs.filter(p => p.st
 const servedPaths = (text: string) => new Set([...text.matchAll(/"(\/[^"\s]+)": \{ type: "/g)].map(m => m[1]));
 
 // This repository carries one site's brand layer. The tests check the bundle holds it, that no other layer exists to
-// leak in, and that no Bid Desk name, site or feature marker reached the bundle.
+// leak in, and that no other product's brand folder, email assets or feature code reached the bundle.
 test("iqsig bundle holds its own brand layer", async () => {
   const { text, inputs } = await bundleFor("iqsig");
   assert.ok(inputs.length > 50, "expected a real Worker graph");
@@ -87,10 +87,14 @@ test("the repository holds no other brand layer", () => {
   }
 });
 
-test("iqsig bundle has no Bid Desk email assets, Bid Desk manual or Bid Desk-only assets", async () => {
+test("iqsig bundle has no other brand folder, email assets or removed feature code", async () => {
   const { text, inputs } = await bundleFor("iqsig");
   assert.deepEqual(inputs.filter(p => /brands\/(?!iqsig\/)/.test(p)), [], "no source from another brand layer");
-  for (const marker of ["/brand/bid-desk/", "/brand/ppp/", "Bid-Desk-User-Guide", "brands/bid-desk", "Bid Desk", "siegel.crmpicks.org", "phasewick-siegel", "GoColosseum", "gocolosseum", "OneDrive", "cobrand"]) {
+  // Phasewick's own brand files sit directly under /brand/; a subfolder there would be another product's.
+  assert.deepEqual([...servedPaths(text)].filter(p => /^\/brand\/[^/]+\//.test(p)), [], "no brand subfolders");
+  const hosts = new Set([...text.matchAll(/\b([a-z0-9-]+)\.crmpicks\.org\b/g)].map(m => m[1]));
+  assert.deepEqual([...hosts].filter(h => h !== "iqsig"), [], "only the Phasewick site's host");
+  for (const marker of ["OneDrive", "onedrive", "cobrand", "challenge-docs", "LEGACY_FEATURES"]) {
     assert.equal(text.split(marker).length - 1, 0, `iqsig bundle holds "${marker}"`);
   }
   assert.match(text, /EMAIL_ASSETS = \{\}/);

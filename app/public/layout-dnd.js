@@ -323,38 +323,35 @@
     }
 
     // 4. FOR-28 D2: "Customize layout" lives in a … menu so the greeting row stays uncrowded.
-    // LEGACY_FEATURES=dash-customize: show the button inline (no … menu), matching #49.
     let customizing = false;
     let currentLayoutRow = null;
-    const legacyDash = !!(A.legacy && A.legacy("dash-customize"));
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
     toggleBtn.className = "btn ghost";
     toggleBtn.setAttribute("data-dash-customize", "1");
     toggleBtn.setAttribute("aria-pressed", "false");
-    if (!legacyDash) { toggleBtn.hidden = true; toggleBtn.tabIndex = -1; }
+    toggleBtn.hidden = true;
+    toggleBtn.tabIndex = -1;
     toggleBtn.innerHTML = `${A.icon ? A.icon("sliders") : ""}Customize layout`;
     headActions.insertBefore(toggleBtn, headActions.firstChild);
-    if (!legacyDash) {
-      const moreBtn = document.createElement("button");
-      moreBtn.type = "button";
-      moreBtn.className = "btn ghost";
-      moreBtn.setAttribute("data-dash-more", "1");
-      moreBtn.setAttribute("aria-haspopup", "menu");
-      moreBtn.setAttribute("aria-expanded", "false");
-      moreBtn.setAttribute("aria-label", "More dashboard actions");
-      moreBtn.innerHTML = `${A.icon ? A.icon("more") : "…"}<span class="sr-only">More</span>`;
-      headActions.insertBefore(moreBtn, toggleBtn);
-      moreBtn.addEventListener("click", e => {
-        e.preventDefault();
-        if (!A.ui || !A.ui.menu) { toggleBtn.click(); return; }
-        A.ui.menu(moreBtn, [{
-          label: customizing ? "Done customizing" : "Customize layout",
-          icon: "sliders",
-          onSelect: () => toggleBtn.click()
-        }]);
-      });
-    }
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "btn ghost";
+    moreBtn.setAttribute("data-dash-more", "1");
+    moreBtn.setAttribute("aria-haspopup", "menu");
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.setAttribute("aria-label", "More dashboard actions");
+    moreBtn.innerHTML = `${A.icon ? A.icon("more") : "…"}<span class="sr-only">More</span>`;
+    headActions.insertBefore(moreBtn, toggleBtn);
+    moreBtn.addEventListener("click", e => {
+      e.preventDefault();
+      if (!A.ui || !A.ui.menu) { toggleBtn.click(); return; }
+      A.ui.menu(moreBtn, [{
+        label: customizing ? "Done customizing" : "Customize layout",
+        icon: "sliders",
+        onSelect: () => toggleBtn.click()
+      }]);
+    });
 
     const bar = document.createElement("div");
     bar.className = "dash-layout-bar card";

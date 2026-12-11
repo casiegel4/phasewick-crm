@@ -20,17 +20,14 @@ test("C1: no co-brand chips or co-brand styles in this site", () => {
   assert.doesNotMatch(css, /cobrand/);
 });
 
-// ---------- C2: Keep navigation off by default; LEGACY_FEATURES=nav-pin restores ----------
-test("C2: Keep navigation gated on A.legacy(\"nav-pin\"); navPinned still in prefs base", () => {
+// ---------- C2: the Keep navigation pin is gone ----------
+test("C2: Keep navigation pin removed; navPinned still in prefs base", () => {
   const index = read("index.html");
   const client = read("client.js");
   const core = read("core.js");
   assert.doesNotMatch(index, /rail-pin|Keep navigation|rail-foot/);
-  assert.match(client, /A\.legacy\("nav-pin"\)/);
-  assert.match(client, /Keep navigation open/);
-  assert.match(client, /function applyPin\(/);
+  assert.doesNotMatch(client, /A\.legacy\(|Keep navigation open|function applyPin\(|rail-pin/);
   assert.match(core, /navPinned: false/);
-  assert.match(client, /void \(A\.prefs && A\.prefs\.navPinned\);/);
 });
 
 // ---------- C3: ui-select chevron no-repeat ----------

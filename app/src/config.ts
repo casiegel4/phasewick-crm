@@ -67,8 +67,6 @@ export interface Config {
   aiTimeZone: string;
   /** When true, enables the narrative company profile editor/API (COMPANY_PROFILE_ENABLED). Default off. */
   companyProfileEnabled: boolean;
-  /** Optional #49 legacy UI restores (LEGACY_FEATURES). Comma tokens; `all` enables every known token. Default [] = current main. */
-  legacyFeatures: string[];
   /** Locked QA/test account emails (QA_ACCOUNT_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = no locks. */
   qaAccountEmails: string[];
   /** CUI_MODE=1: the server refuses to start without the settings CUI needs, AI stays off and MFA is required. See hardening.ts. */
@@ -83,11 +81,9 @@ export interface Config {
 
 export const DEFAULT_APP_NAME = "Phasewick";
 import { DEFAULT_AI_TIME_ZONE, resolveAiTimeZone } from "./time-context.js";
-import { legacyList } from "./legacy-features.js";
 import { parseQaAccountEmails } from "./qa-accounts.js";
 import { parseHardening, parseTrustProxy } from "./hardening.js";
 export { DEFAULT_AI_TIME_ZONE } from "./time-context.js";
-export { legacyList, legacyOn, LEGACY_TOKENS, legacyBodyAttrs, type LegacyToken } from "./legacy-features.js";
 export { parseQaAccountEmails, isQaAccount, QA_RESET_MSG, QA_DEACTIVATE_MSG, QA_PASSWORD_MSG } from "./qa-accounts.js";
 
 const origin = (v: string | undefined) => {
@@ -156,7 +152,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     notifyEmailFrom: emailOr(env.NOTIFY_EMAIL_FROM, emailOr(env.WELCOME_EMAIL_FROM, "welcome@crmpicks.org")),
     aiTimeZone: resolveAiTimeZone(env.AI_TIME_ZONE || DEFAULT_AI_TIME_ZONE),
     companyProfileEnabled: flag(env.COMPANY_PROFILE_ENABLED),
-    legacyFeatures: legacyList(env.LEGACY_FEATURES),
     qaAccountEmails: parseQaAccountEmails(env.QA_ACCOUNT_EMAILS),
     ...hardening,
     trustProxy: parseTrustProxy(env.TRUST_PROXY),

@@ -267,8 +267,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       sampleNotices: config.sampleNotices,
       // FOR-28 G3: demo / fictional-data wording in the UI shows only in demo mode. Key absent when false.
       ...(config.demoMode ? { demoMode: true } : {}),
-      // Key absent when empty so the LEGACY_FEATURES-unset bootstrap stays byte-identical.
-      ...(config.legacyFeatures.length ? { legacy: config.legacyFeatures } : {}),
       // Brand layer extras (keys the active layer adds; a layer without a bootstrap hook adds none, so its bootstrap is unchanged).
       ...(brandLayerFor(config)?.bootstrap?.(config) ?? {})
     };

@@ -11,7 +11,6 @@ const SCRIPT = path.join(WORKER, "scripts", "build-assets.mjs");
 const GENERATED = path.join(WORKER, "src", "generated");
 
 const PHASEWICK_ONLY = "IQ Sig business development team";
-const OTHER_PRODUCT_ONLY = "live feed of GoColosseum Marketplace challenges";
 
 function runBuild(args: string[]) {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "user-manual-build-"));
@@ -26,8 +25,7 @@ test("build-assets default: manual.ts embeds Phasewick guide only; email-assets.
     const manual = fs.readFileSync(path.join(outDir, "manual.ts"), "utf8");
     assert.match(manual, /brand: "phasewick"/);
     assert.match(manual, new RegExp(PHASEWICK_ONLY));
-    assert.doesNotMatch(manual, /\bBid Desk\b/);
-    assert.doesNotMatch(manual, /GoColosseum Marketplace challenges/);
+    assert.deepEqual([...manual.matchAll(/\b([a-z0-9-]+)\.crmpicks\.org\b/g)].map(m => m[1]).filter(h => h !== "iqsig"), [], "only the Phasewick site's host");
     assert.equal(fs.readFileSync(path.join(outDir, "email-assets.ts"), "utf8"), defaultEmailAssets);
     for (const name of ["migrations.ts", "fixtures.ts"]) {
       assert.equal(fs.readFileSync(path.join(outDir, name), "utf8"), fs.readFileSync(path.join(GENERATED, name), "utf8"), name);
@@ -49,8 +47,7 @@ test("build-assets --email-assets: manual.ts still embeds the Phasewick guide; o
     const manual = fs.readFileSync(path.join(outDir, "manual.ts"), "utf8");
     assert.match(manual, /brand: "phasewick"/);
     assert.match(manual, new RegExp(PHASEWICK_ONLY));
-    assert.doesNotMatch(manual, new RegExp(OTHER_PRODUCT_ONLY));
-    assert.doesNotMatch(manual, /\bBid Desk\b/);
+    assert.doesNotMatch(manual, /OneDrive|challenge documents/i);
     // migrations.ts is unchanged.
     assert.equal(fs.readFileSync(path.join(outDir, "migrations.ts"), "utf8"), fs.readFileSync(path.join(GENERATED, "migrations.ts"), "utf8"), "migrations.ts");
   } finally {

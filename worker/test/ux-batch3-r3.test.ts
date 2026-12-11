@@ -13,13 +13,10 @@ test("Batch 3 r3: embedded scripts and CSS match app/public and carry client red
     assert.equal(ASSETS[`/${f}`].text, fs.readFileSync(PUBLIC + f, "utf8"), `${f}: run npm run typecheck (build-assets) after editing app/public`);
   }
   assert.match(ASSETS["/clients.js"].text!, /CLIENT_TABS_MAIN = \["pursuits", "files", "people", "activity", "overview"\]/);
-  assert.match(ASSETS["/clients.js"].text!, /A\.legacy\("client-tabs"\)/);
   assert.match(ASSETS["/clients.js"].text!, /function renderClientPeople/);
   assert.match(ASSETS["/clients.js"].text!, /canActivity/);
   assert.match(ASSETS["/saved-searches.js"].text!, /Saved views/);
   assert.match(ASSETS["/saved-searches.js"].text!, /Save view/);
-  assert.match(ASSETS["/saved-searches.js"].text!, /A\.legacy\("saved-search-label"\)/);
-  assert.match(ASSETS["/saved-searches.js"].text!, /Save search/);
   assert.match(ASSETS["/followups.js"].text!, /aria-label="Search follow-ups"/);
   assert.match(ASSETS["/respond.js"].text!, /data-rb-filters/);
   assert.match(ASSETS["/client.js"].text!, /data-pa-filters/);

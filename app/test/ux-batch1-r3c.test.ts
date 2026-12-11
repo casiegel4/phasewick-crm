@@ -17,9 +17,7 @@ test("IM1: Import page matches other pages; drop zone is the one control; no dem
   assert.match(css, /\.dropzone input\[type="file"\] \{[^}]*opacity:\s*0/);
   assert.match(client, /label class="sr-only" for="imp-file"/);
   assert.match(client, /First row must contain column names/);
-  // LEGACY_FEATURES=import-help restores the Phase 1 line; default path stays the short help.
-  assert.match(client, /A\.legacy\("import-help"\)/);
-  assert.match(client, /Fictional data only in Phase 1/);
+  assert.doesNotMatch(client, /Fictional data only in Phase 1/);
 });
 
 test("AL1: Show sign-ins switch; compact rows; Table default on desktop", () => {
@@ -37,14 +35,12 @@ test("AL1: Show sign-ins switch; compact rows; Table default on desktop", () => 
 
 test("S1: four Settings tabs; in-app icons; FOR-22 owner sentence said once", () => {
   const client = read("client.js");
-  // Default (LEGACY_FEATURES unset) keeps the four-tab IA; settings-tabs restores #49 names/icons.
   assert.match(client, /\["General", "sliders", \["profile", "ai", "agreements", "datamodel", "backup"\]\]/);
   assert.match(client, /\["People", "user", \["users", "permissions"\]\]/);
   assert.match(client, /\["Connections", "list", \["integrations"\]\]/);
-  assert.match(client, /A\.legacy\("settings-tabs"\)/);
-  assert.match(client, /\["Integrations", "external"/);
+  assert.doesNotMatch(client, /A\.legacy\(|\["Integrations", "external"/);
   assert.match(client, /\["integrations", "Integrations", intIcon/);
-  assert.doesNotMatch(client, /"Quick links"|OneDrive/);
+  assert.doesNotMatch(client, /"Quick links"/);
   // FOR-22: the owner sentence is said once, in the permissions intro, not again in the help line above it.
   assert.equal(client.split("The account owner always keeps full access").length - 1, 1);
 });
