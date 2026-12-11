@@ -46,7 +46,6 @@ import "./brands/index.js";
 import { registerAiImportRoute } from "./ai-import.js";
 import { registerAiReportOrganizeRoute } from "./ai-report.js";
 import { registerAiAssistantRoute } from "./ai-assistant.js";
-import { registerAiMemoryRoutes, type AiMemoryConfig } from "./ai-memory.js";
 import { registerCompanyProfileRoutes } from "./company-profile.js";
 import { enrichContactsWithClient, enrichPursuitsWithClient, listVisibleClientsMinimal, registerClientRoutes, siloContacts, validateContactClientId, validatePursuitClientId } from "./clients.js";
 import { registerClientFileRoutes } from "./client-files.js";
@@ -267,8 +266,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       ...(config.roadmapFlowEnabled ? { roadmapFlow: true } : {}),
       // Key absent when false so the flag-off bootstrap (and its contacts) stays byte-identical.
       ...(config.linkedinImportEnabled ? { linkedinImport: true } : {}),
-      // Key absent when false so every bootstrap without AI memory stays byte-identical.
-      ...(config.aiMemoryEnabled ? { aiMemory: true } : {}),
       // Key absent when false so every bootstrap without company knowledge stays byte-identical.
       ...(config.companyProfileEnabled ? { companyProfile: true } : {}),
       setAsidesEnabled: config.setAsidesEnabled,
@@ -467,13 +464,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   const aiRuntime = registerAiRoutes(app, db, { requireUser, deny, actorOf }, ai, { assistantEnabled: config.aiAssistantEnabled });
   registerAiScoreRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime);
   registerAiImportRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.setAsidesEnabled);
-  const memoryCfg: AiMemoryConfig = { enabled: config.aiMemoryEnabled, autoExtract: config.aiMemoryAutoExtract };
   registerAiAssistantRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.aiAssistantEnabled, {
-    clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
-    companyProfileEnabled: config.companyProfileEnabled
-  });
-  registerAiMemoryRoutes(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.aiMemoryEnabled, {
-    autoExtract: config.aiMemoryAutoExtract
+    clientsEnabled: config.clientsEnabled, aiTimeZone: config.aiTimeZone
   });
   registerCompanyProfileRoutes(app, db, { requireUser, deny, actorOf }, config.companyProfileEnabled);
   registerSearchRoutes(app, db, { requireUser, deny }, { clientsEnabled: config.clientsEnabled, clientFilesEnabled: config.clientFilesEnabled });

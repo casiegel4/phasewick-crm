@@ -52,7 +52,7 @@ export function versionPublicAssets(html: string): string {
 
 /** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{DEMO_FOOTER}}, {{SAMPLE_BADGE}}, {{SAMPLE_FOOTNOTE}} and
  *  {{LOGIN_SAMPLE_NOTE}} placeholders in a public HTML page and adds ?v=<hash> to its scripts and styles. */
-export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled" | "aiMemoryEnabled" | "legacyFeatures">>): string {
+export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled" | "legacyFeatures">>): string {
   const legacy = config.legacyFeatures || [];
   let rawHtml = ASSETS["/" + page].text!;
   // inline-privacy (D04): restore the #49 always-visible footer privacy sentence on index only.
@@ -89,12 +89,8 @@ export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "dem
   const withWelcome = page === "index.html" && config.welcomeEmailEnabled
     ? withFlow.replace("</body>", `  <script src="/welcome-email-ui.js"></script>\n</body>`)
     : withFlow;
-  // AI memory UI (AI_MEMORY_ENABLED): #/memory page + account/settings hooks. Off stays byte-identical.
-  const withMemory = page === "index.html" && config.aiMemoryEnabled
-    ? withWelcome.replace("</body>", `  <script src="/ai-memory.js"></script>\n</body>`)
-    : withWelcome;
   // LEGACY_FEATURES: body classes + data-legacy only when non-empty (unset stays byte-identical).
-  const withLegacy = applyLegacyBody(withMemory, legacy);
+  const withLegacy = applyLegacyBody(withWelcome, legacy);
   // Brand layer (brand-layer.ts): the IQ Sig layer adds its own stylesheets and scripts from its own folder.
   const layer = brandLayerFor(config);
   const withBrandLayer = layer && layer.renderPage ? layer.renderPage(page, withLegacy, config) : withLegacy;

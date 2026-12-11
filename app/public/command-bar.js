@@ -19,7 +19,7 @@
     __proto__: null,
     home: "welcome today start", dashboard: "overview kpi", proposals: "proposal writing responses", pipeline: "pursuits opportunities board", respond: "respond by rfi sources sought deadlines",
     followups: "follow ups tasks reminders", calendar: "deadlines dates schedule", clients: "accounts", partners: "teaming companies",
-    contacts: "people", activity: "log history", settings: "admin users", memory: "ai memory", account: "password mfa security"
+    contacts: "people", activity: "log history", settings: "admin users", account: "password mfa security"
   };
   const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
   const searchHref = q => `#/search?${new URLSearchParams({ q })}`;
@@ -50,7 +50,6 @@
     const out = [];
     const add = (id, label, ic, href) => { if (Object.prototype.hasOwnProperty.call(A.views || {}, id)) out.push({ id, label, icon: ic, href: href || `#/${id}` }); };
     for (const [id, label, ic] of typeof A.navDestinations === "function" ? A.navDestinations() : []) add(id, label, ic);
-    if (A.aiMemory && A.aiMemory.enabled() && A.aiMemory.canUse()) add("memory", "What the AI remembers", "ai");
     add("account", "Account security", "lock");
     return out;
   }

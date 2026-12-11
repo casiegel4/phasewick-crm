@@ -2275,32 +2275,6 @@ td.cf-acts > * + * { margin-left: 4px; }
 .footer .footer-about:hover { color: var(--text); }
 .about-privacy .modal-body p { margin: 0; line-height: var(--lh-body); }
 
-/* ---------- AI memory (#/memory, AI_MEMORY_ENABLED) ---------- */
-.mem-panel { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 720px; min-width: 0; }
-.mem-settings .mem-toggle { display: flex; align-items: flex-start; gap: var(--sp-2); font-weight: 550; cursor: pointer; }
-.mem-settings .mem-toggle input { margin-top: 3px; flex: 0 0 auto; }
-.mem-settings > .small { margin-top: var(--sp-2); max-width: 60ch; }
-.mem-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.mem-list { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-.mem-row { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line-2); min-width: 0; }
-.mem-row:first-child { border-top: 0; padding-top: 0; }
-.mem-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.mem-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); min-width: 0; }
-.mem-date { flex: 0 0 auto; }
-.mem-body { min-width: 0; }
-.mem-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
-.mem-edit, .mem-add-form textarea { width: 100%; max-width: 100%; min-width: 0; resize: vertical; box-sizing: border-box; }
-.mem-counter { margin: var(--sp-1) 0 0; }
-.mem-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.mem-empty { padding: var(--sp-6) var(--sp-2); }
-.mem-empty h3 { margin: 0 0 var(--sp-2); font-size: 15px; color: var(--text); }
-.mem-empty p { margin: 0 auto; max-width: 46ch; }
-.mem-add-form { display: flex; flex-direction: column; gap: var(--sp-3); max-width: 520px; }
-@media (max-width: 720px) {
-  .mem-panel { max-width: 100%; }
-  .mem-row-head { flex-direction: column; align-items: flex-start; }
-}
-
 /* ---------- Batch 3: Cmd+K / Ctrl+K command bar (command-bar.js) ---------- */
 /* A native modal <dialog> near the top of the screen: one combobox input over a grouped listbox (Go to, Create, then
    record hits from /api/search). Same tokens as the top-bar search dropdown, so light and dark both follow. */
