@@ -27,3 +27,14 @@ export function isQaAccount(config: { qaAccountEmails: readonly string[] }, emai
   if (!e || !config.qaAccountEmails.length) return false;
   return config.qaAccountEmails.includes(e);
 }
+
+/** LOCKDOWN_ALLOW_EMAILS: comma-separated sign-in allow list, trimmed + lower-cased. Empty = lockdown off. */
+export const parseLockdownAllowEmails = parseQaAccountEmails;
+
+/** True only when the lockdown list is set and `email` is not on it. An empty list never blocks anyone. */
+export function lockdownBlocks(config: { lockdownAllowEmails?: readonly string[] }, email: string | null | undefined): boolean {
+  const list = config.lockdownAllowEmails ?? [];
+  if (!list.length) return false;
+  const e = String(email ?? "").trim().toLowerCase();
+  return !list.some(x => String(x).trim().toLowerCase() === e);
+}

@@ -69,6 +69,8 @@ export interface Config {
   companyProfileEnabled: boolean;
   /** Locked QA/test account emails (QA_ACCOUNT_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = no locks. */
   qaAccountEmails: string[];
+  /** Sign-in lockdown (LOCKDOWN_ALLOW_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = off, every active user can sign in. */
+  lockdownAllowEmails: string[];
   /** CUI_MODE=1: the server refuses to start without the settings CUI needs, AI stays off and MFA is required. See hardening.ts. */
   cuiMode: boolean;
   /** Minutes without activity before a session ends (SESSION_IDLE_MINUTES). 0 is off; CUI mode makes it 15 by default and at most 30. */
@@ -153,6 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     aiTimeZone: resolveAiTimeZone(env.AI_TIME_ZONE || DEFAULT_AI_TIME_ZONE),
     companyProfileEnabled: flag(env.COMPANY_PROFILE_ENABLED),
     qaAccountEmails: parseQaAccountEmails(env.QA_ACCOUNT_EMAILS),
+    lockdownAllowEmails: parseLockdownAllowEmails(env.LOCKDOWN_ALLOW_EMAILS),
     ...hardening,
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     ...overrides

@@ -87,6 +87,7 @@ export function loadConfig(envIn: EnvVars = {}, overrides: Partial<Config> = {})
     aiTimeZone: resolveAiTimeZone(env("AI_TIME_ZONE") || DEFAULT_AI_TIME_ZONE),
     companyProfileEnabled: flag(env("COMPANY_PROFILE_ENABLED")),
     qaAccountEmails: parseQaAccountEmails(env("QA_ACCOUNT_EMAILS")),
+    lockdownAllowEmails: parseLockdownAllowEmails(env("LOCKDOWN_ALLOW_EMAILS")),
     ...hardening,
     // The Worker reads the visitor's address from Cloudflare (cf-connecting-ip), never from a forwarded header.
     trustProxy: false,
