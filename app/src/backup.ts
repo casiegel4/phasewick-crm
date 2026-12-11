@@ -34,7 +34,7 @@ const MAX_ROWS = 50000;
  *  039_ai_memory.sql's ai_memories / ai_memory_settings, and 041_proposal_jobs.sql's proposal_draft_jobs are
  *  deliberately NOT here: they still round-trip through
  *  buildBackup() (exportTables() below includes every table except SKIP_TABLES), so a backup file carries them, but
- *  restoreBackup() never deletes or inserts them — a chat conversation, a user's theme preference, AI memories and
+ *  restoreBackup() never deletes or inserts them — a chat conversation, a user's theme preference, rows from the retired AI memory feature and
  *  proposal draft job status are the user's own private data, not CRM record data, and client_file_text is just a derived cache
  *  (backfillFileText in client-files.ts rebuilds it).
  *  Same spirit as sessions/activity_log staying untouched by a restore, kept separate only because those two are

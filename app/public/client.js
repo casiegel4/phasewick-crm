@@ -2303,7 +2303,7 @@
     users: "Add people, change their role, and unlock or reset their sign-in.",
     permissions: "Choose what each role can do.",
     profile: "The NAICS codes, set-asides and vehicles behind every match score.",
-    companyknowledge: "Facts about your company the AI can use in its answers. Separate from the match-score profile.",
+    companyknowledge: "Your company's capabilities, past performance and key people, kept in one place for your team. Separate from the match-score profile.",
     ai: "Whether AI help is on, and how much of today's limit is used. Counted by the server.",
     agreements: "How many days before a teaming agreement or NDA expires its renewal follow-up is added to Follow-ups due.",
     security: `Sign-in rules for everyone: two-step sign-in (MFA) and single sign-on. Your own password and MFA are in <a href="#/account">Account security</a>.`,
@@ -2332,7 +2332,7 @@
         if (limited.length) {
           const key = (() => { const k = location.hash.replace(/^#\/?/, "").split(/[?]/)[0].split("/")[1] || ""; return limited.some(x => x[0] === k) ? k : limited[0][0]; })();
           const cur = limited.find(x => x[0] === key) || limited[0];
-          el.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>${limited.length > 1 ? "Account settings available for your role." : "Company facts the AI can use."}</p></div></div>
+          el.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>${limited.length > 1 ? "Account settings available for your role." : "Company facts for your team."}</p></div></div>
             <nav class="set-tabs" aria-label="Settings sections"><ul>${limited.map(([k, label, ic]) => `<li><a href="#/settings/${esc(k)}"${k === cur[0] ? ' aria-current="page"' : ""}>${icon(ic)}<span>${esc(label)}</span></a></li>`).join("")}</ul></nav>
             <div class="set-panel">${limited.filter(x => x[0] === cur[0]).map(([k, label, , sid]) =>
               `<section class="card set-sec set-main" id="${esc(sid)}" aria-labelledby="${esc(sid)}-h"><div class="card-head"><div class="set-title"><h2 id="${esc(sid)}-h" tabindex="-1">${esc(label)}</h2><p class="set-help">${SETTINGS_HELP[k]}</p></div></div>${
@@ -2627,7 +2627,7 @@
       form.noValidate = true;
       const intro = document.createElement("p");
       intro.className = "form-intro";
-      intro.textContent = "The AI uses this in its answers. Each site keeps its own profile.";
+      intro.textContent = "A shared reference for your team. Each site keeps its own profile.";
       form.appendChild(intro);
       if (!canEdit) {
         const note = document.createElement("p");
@@ -2641,7 +2641,7 @@
       if (canEdit && COMPANY_KNOWLEDGE_FIELDS.every(f => !String(k[f.key] || "").trim())) {
         emptyPrompt = document.createElement("p");
         emptyPrompt.className = "callout small ck-empty-prompt";
-        emptyPrompt.textContent = "Start with Capabilities and Past performance. The AI uses this in its answers.";
+        emptyPrompt.textContent = "Start with Capabilities and Past performance.";
         form.appendChild(emptyPrompt);
       }
       const grid = document.createElement("div");

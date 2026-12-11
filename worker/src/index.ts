@@ -95,7 +95,7 @@ export class CrmDO extends DurableObject<Env> {
         mailer: mailerFor(env),
         loadAssets: welcomeAssetsFromGenerated,
         loadManual: manualFromGenerated,
-        // Keep post-reply memory extraction alive after the response is sent.
+        // Keep background work (like notification emails) alive after the response is sent.
         waitUntil: (p) => this.ctx.waitUntil(p)
       });
     });

@@ -87,9 +87,6 @@ export function loadConfig(envIn: EnvVars = {}, overrides: Partial<Config> = {})
     followupEmailsEnabled: flag(env("FOLLOWUP_EMAILS_ENABLED")),
     notifyEmailFrom: emailOr(env("NOTIFY_EMAIL_FROM"), emailOr(env("WELCOME_EMAIL_FROM"), "welcome@crmpicks.org")),
     aiTimeZone: resolveAiTimeZone(env("AI_TIME_ZONE") || DEFAULT_AI_TIME_ZONE),
-    aiMemoryEnabled: flag(env("AI_MEMORY_ENABLED")),
-    // Default on unless explicitly "0"/"false"/"no"/"off" (manual remember still works when off).
-    aiMemoryAutoExtract: flagDefaultOn(env("AI_MEMORY_AUTO_EXTRACT")),
     companyProfileEnabled: flag(env("COMPANY_PROFILE_ENABLED")),
     legacyFeatures: legacyList(env("LEGACY_FEATURES")),
     qaAccountEmails: parseQaAccountEmails(env("QA_ACCOUNT_EMAILS")),

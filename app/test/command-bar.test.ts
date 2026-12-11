@@ -23,7 +23,7 @@ const SEARCH_DATA = {
   ]
 };
 
-interface RigOpts { mac?: boolean; create?: boolean; nav?: Array<[string, string, string]>; memory?: { enabled: boolean; canUse: boolean }; data?: unknown; fail?: number }
+interface RigOpts { mac?: boolean; create?: boolean; nav?: Array<[string, string, string]>; data?: unknown; fail?: number }
 function rig(o: RigOpts = {}) {
   const doc = new FakeDocument();
   doc.body.innerHTML = `<div id="shell"><main id="view" tabindex="-1"><button type="button" id="opener">Somewhere</button>
@@ -33,7 +33,7 @@ function rig(o: RigOpts = {}) {
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const location = { hash: "#/dashboard" };
   const views: Record<string, object> = {};
-  for (const v of ["home", "dashboard", "pipeline", "respond", "followups", "calendar", "partners", "contacts", "settings", "account", "search", "memory"]) views[v] = {};
+  for (const v of ["home", "dashboard", "pipeline", "respond", "followups", "calendar", "partners", "contacts", "settings", "account", "search"]) views[v] = {};
   const A: any = {
     user: { id: 1, name: "Pat Example", role: o.create === false ? "Viewer" : "Admin" },
     db: {},
@@ -46,7 +46,6 @@ function rig(o: RigOpts = {}) {
     navDestinations: () => o.nav || [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"], ["pipeline", "Pipeline", "board"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"], ["partners", "Partners", "partners"], ["contacts", "Contacts", "user"], ["settings", "Settings", "sliders"]],
     quickCreateItems: () => [["new-pursuit", "New pursuit", "board"], ["new-partner", "New partner", "partners"], ["rb-new", "New Respond-by item", "timer"], ["fu-new", "New follow-up", "checkCircle"]],
     actions: { "new-pursuit": () => ran.push("new-pursuit"), "new-partner": () => ran.push("new-partner"), "rb-new": () => ran.push("rb-new"), "fu-new": () => ran.push("fu-new:" + doc.activeElement.id) },
-    aiMemory: o.memory ? { enabled: () => o.memory!.enabled, canUse: () => o.memory!.canUse } : undefined,
     api: async (_m: string, url: string) => { calls.push(url); if (fails > 0) { fails--; throw new Error("Network down"); } return o.data || SEARCH_DATA; },
     announce: (s: string) => announced.push(s),
     placeLive() {}, render() {}, restoreFocus() {},
@@ -159,12 +158,12 @@ test("typing is never taken over: inputs, textareas, selects, contenteditable an
 });
 
 test("empty query: Go to lists reachable pages (Home first), Create lists the allowed New actions", () => {
-  const r = rig({ memory: { enabled: true, canUse: true } });
+  const r = rig();
   ctrlK(r.$("#opener"));
   assert.deepEqual(groupLabels(r), ["Go to", "Create"]);
   const titles = optTitles(r);
   assert.equal(titles[0], "Home");
-  for (const t of ["Dashboard", "Pipeline", "Respond-by", "Follow-ups", "Calendar", "Partners", "Contacts", "Settings", "What the AI remembers", "Account security", "New pursuit", "New partner", "New Respond-by item", "New follow-up"]) assert.ok(titles.includes(t), t);
+  for (const t of ["Dashboard", "Pipeline", "Respond-by", "Follow-ups", "Calendar", "Partners", "Contacts", "Settings", "Account security", "New pursuit", "New partner", "New Respond-by item", "New follow-up"]) assert.ok(titles.includes(t), t);
   // Words beyond the label find a page: "pursuits" → Pipeline, "rfi" → Respond-by.
   input(r).value = "pursuits";
   dispatch(input(r), new FakeEvent("input"));
@@ -175,23 +174,21 @@ test("empty query: Go to lists reachable pages (Home first), Create lists the al
 });
 
 test("disallowed creates and pages are not offered", () => {
-  // A Viewer (no create permission) whose rail has no Settings, with AI memory off.
-  const r = rig({ create: false, nav: [["dashboard", "Dashboard", "home"], ["pipeline", "Pipeline", "board"], ["followups", "Follow-ups", "checkCircle"]], memory: { enabled: false, canUse: false } });
+  // A Viewer (no create permission) whose rail has no Settings.
+  const r = rig({ create: false, nav: [["dashboard", "Dashboard", "home"], ["pipeline", "Pipeline", "board"], ["followups", "Follow-ups", "checkCircle"]] });
   ctrlK(r.$("#opener"));
   assert.deepEqual(groupLabels(r), ["Go to"], "no Create group at all");
   const titles = optTitles(r);
   assert.ok(!titles.some(t => /^New /.test(t)), titles.join());
   assert.ok(!titles.includes("Settings"));
-  assert.ok(!titles.includes("What the AI remembers"));
   input(r).value = "new";
   dispatch(input(r), new FakeEvent("input"));
   assert.ok(!optTitles(r).some(t => /^New /.test(t)));
 
-  // Memory on but not for this role; a nav id with no view is not offered either.
-  const m = rig({ memory: { enabled: true, canUse: false }, nav: [["dashboard", "Dashboard", "home"], ["sources", "External feed", "globe"]] });
+  // A nav id with no view is not offered either.
+  const m = rig({ nav: [["dashboard", "Dashboard", "home"], ["sources", "External feed", "globe"]] });
   ctrlK(m.$("#opener"));
   const t2 = optTitles(m);
-  assert.ok(!t2.includes("What the AI remembers"));
   assert.ok(!t2.includes("External feed"), "no view, no jump");
   // A create whose handler does not exist is never listed.
   const n = rig();

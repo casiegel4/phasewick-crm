@@ -65,11 +65,6 @@ export interface Config {
   notifyEmailFrom: string;
   /** IANA time zone for AI "Current date and time" lines (AI_TIME_ZONE). Default America/New_York; invalid values fall back. */
   aiTimeZone: string;
-  /** When true, enables per-user AI memory routes and prompt injection/extraction (AI_MEMORY_ENABLED). Default off. */
-  aiMemoryEnabled: boolean;
-  /** When true (and aiMemoryEnabled), auto-extract memories after Chat Home answers (AI_MEMORY_AUTO_EXTRACT).
-   *  Default on when the env is unset; set to "0" to keep manual remember only. */
-  aiMemoryAutoExtract: boolean;
   /** When true, enables the narrative company profile editor/API (COMPANY_PROFILE_ENABLED). Default off. */
   companyProfileEnabled: boolean;
   /** Optional #49 legacy UI restores (LEGACY_FEATURES). Comma tokens; `all` enables every known token. Default [] = current main. */
@@ -160,9 +155,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     followupEmailsEnabled: flag(env.FOLLOWUP_EMAILS_ENABLED),
     notifyEmailFrom: emailOr(env.NOTIFY_EMAIL_FROM, emailOr(env.WELCOME_EMAIL_FROM, "welcome@crmpicks.org")),
     aiTimeZone: resolveAiTimeZone(env.AI_TIME_ZONE || DEFAULT_AI_TIME_ZONE),
-    aiMemoryEnabled: flag(env.AI_MEMORY_ENABLED),
-    // Default on unless explicitly "0"/"false"/"no"/"off" (manual remember still works when off).
-    aiMemoryAutoExtract: flagDefaultOn(env.AI_MEMORY_AUTO_EXTRACT),
     companyProfileEnabled: flag(env.COMPANY_PROFILE_ENABLED),
     legacyFeatures: legacyList(env.LEGACY_FEATURES),
     qaAccountEmails: parseQaAccountEmails(env.QA_ACCOUNT_EMAILS),
