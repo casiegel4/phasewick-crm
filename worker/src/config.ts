@@ -7,7 +7,7 @@
 // Worker version of app/src/config.ts: builds the same Config from a plain env object (no node:path, no process.env).
 import type { Config } from "../../app/src/config.js";
 import { DEFAULT_AI_TIME_ZONE, resolveAiTimeZone } from "../../app/src/time-context.js";
-import { parseQaAccountEmails } from "../../app/src/qa-accounts.js";
+import { parseLockdownAllowEmails, parseQaAccountEmails } from "../../app/src/qa-accounts.js";
 import { parseHardening } from "../../app/src/hardening.js";
 
 export type { Config };
