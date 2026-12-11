@@ -12,7 +12,7 @@ test("company profile empty prompt shows only when empty and editable", () => {
   const js = read("client.js");
   assert.match(js, /ck-empty-prompt/);
   assert.match(js, /Start with Capabilities and Past performance/);
-  assert.match(js, /writes \[TBD\] wherever it is empty/);
+  assert.match(js, /Start with Capabilities and Past performance\. The AI uses this in its answers\./);
   // Prompt is gated on canEdit + every field empty.
   const start = js.indexOf("async companyKnowledge(el)");
   const end = js.indexOf("\n    profile(el)", start);

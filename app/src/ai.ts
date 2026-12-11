@@ -60,7 +60,7 @@ export type AiResult = { ok: true; text: string; inputTokens: number; outputToke
 
 /** The one SQL filter for "calls that count": used by the daily cap and by the usage summary. */
 const COUNTED = "status IN ('ok', 'error', 'pending')";
-export const AI_FEATURES = ["fill_notice", "fit_score", "proposal_draft", "opportunity_match", "import_map", "report_organize"];
+export const AI_FEATURES = ["fill_notice", "fit_score", "opportunity_match", "import_map", "report_organize"];
 export const DEFAULT_AI_MODEL = "claude-haiku-5-5";
 /** Long sectioned proposal drafts get the stronger model by default; set AI_PRO_MODEL=claude-haiku-5-5 to keep them on Haiku. */
 export const DEFAULT_AI_PRO_MODEL = "claude-sonnet-5-5";

@@ -10,7 +10,6 @@ import {
   DEFAULT_AI_MODEL, DEFAULT_AI_PRO_MODEL, createAiRuntime, loadAiConfig, pricesForModel,
   resolveProModel, savedProModel, type AiConfig, type AiDeps
 } from "../../app/src/ai.js";
-import { draftUrl, proposalRig } from "./proposal-rig.js";
 import { APP_ROOT } from "../../app/src/config.js";
 
 const KEY = "test-key-not-real";
@@ -147,51 +146,6 @@ test("draft routing + pricing per setting: Haiku has no fallbacks; Sonnet has fa
   assert.equal(pricesForModel(loadAiConfig({}), "").inPerMTok, 0.1, "rows with no recorded model stay on everyday rates, as on main");
 });
 
-test("per-request override: body.model wins; invalid => 400 and no call; lock ignores override", async () => {
-  const { admin, sent, pursuitWithSection } = await proposalRig({ aiConfig: { AI_PRO_MODEL: HAIKU } });
-  await admin.send("PUT", "/api/ai/pro-model", { model: HAIKU });
-  const { p, s } = await pursuitWithSection();
-
-  const over = await admin.send("POST", draftUrl(p.id, s.id), { style: "pro", model: SONNET });
-  assert.equal(over.statusCode, 200, over.body);
-  assert.ok(sent.every(b => b.model === SONNET));
-  assert.equal(over.json().model, SONNET);
-
-  const before = sent.length;
-  const bad = await admin.send("POST", draftUrl(p.id, s.id), { style: "pro", model: "claude-opus-5-5" });
-  assert.equal(bad.statusCode, 400);
-  assert.equal(bad.json().error, AI_PRO_MODEL_PICK_ERROR);
-  assert.equal(sent.length, before, "invalid model must not start an AI call");
-
-  await admin.send("PUT", "/api/ai/pro-model", { lockToDefault: true });
-  const opts = (await admin.get("/api/ai/pro-draft-options")).json();
-  assert.equal(opts.locked, true);
-  assert.equal(opts.default, HAIKU);
-  assert.equal(opts.options.length, 2);
-
-  const from = sent.length;
-  const locked = await admin.send("POST", draftUrl(p.id, s.id), { style: "pro", model: SONNET });
-  assert.equal(locked.statusCode, 200, locked.body);
-  assert.ok(sent.slice(from).every(b => b.model === HAIKU), "lock must ignore a valid per-request choice");
-  assert.equal(locked.json().model, HAIKU);
-
-  const asyncBad = await admin.send("POST", draftUrl(p.id, s.id), { style: "pro", async: true, model: "nope" });
-  assert.equal(asyncBad.statusCode, 400);
-  assert.equal(asyncBad.json().error, AI_PRO_MODEL_PICK_ERROR);
-});
-
-test("response + activity report the model that ran", async () => {
-  const { admin, sent, pursuitWithSection, db } = await proposalRig({ aiConfig: { AI_PRO_MODEL: SONNET } });
-  const { p, s } = await pursuitWithSection();
-  const res = await admin.send("POST", draftUrl(p.id, s.id), { style: "pro" });
-  assert.equal(res.statusCode, 200, res.body);
-  assert.equal(res.json().model, SONNET);
-  assert.equal(sent[0].model, SONNET);
-  const log = activity(db).filter(r => r.action === "ai_draft").pop();
-  assert.equal(JSON.parse(log.changes).model, SONNET);
-  assert.equal(Object.prototype.hasOwnProperty.call(res.json(), "models"), false);
-});
-
 test("callClaude records and prices the response model when it differs from the request (fallback)", async () => {
   const { app, rt, admin, usage } = await rig({
     env: { AI_PRO_MODEL: SONNET },
@@ -204,41 +158,6 @@ test("callClaude records and prices the response model when it differs from the 
   assert.equal(usage()[0].model, "claude-opus-5-5");
   const u = (await (await login(app, ADMIN)).get("/api/ai/usage")).json();
   assert.equal(u.last30.approxCostUsd, Math.round(((120 * 3 + 34 * 15) / 1e6) * 10000) / 10000);
-});
-
-test("fallback model also appears in the draft response payload and activity entry", async () => {
-  let n = 0;
-  const { admin, pursuitWithSection, db } = await proposalRig({
-    aiConfig: { AI_PRO_MODEL: SONNET },
-    // proposal-rig echoes body.model; override via a custom script cannot change response model.
-    // Use a dedicated app inject with a custom fetch instead.
-  });
-  void admin; void pursuitWithSection; void db; void n;
-  const sent: Sent[] = [];
-  const fetch = (async (_url: any, init: any = {}) => {
-    const body = JSON.parse(init.body);
-    sent.push({ url: String(_url), headers: {}, body });
-    n++;
-    // First section "falls back" to opus; the rest echo the request.
-    const model = n === 1 ? "claude-opus-5-5" : body.model;
-    return json({
-      id: "msg_test", type: "message", role: "assistant", model, stop_reason: "end_turn",
-      content: [{ type: "text", text: `## ${/Write ONLY the "## ([^"]+)"/.exec(body.messages.at(-1).content)?.[1] || "Executive Summary"}\nBody` }],
-      usage: { input_tokens: 80, output_tokens: 40 }
-    });
-  }) as typeof globalThis.fetch;
-  const deps: AiDeps = { config: loadAiConfig({ AI_PRO_MODEL: SONNET }), apiKey: () => KEY, fetch };
-  const { app, db: db2 } = await setup({ proposalProEnabled: true }, undefined, { ai: deps });
-  const a = await login(app, ADMIN);
-  const p = (await a.send("POST", "/api/pursuits", { title: "Sample Fallback Pursuit", agency: "Example Agency" })).json();
-  const s = (await a.send("POST", `/api/pursuits/${p.id}/proposals`, { kind: "Proposal", title: "Volume I" })).json();
-  const res = await a.send("POST", draftUrl(p.id, s.id), { style: "pro" });
-  assert.equal(res.statusCode, 200, res.body);
-  assert.equal(res.json().model, SONNET);
-  assert.deepEqual(res.json().models, ["claude-opus-5-5", SONNET]);
-  const log = activity(db2).filter(r => r.action === "ai_draft").pop();
-  assert.equal(JSON.parse(log.changes).model, SONNET);
-  assert.deepEqual(JSON.parse(log.changes).models, ["claude-opus-5-5", SONNET]);
 });
 
 test("nothing saved + live-like env (AI_MODEL=AI_PRO_MODEL=haiku): identical to #62 / main expectations", async () => {
@@ -260,19 +179,4 @@ test("nothing saved + live-like env (AI_MODEL=AI_PRO_MODEL=haiku): identical to 
   assert.equal(u.proModel, HAIKU);
   assert.equal(u.last30.approxCostUsd, Math.round(((240 * 1 + 68 * 10) / 1e6) * 10000) / 10000);
   assert.deepEqual(Object.keys(u).sort(), ["byFeature", "dailyCap", "enabled", "last30", "model", "proModel", "today"]);
-});
-
-test("front-end: pro draft picker shown by default, hidden when locked, model only sent when shown", () => {
-  const src = fs.readFileSync(path.join(APP_ROOT, "public/proposals.js"), "utf8");
-  assert.match(src, /\/api\/ai\/pro-draft-options/);
-  assert.match(src, /draftOpts\.locked/);
-  assert.match(src, /if \(modelIn\) payload\.model/);
-  assert.match(src, /Sonnet writes more polished drafts but costs more/);
-  const full = src.slice(src.indexOf("async function newFullProposal"), src.indexOf("A.loadPursuitProposals"));
-  assert.doesNotMatch(full, /\bmodel:/);
-  const client = fs.readFileSync(path.join(APP_ROOT, "public/client.js"), "utf8");
-  assert.match(client, /Proposal draft model/);
-  assert.match(client, /\/api\/ai\/pro-model/);
-  assert.match(client, /Only allow the default model/);
-  assert.match(client, /A\.db && A\.db\.proposalPro/);
 });

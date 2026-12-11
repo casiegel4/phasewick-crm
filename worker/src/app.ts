@@ -268,8 +268,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       ...(config.aiMemoryEnabled ? { aiMemory: true } : {}),
       // Key absent when false so every bootstrap without company knowledge stays byte-identical.
       ...(config.companyProfileEnabled ? { companyProfile: true } : {}),
-      // Key absent when false so every bootstrap without pro proposal drafts stays byte-identical.
-      ...(config.proposalProEnabled ? { proposalPro: true } : {}),
       setAsidesEnabled: config.setAsidesEnabled,
       sampleNotices: config.sampleNotices,
       // FOR-28 G3: demo / fictional-data wording in the UI shows only in demo mode. Key absent when false.
@@ -471,8 +469,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
     companyProfileEnabled: config.companyProfileEnabled
   });
-  // Pro proposal drafts (PROPOSAL_PRO_ENABLED).
-  const proposalProCfg = { enabled: config.proposalProEnabled, maxTokens: config.proposalProMaxTokens };
   registerAiMemoryRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.aiMemoryEnabled, {
     autoExtract: config.aiMemoryAutoExtract
   });
@@ -482,10 +478,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   registerIntegrationRoutes(app as any, db, { requireUser, deny, actorOf } as any, { sam, govwin });
   registerFinancialsRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled && config.financialsByClientEnabled);
   registerRoadmapRoutes(app as any, db, { requireUser, deny, actorOf } as any);
-  registerProposalRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, {
-    memory: memoryCfg, aiTimeZone: config.aiTimeZone, companyProfileEnabled: config.companyProfileEnabled,
-    clientsEnabled: config.clientsEnabled, proposalPro: proposalProCfg, waitUntil: extra.waitUntil
-  });
+  registerProposalRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   registerClientRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled);
   registerAiReportOrganizeRoute(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.clientsEnabled);
   registerClientFileRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled && config.clientFilesEnabled);

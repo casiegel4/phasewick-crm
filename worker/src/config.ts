@@ -91,8 +91,6 @@ export function loadConfig(envIn: EnvVars = {}, overrides: Partial<Config> = {})
     // Default on unless explicitly "0"/"false"/"no"/"off" (manual remember still works when off).
     aiMemoryAutoExtract: flagDefaultOn(env("AI_MEMORY_AUTO_EXTRACT")),
     companyProfileEnabled: flag(env("COMPANY_PROFILE_ENABLED")),
-    proposalProEnabled: flag(env("PROPOSAL_PRO_ENABLED")),
-    proposalProMaxTokens: clampInt(env("PROPOSAL_PRO_MAX_TOKENS"), 4000, 1000, 8000),
     legacyFeatures: legacyList(env("LEGACY_FEATURES")),
     qaAccountEmails: parseQaAccountEmails(env("QA_ACCOUNT_EMAILS")),
     ...hardening,

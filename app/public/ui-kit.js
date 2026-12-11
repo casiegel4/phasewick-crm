@@ -500,7 +500,7 @@
   };
   ui.closeMenu = () => closeOpenMenu(true);
 
-  /* ---------- dialog helpers (proposals.js New/Edit template + AI draft) ---------- */
+  /* ---------- dialog helpers (proposals.js New/Edit template) ---------- */
   ui.dialog = ({ title, bodyHtml }) => {
     const api = A.openDialog({ title, body: bodyHtml });
     api.el.addEventListener("click", e => {

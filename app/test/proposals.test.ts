@@ -1,4 +1,4 @@
-// Proposal templates, per-pursuit proposal sections, permissions, AI draft (on/off), and backup/restore.
+// Proposal templates, per-pursuit proposal sections, permissions, no AI drafting, and backup/restore.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, activity, addUser, login, setup } from "./helpers.js";
@@ -204,67 +204,6 @@ test("after deleting seeded template, restore of stripped backup still blocks re
   assert.equal(ensureDefaultProposalTemplate(db, body), false);
 });
 
-test("proposal AI draft: 503 when AI is off, Admin/Editor only when on, always saves as Draft, respects maxInputChars", async () => {
-  // 1) AI off -> 503
-  {
-    const { app } = await setup();
-    const a = await login(app, ADMIN);
-    const sec = (await a.send("POST", "/api/pursuits/o1/proposals", { kind: "RFI response", title: "Capabilities" })).json();
-    const res = await a.send("POST", `/api/pursuits/o1/proposals/${sec.id}/ai-draft`, {});
-    assert.equal(res.statusCode, 503);
-    assert.match(res.json().error, /AI features are turned off/);
-  }
-
-  // 2) AI on (mocked fetch, tight maxInputChars = 1500)
-  const sentPrompts: string[] = [];
-  const mockFetch = (async (_url: any, init: any) => {
-    const body = JSON.parse(String(init.body));
-    sentPrompts.push(body.messages[0].content);
-    return new Response(JSON.stringify({
-      content: [{ type: "text", text: "Generated draft body for review." }],
-      stop_reason: "end_turn",
-      usage: { input_tokens: 120, output_tokens: 40 }
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  }) as typeof fetch;
-
-  const { app, db } = await setup({}, {
-    ai: { config: loadAiConfig({ AI_MAX_INPUT_CHARS: "1500" }), apiKey: () => "sk-ant-test-placeholder", fetch: mockFetch }
-  });
-  const a = await login(app, ADMIN);
-  await addUser(db, "editor-ai@example.com", "Editor");
-  await addUser(db, "member-ai@example.com", "Member");
-  const e = await login(app, "editor-ai@example.com");
-  const m = await login(app, "member-ai@example.com");
-
-  const tpl = (await a.send("POST", "/api/proposal-templates", { name: "Long Template", body: "TEMPLATE_MARKER " + "Z".repeat(5000) })).json();
-  const sec = (await a.send("POST", "/api/pursuits/o1/proposals", { kind: "Proposal", title: "Exec Summary", status: "Final", body: "Old" })).json();
-
-  // Member gets 403 per aiRoleOk
-  assert.equal((await m.send("POST", `/api/pursuits/o1/proposals/${sec.id}/ai-draft`, { templateId: tpl.id })).statusCode, 403);
-
-  // Editor succeeds; prompt bounded to <= 1500 chars; saved status forced back to Draft
-  const draftRes = await e.send("POST", `/api/pursuits/o1/proposals/${sec.id}/ai-draft`, { templateId: tpl.id });
-  assert.equal(draftRes.statusCode, 200, draftRes.body);
-  const out = draftRes.json();
-  assert.equal(out.section.status, "Draft");
-  assert.equal(out.section.body, "Generated draft body for review.");
-  assert.equal(out.truncated, true);
-  assert.equal(sentPrompts.length, 1);
-  assert.ok(sentPrompts[0].length <= 1500, `prompt length ${sentPrompts[0].length} <= 1500`);
-  assert.match(sentPrompts[0], /TEMPLATE_MARKER/);
-
-  // Seeded default template id is accepted by ai-draft (mocked Anthropic; no live key)
-  const rfi = (await a.send("POST", "/api/pursuits/o1/proposals", { kind: "RFI response", title: "RFI from default tpl" })).json();
-  const fromDefault = await e.send("POST", `/api/pursuits/o1/proposals/${rfi.id}/ai-draft`, { templateId: DEFAULT_PROPOSAL_TEMPLATE_ID });
-  assert.equal(fromDefault.statusCode, 200, fromDefault.body);
-  assert.equal(fromDefault.json().section.status, "Draft");
-  assert.match(sentPrompts[sentPrompts.length - 1], /IQ Sig proposal template|Executive Summary|\[Agency \/ Customer\]/);
-
-  const usage = db.prepare("SELECT feature, status FROM ai_usage ORDER BY id DESC LIMIT 1").get() as any;
-  assert.equal(usage.feature, "proposal_draft");
-  assert.equal(usage.status, "ok");
-});
-
 test("GET /api/pursuits/:id/proposals enforces Member own-records-only (404, no leak), allows own pursuit, keeps Viewer read-all", async () => {
   const { app, db } = await setup();
   const a = await login(app, ADMIN);
@@ -315,4 +254,20 @@ test("GET /api/pursuits/:id/proposals enforces Member own-records-only (404, no 
   // Revoking Viewer read -> 403
   assert.equal((await a.send("PUT", "/api/permissions", { overrides: { Viewer: { read: false } } })).statusCode, 200);
   assert.equal((await v.get(`/api/pursuits/${edPursuit.id}/proposals`)).statusCode, 403);
+});
+
+test("AI proposal drafting is gone: the draft and job routes 404 even with AI on, and bootstrap has no pro flag", async () => {
+  const fetchSpy = (async () => { throw new Error("no AI call expected"); }) as unknown as typeof fetch;
+  const { app } = await setup({}, { ai: { config: loadAiConfig({}), apiKey: () => "sk-ant-test-placeholder", fetch: fetchSpy } });
+  const a = await login(app, ADMIN);
+  const sec = (await a.send("POST", "/api/pursuits/o1/proposals", { kind: "RFI response", title: "Capabilities", body: "Written by hand." })).json();
+  assert.equal(sec.body, "Written by hand.");
+  for (const url of [`/api/pursuits/o1/proposals/${sec.id}/ai-draft`, `/api/pursuits/o1/proposals/${sec.id}/ai-draft?async=1`]) {
+    assert.equal((await a.send("POST", url, { mode: "pro" })).statusCode, 404, url);
+  }
+  assert.equal((await a.get("/api/proposal-jobs/pj_example")).statusCode, 404);
+  const boot = (await a.get("/api/bootstrap")).json();
+  assert.ok(!("proposalPro" in boot));
+  const still = (await a.get("/api/pursuits/o1/proposals")).json();
+  assert.equal(still.items.find((x: any) => x.id === sec.id).body, "Written by hand.");
 });

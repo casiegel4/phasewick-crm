@@ -59,7 +59,7 @@ test("status: off without a key, no key details leak; bootstrap and /me carry AI
   const res = await a.get("/api/ai/status");
   assert.equal(res.statusCode, 200);
   const s = res.json();
-  assert.deepEqual(s, { enabled: false, model: null, canUse: true, features: ["fill_notice", "fit_score", "proposal_draft", "opportunity_match", "import_map", "report_organize"], reason: OFF });
+  assert.deepEqual(s, { enabled: false, model: null, canUse: true, features: ["fill_notice", "fit_score", "opportunity_match", "import_map", "report_organize"], reason: OFF });
   assert.deepEqual((await a.get("/api/bootstrap")).json().ai, { enabled: false, model: null, canUse: true });
   assert.equal((await a.get("/api/auth/me")).json().permissions.useAi, true);
   assert.deepEqual(await call(), { ok: false, status: 503, message: OFF });
@@ -82,7 +82,7 @@ test("status: on with a key; Editors can use AI, Members and Viewers can read st
   const { app, db } = await rig();
   const a = await login(app, ADMIN);
   const res = await a.get("/api/ai/status");
-  assert.deepEqual(res.json(), { enabled: true, model: "claude-haiku-5-5", canUse: true, features: ["fill_notice", "fit_score", "proposal_draft", "opportunity_match", "import_map", "report_organize"] });
+  assert.deepEqual(res.json(), { enabled: true, model: "claude-haiku-5-5", canUse: true, features: ["fill_notice", "fit_score", "opportunity_match", "import_map", "report_organize"] });
   assert.ok(!res.body.includes(KEY));
   assert.deepEqual((await a.get("/api/bootstrap")).json().ai, { enabled: true, model: "claude-haiku-5-5", canUse: true });
   for (const [role, canUse] of [["Editor", true], ["Member", false], ["Viewer", false]] as const) {

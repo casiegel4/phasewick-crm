@@ -1,4 +1,4 @@
-// Seeds a brand's company proposal outline once, so AI draft / RFI / market survey / white paper flows have a
+// Seeds a brand's company proposal outline once, so people writing a proposal by hand have a
 // pre-loaded template. Which outline (if any), its fixed id and name, and when to seed all come from the active brand
 // layer (BrandLayer.proposalTemplate); this module only does the one-time insert. Shared by Node (app/src/app.ts) and
 // the Worker (worker/src/app.ts).
