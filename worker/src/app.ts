@@ -14,7 +14,7 @@ import { DUMMY_HASH, hashPassword, needsRehash, passwordProblem, randomToken, sa
 import { activityScope, logActivity, seesAllActivity, type Actor } from "../../app/src/activity.js";
 import { IDLE_HEADER, idleExpired, idleSignedOutMessage, shouldTouch } from "../../app/src/hardening.js";
 import { OWNER_DEACTIVATE_MSG, OWNER_DEMOTE_MSG, OWNER_FLAG_MSG, OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget, sendsOwnerFlag } from "../../app/src/owner.js";
-import { isQaAccount, QA_DEACTIVATE_MSG } from "../../app/src/qa-accounts.js";
+import { isQaAccount, lockdownBlocks, QA_DEACTIVATE_MSG } from "../../app/src/qa-accounts.js";
 import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, type Collection, type Role, type SessionUser } from "../../app/src/records.js";
 import { CONTRACT_TYPES, PLACEHOLDER_TYPES, stageSet } from "../../app/src/pipeline.js";
 import { effectiveCaps, resolveCaps } from "../../app/src/permissions.js";
@@ -123,7 +123,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const row = db.prepare(`SELECT s.csrf_token, s.expires_at, s.auth_method, s.created_at, s.last_seen_at, u.id, u.email, u.name, u.role, u.active, u.is_owner, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`).get(tokenHash) as any;
     if (!row) return;
     const now = Date.now();
-    if (row.expires_at < now || !row.active) { db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash); return; }
+    if (row.expires_at < now || !row.active || lockdownBlocks(config, row.email)) { db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash); return; }
     // Idle sign-out (SESSION_IDLE_MINUTES, on by default in CUI mode): a session nobody has used for that long ends here.
     if (idleExpired(row, now, config.sessionIdleMinutes)) {
       db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
@@ -211,7 +211,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       return reply.code(423).send({ error: `This account is locked after too many failed attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.` });
     }
     const ok = await verifyPassword(password, user ? user.password_hash : DUMMY_HASH);
-    if (!user || !ok || !user.active) {
+    if (!user || !ok || !user.active || lockdownBlocks(config, user.email)) {
       // One atomic UPDATE counts the failure and trips the lock, so parallel bad logins cannot overwrite each other's count.
       if (user) authFlow.recordFailure(user, req.ip, now);
       logActivity(db, { id: user?.id ?? null, email, ip: req.ip }, "failed_login", "user", user ? String(user.id) : "", user && !user.active ? "Failed sign-in: account deactivated" : "Failed sign-in");
