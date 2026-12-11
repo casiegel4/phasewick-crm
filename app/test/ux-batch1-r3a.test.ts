@@ -98,7 +98,8 @@ test("P7: empty props behind Show empty fields; one AI menu; direct Delete; prop
   assert.match(client, /emptyMode: "toggle"/);
   assert.match(client, /data-action="pursuit-ai-menu"/);
   assert.match(client, /actions\["pursuit-ai-menu"\]/);
-  assert.match(client, /label: "Ask AI"/);
+  // Prompt 5: Ask AI is a box in the right column now, not an item in this menu.
+  assert.doesNotMatch(client, /label: "Ask AI"/);
   assert.match(client, /recDelete\("delete-pursuit"/);
   assert.doesNotMatch(client, /recMore\("delete-pursuit"/);
   const css = stripComments(read("styles.css"));

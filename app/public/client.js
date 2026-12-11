@@ -1047,13 +1047,6 @@
         onSelect: () => actions["ai-score"](id, btn)
       });
     }
-    if (A.aiAssistant && typeof A.aiAssistant.enabled === "function" && A.aiAssistant.enabled()) {
-      items.push({
-        label: "Ask AI",
-        icon: "ai",
-        onSelect: () => A.aiAssistant.open({ type: "pursuit", id, label: (p && p.title) || "" }, btn)
-      });
-    }
     if (items.length) A.ui.menu(btn, items);
   };
 
@@ -3187,11 +3180,10 @@
   // Overflow menu: Delete is the only item, behind the same permission as everywhere else (partners/contacts).
   const recMore = (action, id, label) => `<div class="menu-wrap rec-more"><button type="button" class="rec-act" id="rec-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rec-more-menu"><span class="rec-act-ic" aria-hidden="true">${icon("more")}</span><span class="rec-act-lbl">More</span></button>` +
     `<div class="menu" id="rec-more-menu" role="menu" aria-label="More actions" hidden><button type="button" class="menu-item danger" role="menuitem" tabindex="-1" data-action="${esc(action)}" data-id="${esc(id)}">${icon("trash")}${esc(label)}</button></div></div>`;
-  // FOR-28 P7: pursuit Delete is a direct action (More had only one item); AI suggestion + Ask AI share one menu.
+  // FOR-28 P7: pursuit Delete is a direct action (More had only one item). The AI menu holds the AI suggestion; Ask AI is a box in the right column.
   const recDelete = (action, id, label) => `<button type="button" class="rec-act" data-action="${esc(action)}" data-id="${esc(id)}"><span class="rec-act-ic" aria-hidden="true">${icon("trash")}</span><span class="rec-act-lbl">${esc(label)}</span></button>`;
   const recAiMenuBtn = (id) => {
-    const askOn = !!(A.aiAssistant && typeof A.aiAssistant.enabled === "function" && A.aiAssistant.enabled());
-    if (!canAiScore() && !askOn) return "";
+    if (!canAiScore()) return "";
     return `<button type="button" class="rec-act" data-action="pursuit-ai-menu" data-id="${esc(id)}" aria-haspopup="menu" aria-expanded="false"><span class="rec-act-ic" aria-hidden="true">${icon("ai")}</span><span class="rec-act-lbl">AI</span></button>`;
   };
   const recActions = (label, buttons) => (buttons.join("") ? `<div class="rec-actions" role="group" aria-label="${esc(label)}">${buttons.join("")}</div>` : "");
@@ -3216,6 +3208,8 @@
   A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
   // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after Overview),
   //      activityHtml (leave out for no Activity tab), rightHtml }
+  // The small Ask AI box sits at the end of the right column on pursuit, partner and contact pages (AI_ASSISTANT_ENABLED).
+  const askBox = (kind, id) => (A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? A.aiAssistant.boxHtml(kind, id) : "");
   const recordPage = o => {
     const extra = (o.tabs || []).concat(o.activityHtml != null ? [{ key: "activity", label: "Activity", html: o.activityHtml }] : []);
     const hasTabs = extra.length > 0, saved = recTab[`${o.kind}:${o.id}`], tab = hasTabs && extra.some(t => t.key === saved) ? saved : "overview";
@@ -3225,7 +3219,7 @@
     return `<div class="record-grid" data-kind="${esc(o.kind)}">
       <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}${o.leftHtml || ""}</div>
       <div class="rec-main">${tabs}${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
-      <div class="rec-right">${o.rightHtml || ""}</div></div>`;
+      <div class="rec-right">${o.rightHtml || ""}${askBox(o.kind, o.id)}</div></div>`;
   };
   const bindRecord = (el, kind, id, onTab) => {
     A.ui.bindCards(el);
@@ -3338,7 +3332,6 @@
         <div class="badges rec-tags">${A.ui.tag(p.type, { plain: true })}${cons ? (p.consortiumType ? A.ui.tag(p.consortiumType, { tone: "info" }) : "") : `${A.ui.tag(`TA: ${p.ta}`, { tone: TA_TONE[p.ta] })}${A.ui.tag(`NDA: ${p.nda}`, { tone: NDA_TONE[p.nda] })}`}</div>
         ${cons ? "" : partnerQuick(p, "rec-quick")}
         ${recActions("Partner actions", [canEdit ? recAct("edit-partner", p.id, "edit", "Edit") : "",
-          A.aiAssistant ? A.aiAssistant.recordButtonHtml("partner", p.id, p.name) : "",
           canDel ? recMore("delete-partner", p.id, "Delete partner") : ""])}`;
       const chipList = items => (items && items.length ? `<span class="chip-list">${items.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</span>` : "");
       const about = A.ui.props([
@@ -3433,7 +3426,6 @@
         ${c.phone ? `<p class="rec-ident">${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}${copyBtn(c.phone, "Phone number")}</p>` : ""}
         ${recActions("Contact actions", [c.email ? recLinkAct(`mailto:${c.email}`, "mail", "Email") : "", tel ? recLinkAct(`tel:${tel}`, "phone", "Call") : "",
           canEdit ? recAct("edit-contact", c.id, "edit", "Edit") : "",
-          A.aiAssistant ? A.aiAssistant.recordButtonHtml("contact", c.id, c.name) : "",
           canDel ? recMore("delete-contact", c.id, "Delete contact") : ""])}`;
       const about = A.ui.props([
         { label: "Type", html: esc(c.kind) }, { label: "Owner", html: c.owner ? esc(A.member(c.owner).name) : "" },
