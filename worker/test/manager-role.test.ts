@@ -131,11 +131,11 @@ test("/api/auth/me gives Manager every data capability and no Settings ones; the
   assert.deepEqual(me.permissions, { create: true, export: true, import: true, editProfile: false, viewActivity: true, manageUsers: false, useAi: false });
 
   const rail = railFor(me);
-  assert.deepEqual(rail, ["dashboard", "pipeline", "financial", "roadmap", "respond", "followups", "calendar", "partners", "contacts", "import", "activity"]);
+  assert.deepEqual(rail, ["home", "dashboard", "pipeline", "proposals", "financial", "roadmap", "respond", "followups", "calendar", "partners", "contacts", "import", "activity"]);
   assert.ok(!rail.includes("settings"));
   assert.ok(railFor((await a.get("/api/auth/me")).json()).includes("settings"), "Admins still see Settings");
   await addUser(db, "viewer@example.com", "Viewer");
-  assert.deepEqual(railFor((await (await login(app, "viewer@example.com")).get("/api/auth/me")).json()), ["dashboard", "pipeline", "financial", "roadmap", "respond", "followups", "calendar", "partners", "contacts"], "Viewer still has no Import, Activity log or Settings");
+  assert.deepEqual(railFor((await (await login(app, "viewer@example.com")).get("/api/auth/me")).json()), ["home", "dashboard", "pipeline", "proposals", "financial", "roadmap", "respond", "followups", "calendar", "partners", "contacts"], "Viewer still has no Import, Activity log or Settings");
   const client = shipped("client.js");
   assert.match(client, /A\.views\.settings = \{\s+title: "Settings",\s+async render\(el\) \{\s+if \(!A\.can\("manageUsers"\)\)/);
   assert.match(client, /actions\["edit-profile"\] = \(\) => \{[\s\S]{0,120}if \(!A\.can\("editProfile"\)\)/);

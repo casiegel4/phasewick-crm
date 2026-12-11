@@ -10,7 +10,7 @@ import { ASSETS } from "../src/generated/assets.js";
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 
 test("D1/P8/M2: the embedded scripts and CSS match app/public and carry the fold, Filters and pursuit-order rules", () => {
-  for (const f of ["ui-kit.js", "client.js", "layout-dnd.js", "styles.css", "chat-home-pages.css"]) {
+  for (const f of ["ui-kit.js", "client.js", "layout-dnd.js", "styles.css"]) {
     assert.equal(ASSETS[`/${f}`].text, fs.readFileSync(PUBLIC + f, "utf8"), `${f}: run npm run typecheck (build-assets) after editing app/public`);
   }
   assert.match(ASSETS["/ui-kit.js"].text!, /ui\.foldCards = /);

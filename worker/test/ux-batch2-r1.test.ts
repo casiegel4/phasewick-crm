@@ -10,7 +10,7 @@ import { ASSETS } from "../src/generated/assets.js";
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 
 test("G11/G4: the embedded scripts match app/public and carry the held-delete, stage-confirm and draft helpers", () => {
-  for (const f of ["core.js", "client.js", "clients.js", "followups.js", "contracts.js", "respond.js", "roadmap.js", "welcome-email-ui.js", "proposals.js", "chat-home.js"]) {
+  for (const f of ["core.js", "client.js", "clients.js", "followups.js", "contracts.js", "respond.js", "roadmap.js", "welcome-email-ui.js", "proposals.js", "home.js"]) {
     assert.equal(ASSETS[`/${f}`].text, fs.readFileSync(PUBLIC + f, "utf8"), `${f}: run npm run typecheck (build-assets) after editing app/public`);
   }
   const core = ASSETS["/core.js"].text!;
@@ -20,5 +20,4 @@ test("G11/G4: the embedded scripts match app/public and carry the held-delete, s
   assert.match(core, /bd-pending-deletes:\$\{App\.user\.id\}/);
   assert.match(core, /bd-form-draft:\$\{App\.user\.id\}:\$\{formKey\}/);
   assert.match(ASSETS["/clients.js"].text!, /title: "Remove this stage\?", confirmLabel: "Remove stage"/);
-  assert.doesNotMatch(ASSETS["/chat-home.js"].text!, /undoableDelete/, "chat delete unchanged");
 });

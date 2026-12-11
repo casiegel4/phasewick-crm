@@ -19,7 +19,7 @@ export type BrandId = "iqsig";
 export type BrandPage = "index.html" | "login.html" | "logout.html";
 
 /** The config fields a page hook may read. */
-export type BrandPageConfig = Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "chatHomeEnabled" | "roadmapFlowEnabled">>;
+export type BrandPageConfig = Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "roadmapFlowEnabled">>;
 
 /** A company proposal outline that a brand seeds once into proposal_templates. */
 export interface BrandProposalTemplate {

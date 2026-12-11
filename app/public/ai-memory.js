@@ -1,5 +1,5 @@
 /* Per-user AI memory UI (AI_MEMORY_ENABLED only). Injected by pages.ts when the flag is on.
-   #/memory page, account-menu / Settings links, and Chat Home "Remember" helper.
+   #/memory page and the account-menu / Settings links.
    CSP: script-src 'self' — no inline handlers. Every memory string goes through textContent or App.esc —
    never innerHTML with user/server text. */
 (function () {
@@ -367,37 +367,6 @@
     }
   };
 
-  /** POST /api/chats/:id/remember with no text (extract from latest exchange). Returns toast copy. */
-  async function rememberChat(chatId) {
-    const res = await A.api("POST", `/api/chats/${encodeURIComponent(chatId)}/remember`, {});
-    const n = Number(res && res.added) || 0;
-    return n > 0 ? "Saved to memory" : "Nothing new to remember";
-  }
-
-  function syncChatHomeMenu() {
-    const menu = $("#ch-account-menu");
-    if (!menu) return;
-    let link = $("#ch-memory-link", menu);
-    const show = memoryOn() && canUseMemory();
-    if (!show) {
-      if (link) link.hidden = true;
-      return;
-    }
-    if (!link) {
-      link = document.createElement("a");
-      link.className = "ch-menu-item";
-      link.href = "#/memory";
-      link.id = "ch-memory-link";
-      link.textContent = "What the AI remembers";
-      const settings = $("#ch-settings-link", menu);
-      const account = menu.querySelector('a[href="#/account"]');
-      const before = settings && !settings.hidden ? settings.nextSibling : account;
-      if (before) menu.insertBefore(link, before);
-      else menu.insertBefore(link, menu.firstChild);
-    }
-    link.hidden = false;
-  }
-
   function syncTopbarMenu() {
     const userMenu = $("#user-menu");
     if (!userMenu) return;
@@ -440,7 +409,6 @@
   const prevAfterRefresh = A.afterRefresh;
   A.afterRefresh = function () {
     if (typeof prevAfterRefresh === "function") prevAfterRefresh.apply(this, arguments);
-    syncChatHomeMenu();
     syncTopbarMenu();
   };
 
@@ -454,12 +422,11 @@
     };
   }
 
-  // Keep menu links in sync when Chat Home refreshes the account chip.
+  // Keep the menu link in sync after each render.
   const prevRender = A.render;
   if (typeof prevRender === "function") {
     A.render = function () {
       const r = prevRender.apply(this, arguments);
-      syncChatHomeMenu();
       syncTopbarMenu();
       return r;
     };
@@ -468,11 +435,9 @@
   A.aiMemory = {
     enabled: memoryOn,
     canUse: canUseMemory,
-    rememberChat,
-    syncMenus: () => { syncChatHomeMenu(); syncTopbarMenu(); }
+    syncMenus: () => { syncTopbarMenu(); }
   };
 
   // First paint after this script loads (boot may already have finished).
-  syncChatHomeMenu();
   syncTopbarMenu();
 })();

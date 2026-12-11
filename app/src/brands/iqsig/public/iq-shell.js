@@ -1,6 +1,6 @@
-/* IQ Sig app shell (IQ Sig layer). Loaded only by the iqsig build, after client.js and before chat-home.js.
+/* IQ Sig app shell (IQ Sig layer). Loaded only by the iqsig build, after the shared view scripts.
    Marks the page as the IQ Sig product UI and adds the workspace app bar above each page: the product pill, the page
-   title and today's date. The bar follows the route; the chat home hides it (iq-shell.css). Uses only App helpers
+   title and today's date. The bar follows the route. Uses only App helpers
    that every page already has; it adds no data calls. */
 (function () {
   "use strict";

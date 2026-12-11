@@ -1,12 +1,12 @@
 /* IQ Sig design tokens (IQ Sig layer, app/src/brands/iqsig/public/). Loaded only by the iqsig build, right after the
-   Phasewick brand sheet (chat-home-phasewick.css). Every IQ Sig component sheet (iq-shell.css, iq-components.css,
+   shared styles.css. Every IQ Sig component sheet (iq-shell.css, iq-components.css,
    iq-dashboard.css) reads these --iq-* tokens and nothing from the shared sheets.
 
    Palette: Phasewick indigo (deep #2b2250, action #3a2f72, link #4a3d9a, lavender #efeaff) with orange #ff8a3d as a
    small highlight only, on cool indigo-tinted neutrals (the shared sheets use warm neutrals). Contrast targets (WCAG AA):
    body text 4.5:1 on --iq-surface and --iq-bg, control borders and focus rings 3:1. */
 
-body.chat-shell {
+body.iq-app {
   /* Surfaces */
   --iq-bg: #f5f6fb;
   --iq-bg-tint: #eeeff8;
@@ -84,8 +84,8 @@ body.chat-shell {
   --iq-pad: 20px;
 }
 
-[data-theme="dark"] body.chat-shell,
-html[data-theme="dark"] body.chat-shell {
+[data-theme="dark"] body.iq-app,
+html[data-theme="dark"] body.iq-app {
   --iq-bg: #12111d;
   --iq-bg-tint: #171628;
   --iq-surface: #1b1a2b;
@@ -132,19 +132,19 @@ html[data-theme="dark"] body.chat-shell {
   --iq-sh-3: 0 12px 32px rgba(0, 0, 0, .45);
 }
 
-/* The shared shell reads --ch-* tokens; IQ Sig points them at its own neutrals so every shared page sits on the
-   IQ Sig surfaces, not the shared warm beige. */
-body.chat-shell,
-[data-theme="dark"] body.chat-shell,
-html[data-theme="dark"] body.chat-shell {
-  --ch-bg: var(--iq-bg);
-  --ch-sidebar: var(--iq-rail);
-  --ch-surface: var(--iq-surface);
-  --ch-border: var(--iq-line);
-  --ch-ink: var(--iq-ink);
-  --ch-muted: var(--iq-ink-2);
-  --ch-muted-soft: var(--iq-ink-3);
-  --ch-radius-lg: var(--iq-r-lg);
-  --ch-radius-sm: var(--iq-r-sm);
-  --ch-shadow: var(--iq-sh-2);
+/* The shared sheet (styles.css) reads its own tokens; IQ Sig points the surfaces, lines and text at its own neutrals
+   so every shared page sits on the IQ Sig surfaces. */
+body.iq-app,
+[data-theme="dark"] body.iq-app,
+html[data-theme="dark"] body.iq-app {
+  --bg: var(--iq-bg);
+  --surface: var(--iq-surface);
+  --surface-2: var(--iq-surface-2);
+  --surface-3: var(--iq-surface-sunk);
+  --line: var(--iq-line);
+  --line-strong: var(--iq-line-strong);
+  --text: var(--iq-ink);
+  --muted: var(--iq-ink-2);
+  --faint: var(--iq-ink-3);
+  --rail: var(--iq-rail);
 }

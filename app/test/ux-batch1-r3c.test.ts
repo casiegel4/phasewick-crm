@@ -35,7 +35,7 @@ test("AL1: Show sign-ins switch; compact rows; Table default on desktop", () => 
   assert.match(css, /\.act-table\.act-compact td \{[^}]*padding-block:\s*6px/);
 });
 
-test("S1: four Settings tabs; in-app icons; FOR-22 owner-sentence dedupe left in place", () => {
+test("S1: four Settings tabs; in-app icons; FOR-22 owner sentence said once", () => {
   const client = read("client.js");
   // Default (LEGACY_FEATURES unset) keeps the four-tab IA; settings-tabs restores #49 names/icons.
   assert.match(client, /\["General", "sliders", \["profile", "ai", "aimodels", "agreements", "datamodel", "backup"\]\]/);
@@ -45,11 +45,8 @@ test("S1: four Settings tabs; in-app icons; FOR-22 owner-sentence dedupe left in
   assert.match(client, /\["Integrations", "external"/);
   assert.match(client, /\["integrations", "Integrations", intIcon/);
   assert.doesNotMatch(client, /"Quick links"|OneDrive/);
-  // FOR-22 already fixed duplicate owner sentence via chat-home stripRepeatedSentence; keep both source sentences.
-  assert.match(client, /The account owner always keeps full access/);
-  const ch = read("chat-home.js");
-  assert.match(ch, /stripRepeatedSentence/);
-  assert.match(ch, /OWNER_SENTENCE/);
+  // FOR-22: the owner sentence is said once, in the permissions intro, not again in the help line above it.
+  assert.equal(client.split("The account owner always keeps full access").length - 1, 1);
 });
 
 test("A1: Account security spacing after MFA / Last changed copy", () => {

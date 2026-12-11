@@ -56,15 +56,12 @@ test("F1: financial tiles use compact money with full value on title/aria-label"
   assert.match(css, /\.fin-tiles \.tile \.value \{[^}]*text-overflow: ellipsis/);
 });
 
-test("F2: chart legend swatches match bar series colors (including chat-shell)", () => {
+test("F2: chart legend swatches match bar series colors", () => {
   const css = stripComments(read("styles.css"));
   assert.match(css, /\.chart-swatch\.chart-bar-a \{ background: var\(--c1\); \}/);
   assert.match(css, /\.chart-swatch\.chart-bar-b \{ background: var\(--orange\); \}/);
-  const dark = stripComments(read("chat-home-dark.css"));
-  assert.match(dark, /body\.chat-shell \.chart-swatch\.chart-bar-b \{\s*background: var\(--orange\);/);
-  assert.match(dark, /html\[data-theme="dark"\] body\.chat-shell \.chart-swatch\.chart-bar-b \{\s*background: var\(--orange\);/);
-  // Must not force every swatch to teal under chat-shell
-  assert.doesNotMatch(dark, /body\.chat-shell \.chart-swatch \{\s*background: var\(--c1\);/);
+  // The series rules come after the plain swatch default, so they win.
+  assert.ok(css.indexOf(".chart-swatch.chart-bar-b {") > css.indexOf(".chart-swatch {"));
 });
 
 test("F3: How these numbers work disclosure; Unvalued; no computed server-side", () => {

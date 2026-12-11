@@ -8,16 +8,12 @@ const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 const read = (f: string) => fs.readFileSync(PUBLIC + f, "utf8");
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("CSS: unreachable max-width:1279px hide is gone; new threshold is below #view max inner width", () => {
-  const ch = read("chat-home.css");
-  const stripped = stripComments(ch);
+test("CSS: optional columns hide below 1100px of #view width unless a Columns pref is set; Agency stays", () => {
+  const stripped = stripComments(read("styles.css"));
   assert.doesNotMatch(stripped, /@container view \(max-width: 1279px\)/);
-  assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="setAside"\]/);
+  assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?#pipe-results:not\(\[data-cols\]\) \.list-table \[data-col="setAside"\]/);
   assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="cf"\]/);
-  assert.match(stripped, /#pipe-results:not\(\[data-cols\]\)/);
-  assert.doesNotMatch(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="agency"\]/);
-  assert.match(ch, /1280\s*[−-]\s*2\s*[×x*]\s*32\s*=\s*1216/);
-  assert.ok(1099 < 1280 - 2 * 32);
+  assert.doesNotMatch(stripped, /@container view \(max-width: 1099px\) \{[^}]*\[data-col="agency"\]/);
 });
 
 test("client.js marks optional columns with data-col and ships a Columns control", () => {

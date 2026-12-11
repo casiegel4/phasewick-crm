@@ -427,7 +427,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 /* Pipeline list (FOR-28 P4): never break mid-word; floor widths + truncate with ellipsis (title tooltips from markup).
    Do not make #pipe-results > .table-wrap a scroll container above 720px — that traps the sticky header.
-   Optional columns use data-col + per-user #pipe-results[data-cols]; Chat Home width defaults live in chat-home.css. */
+   Optional columns use data-col + per-user #pipe-results[data-cols]. With no Columns pref yet, Set-aside and custom
+   columns hide below 1100px of #view width so the table fits without sideways scrolling;
+   Agency stays on at any width (above .hide-sm). Explicit data-cols wins both ways over this width default. */
 #pipe-results .list-table { table-layout: fixed; width: 100%; }
 #pipe-results .list-table th { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 #pipe-results .list-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
@@ -437,6 +439,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #pipe-results .list-table td[data-label="Match"] { min-width: 100px; }
 #pipe-results .list-table td[data-label="Stage"] { min-width: 120px; white-space: normal; }
 #pipe-results .list-table td[data-label="Due"] { min-width: 110px; }
+@container view (max-width: 1099px) {
+  #pipe-results:not([data-cols]) .list-table [data-col="setAside"],
+  #pipe-results:not([data-cols]) .list-table [data-col="cf"] { display: none !important; }
+}
 /* Explicit Columns prefs: data-cols lists visible optional keys; beats width/media defaults both ways. */
 #pipe-results[data-cols]:not([data-cols~="agency"]) .list-table [data-col="agency"],
 #pipe-results[data-cols]:not([data-cols~="setAside"]) .list-table [data-col="setAside"],
@@ -2312,7 +2318,7 @@ td.cf-acts > * + * { margin-left: 4px; }
 
 /* ---------- Batch 3: Cmd+K / Ctrl+K command bar (command-bar.js) ---------- */
 /* A native modal <dialog> near the top of the screen: one combobox input over a grouped listbox (Go to, Create, then
-   record hits from /api/search). Same tokens as the top-bar search dropdown, so light, dark and Chat Home all follow. */
+   record hits from /api/search). Same tokens as the top-bar search dropdown, so light and dark both follow. */
 dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text); width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 32px); margin: 10vh auto auto; }
 .cmdk-card { display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 12vh - 16px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--sh-3); overflow: hidden; }
 .cmdk-field { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line-2); }
@@ -2353,6 +2359,49 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .form-step-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .form-step[hidden] { display: none; }
 @media (forced-colors: active) { .form-step-tab[aria-current="step"] { border-color: Highlight; } .form-step-tab.has-errors .form-step-n { border-color: Mark; } }
+
+/* ---------- Welcome page (home.js) and the Today list (today.js) ---------- */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: var(--sp-6); align-items: start; }
+.home-main { display: grid; gap: var(--sp-4); min-width: 0; }
+.home-links .card-head { margin-bottom: var(--sp-2); }
+.home-link-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.home-link { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 10px var(--sp-2); border-radius: var(--r-2); color: var(--text); text-decoration: none; }
+.home-link:hover { background: var(--surface-3); }
+.home-link:focus-visible { outline: none; box-shadow: var(--focus); }
+.home-link-ico { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-2); background: var(--primary-soft); color: var(--primary); }
+.home-link-ico .i { width: 16px; height: 16px; }
+.home-link-text { display: flex; flex-direction: column; min-width: 0; }
+.home-link-name { font-weight: 600; }
+.home-link-sub { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+.today { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 6px 8px 8px; }
+.today-title { margin: 0; font-size: 15px; font-weight: 600; }
+.today-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 6px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; border-radius: var(--r-1); cursor: pointer; }
+.today-toggle:hover { background: var(--primary-soft); }
+.today-toggle:focus-visible, .today-open:focus-visible, .today-links a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.today-caret { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
+.today-toggle[aria-expanded="true"] .today-caret { transform: none; }
+.today-count { margin-left: 4px; min-width: 22px; padding: 0 7px; border-radius: var(--pill); background: var(--primary-soft); color: var(--text); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.today-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.today-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: var(--r-1); background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.today-open:hover { background: var(--primary-soft); }
+.today-ico { display: inline-flex; flex: none; color: var(--muted); }
+.today-ico .i { width: 16px; height: 16px; }
+.today-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.today-kind { font-size: 12px; color: var(--muted); }
+.today-name { font-size: 14px; overflow-wrap: anywhere; }
+.today-when { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.today-when.is-late { color: var(--bad); font-weight: 600; }
+.today-more { margin: 4px 8px 0; }
+.today-empty { padding: 4px 8px 2px; color: var(--muted); font-size: 14px; }
+.today-empty p { margin: 0; }
+.today-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.today-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 8px 0; color: var(--muted); }
+.today-links a { color: var(--link); }
+@media (max-width: 600px) {
+  .today-open { flex-wrap: wrap; }
+  .today-when { margin-left: 26px; white-space: normal; }
+}
 
 /* ---------- Batch 3: first-run checklist (first-run.js) ---------- */
 /* Calm and compact: a bordered list, no alarm colors; done items show a check and the word "Done" for screen readers. */

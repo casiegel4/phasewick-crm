@@ -1,12 +1,11 @@
 // Time-context gap fill: Ask AI / proposal-draft system prompts get a Current date and time line;
-// invalid AI_TIME_ZONE falls back to America/New_York; Chat Home stays byte-identical when unset.
+// invalid AI_TIME_ZONE falls back to America/New_York; the Ask AI prompt stays byte-identical when unset.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, login, setup } from "./helpers.js";
 import { loadAiConfig, type AiDeps } from "../src/ai.js";
 import { ASSISTANT_SYSTEM, buildAssistantSystem } from "../src/ai-assistant.js";
 import { proposalDraftSystem, PROPOSAL_DRAFT_SYSTEM } from "../src/proposals.js";
-import { buildChatSystem } from "../src/chat.js";
 import { loadConfig } from "../src/config.js";
 import { nowContextLine, resolveAiTimeZone } from "../src/time-context.js";
 
@@ -31,11 +30,6 @@ test("resolveAiTimeZone: invalid falls back to America/New_York; loadConfig uses
   assert.equal(resolveAiTimeZone(""), "America/New_York");
   assert.equal(loadConfig({ AI_TIME_ZONE: "Totally/Invalid" }).aiTimeZone, "America/New_York");
   assert.equal(loadConfig({}).aiTimeZone, "America/New_York");
-});
-
-test("buildChatSystem is byte-identical when AI_TIME_ZONE is unset vs explicit America/New_York", () => {
-  assert.equal(buildChatSystem(FIXED), buildChatSystem(FIXED, "America/New_York"));
-  assert.equal(buildChatSystem(FIXED), buildChatSystem(FIXED, undefined));
 });
 
 test("Ask AI system prompt includes the time line with fixed now", async () => {

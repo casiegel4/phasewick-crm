@@ -1,5 +1,5 @@
-// Zero-dependency, best-effort text extraction for client files, used only to build Chat Home's AI context
-// (app/src/chat.ts). Never throws: every path returns a status and (possibly empty) text. Runs on Node and
+// Zero-dependency, best-effort text extraction for client files, used to build AI context from a client's files
+// (stored by app/src/client-files.ts). Never throws: every path returns a status and (possibly empty) text. Runs on Node and
 // Cloudflare Workers (node:zlib only, same as xlsx.ts/docx.ts). Shared by app/src/app.ts and worker/src/app.ts.
 import { inflateSync } from "node:zlib";
 import { readZip } from "./xlsx.js";

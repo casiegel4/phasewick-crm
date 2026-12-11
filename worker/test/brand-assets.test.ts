@@ -22,7 +22,7 @@ test("GET /api/app-info returns appName and demoMode", async () => {
   assert.deepEqual((await app.inject({ method: "GET", url: "/api/app-info" })).json(), { appName: "Phasewick", demoMode: false });
 });
 
-test("Inter font files and the Phasewick brand sheet are served 200 unauthenticated with the right content-type", async () => {
+test("Inter font files and the IQ Sig look sheet are served 200 unauthenticated with the right content-type", async () => {
   const { app } = await setup();
   for (const url of ["/fonts/inter-latin.woff2", "/fonts/inter-latin-ext.woff2"]) {
     const res = await app.inject({ method: "GET", url });
@@ -30,7 +30,7 @@ test("Inter font files and the Phasewick brand sheet are served 200 unauthentica
     assert.match(String(res.headers["content-type"]), /^font\/woff2/, `content-type of ${url}`);
     assert.equal(Buffer.from(res.rawPayload).subarray(0, 4).toString("latin1"), "wOF2", `${url} body is the font`);
   }
-  const css = await app.inject({ method: "GET", url: "/chat-home-phasewick.css" });
+  const css = await app.inject({ method: "GET", url: "/iq-tokens.css" });
   assert.equal(css.statusCode, 200);
   assert.match(String(css.headers["content-type"]), /^text\/css/);
 });

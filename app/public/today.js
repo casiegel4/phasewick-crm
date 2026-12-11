@@ -1,11 +1,11 @@
-// Batch 3 Today: one short list on Chat Home of what needs attention now, built only from bootstrap data the page
+// Batch 3 Today: one short list on the welcome page of what needs attention now, built only from bootstrap data the page
 // already has (no new API). "Due" reuses each page's own rule:
 //   - Follow-ups: yours (the Mine tab / nav badge rule), not done, due today or overdue.
 //   - Respond-by: open items overdue or due within 24 hours (the nav badge and the queue's red/amber countdown).
 //   - Calendar: proposal dues today or overdue (the calendar's own overdue flag), and Q&A cutoffs today.
 // A passed Q&A cutoff is left out (nothing is left to do), and follow-ups come only from the follow-up list so the
 // calendar's copy of them is not shown twice. Every row opens the existing record or dialog. All text goes through esc().
-// Loaded after client.js / respond.js / followups.js / calendar.js; Chat Home calls A.today.mount(container).
+// Loaded after client.js / respond.js / followups.js / calendar.js; the welcome page (home.js) calls A.today.mount(container).
 (function () {
   "use strict";
   const A = window.App;

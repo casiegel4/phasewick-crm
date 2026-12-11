@@ -36,33 +36,23 @@ function loadPipeColsHelpers(store: Record<string, string>, userId: string | num
   };
 }
 
-test("CSS: unreachable max-width:1279px hide is gone; new threshold is below #view max inner width", () => {
-  const ch = read("chat-home.css");
-  const stripped = stripComments(ch);
+test("CSS: optional columns hide below 1100px of #view width unless a Columns pref is set; Agency stays", () => {
+  const stripped = stripComments(read("styles.css"));
   assert.doesNotMatch(stripped, /@container view \(max-width: 1279px\)/);
-  assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="setAside"\]/);
+  assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?#pipe-results:not\(\[data-cols\]\) \.list-table \[data-col="setAside"\]/);
   assert.match(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="cf"\]/);
-  assert.match(stripped, /#pipe-results:not\(\[data-cols\]\)/);
-  assert.doesNotMatch(stripped, /@container view \(max-width: 1099px\)[\s\S]*?\[data-col="agency"\]/);
-  assert.match(ch, /1280\s*[−-]\s*2\s*[×x*]\s*32\s*=\s*1216/);
-  const pages = read("chat-home-pages.css");
-  assert.match(pages, /--pg-max:\s*1280px/);
-  assert.match(pages, /--pg-gutter:\s*32px/);
-  // 1099 < 1216 (cap minus gutters)
-  assert.ok(1099 < 1280 - 2 * 32);
+  assert.doesNotMatch(stripped, /@container view \(max-width: 1099px\) \{[^}]*\[data-col="agency"\]/);
 });
 
 test("CSS: page stays scroll container above 720px; th nowrap / cell ellipsis stay; no min-width 980 / ch-x-scroll", () => {
-  const ch = stripComments(read("chat-home.css"));
   const styles = stripComments(read("styles.css"));
-  assert.doesNotMatch(ch, /#pipe-results\s*>\s*\.table-wrap(?:\.ch-x-scroll)?\s*\{[^}]*overflow\s*:\s*(auto|scroll)/);
   assert.doesNotMatch(styles, /#pipe-results\s*>\s*\.table-wrap(?:\.ch-x-scroll)?\s*\{[^}]*overflow\s*:\s*(auto|scroll)/);
-  assert.doesNotMatch(ch, /min-width:\s*980px/);
-  assert.match(ch, /#pipe-results \.list-table th \{ white-space: nowrap; overflow-wrap: normal; word-break: normal; \}/);
-  assert.match(ch, /#pipe-results \.list-table td \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; \}/);
+  assert.doesNotMatch(styles, /min-width:\s*980px/);
+  assert.match(styles, /#pipe-results \.list-table th \{ white-space: nowrap; overflow-wrap: normal; word-break: normal; \}/);
+  assert.match(styles, /#pipe-results \.list-table td \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; \}/);
   assert.match(styles, /#pipe-results\[data-cols\]:not\(\[data-cols~="agency"\]\)/);
   assert.match(styles, /#pipe-results\[data-cols~="cf"\] \.list-table \[data-col="cf"\] \{ display: table-cell !important; \}/);
-  assert.doesNotMatch(read("chat-home.js"), /syncTableScroll|ch-x-scroll/);
+  assert.doesNotMatch(read("client.js"), /syncTableScroll|ch-x-scroll/);
 });
 
 test("client.js: data-col on optional th/td; Columns control only lists existing columns; prefs key is per-user", () => {

@@ -14,7 +14,6 @@ const PHASEWICK_ONLY = "IQ Sig business development team";
 
 test("account menu markup: User manual links to /manual next to About and privacy", () => {
   assert.match(read("index.html"), /About and privacy<\/button>\s*<a class="menu-item"[^>]*href="\/manual">User manual<\/a>/);
-  assert.match(read("chat-home.js"), /About and privacy<\/button>` \+\s*\n\s*`<a class="ch-menu-item" href="\/manual">User manual<\/a>`/);
 });
 
 test("signed-out GET /manual redirects to /login; signed-out GET /manual/assets does not return image bytes", async () => {
@@ -60,30 +59,9 @@ test("manual-src on disk: Phasewick guide contains Phasewick-only markers", () =
   assert.match(m.bodyHtml, new RegExp(PHASEWICK_ONLY));
 });
 
-const CHAT_HOME_SHEETS = ["chat-home.css", "chat-home-dark.css", "chat-home-ui.css", "chat-home-pages.css"] as const;
-const BRAND_CSS = "chat-home-phasewick.css";
-
-test("GET /manual with Chat Home on loads chat-home-theme.js and Chat Home styles in index order", async () => {
-  const { app } = await setup({ chatHomeEnabled: true, appName: "Phasewick" });
-  const c = await login(app, ADMIN);
-  const res = await c.get("/manual");
-  assert.equal(res.statusCode, 200);
-  const html = res.body;
-  assert.match(html, /<body class="chat-shell manual-page">/);
-  assert.match(html, /<script src="\/theme\.js\?v=[0-9a-f]+"><\/script>\n {2}<script src="\/chat-home-theme\.js\?v=[0-9a-f]+"><\/script>/);
-  let pos = html.indexOf("/styles.css?");
-  for (const f of CHAT_HOME_SHEETS) {
-    const next = html.indexOf(`/${f}?`);
-    assert.ok(pos < next, `${f} after prior sheets`);
-    pos = next;
-  }
-  assert.match(html, /chat-home-pages\.css\?v=[0-9a-f]+">\n {2}<link rel="stylesheet" href="\/chat-home-phasewick\.css\?v=/);
-  for (const f of [...CHAT_HOME_SHEETS, "chat-home-theme.js"]) assert.ok(html.includes(`/${f}?v=`), f);
-  assert.ok(!html.includes("chat-home.js"), "manual does not load chat-home.js");
-});
 
 test("GET /manual CSP matches GET /", async () => {
-  const { app } = await setup({ chatHomeEnabled: true });
+  const { app } = await setup();
   const c = await login(app, ADMIN);
   const home = await c.get("/");
   const manual = await c.get("/manual");
@@ -94,7 +72,7 @@ test("renderManualPage: embedded guide TOC anchors match chapter ids; desktop/mo
   const m = readManualFromDisk("phasewick");
   const entries = parseManualToc(m.bodyHtml);
   assert.ok(entries.length > 5);
-  const page = renderManualPage(m, { appName: "Phasewick", chatHomeEnabled: true });
+  const page = renderManualPage(m, { appName: "Phasewick" });
   for (const e of entries) {
     assert.match(m.bodyHtml, new RegExp(`id="${e.href}"`));
     assert.match(page, new RegExp(`href="#${e.href}"`));
@@ -112,7 +90,7 @@ test("manual layout CSS: base nav hidden, desktop media query shows nav and pins
   assert.ok(bodyTrackIdx > mediaIdx, ".manual-body grid-column:2 in desktop media query");
 
   const m = readManualFromDisk("phasewick");
-  const html = renderManualPage(m, { appName: "Phasewick", chatHomeEnabled: true });
+  const html = renderManualPage(m, { appName: "Phasewick" });
   assert.match(html, /<nav class="manual-nav-desktop"/);
   assert.match(html, /<style>[\s\S]*\.manual-nav-desktop \{ display: block; grid-column: 1;[\s\S]*\.manual-body \{ grid-column: 2; \}[\s\S]*<\/style>/);
 });

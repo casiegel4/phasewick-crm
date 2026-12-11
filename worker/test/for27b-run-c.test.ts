@@ -30,35 +30,21 @@ test("Worker C2: Keep navigation gated on A.legacy(\"nav-pin\"); navPinned still
   assert.match(client, /void \(A\.prefs && A\.prefs\.navPinned\);/);
 });
 
-test("Worker C3: Chat Home .ui-select sets background-repeat no-repeat and size in light and dark", () => {
-  const ui = stripComments(read("chat-home-ui.css"));
-  const dark = stripComments(read("chat-home-dark.css"));
-  const block = (src: string, sel: string) => {
-    const re = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{([^}]*)\\}");
-    const m = re.exec(src);
-    assert.ok(m, `missing rule ${sel}`);
-    return m![1]!;
-  };
-  for (const sel of ["body.chat-shell .ui-select", "body.chat-shell .ui-select.sm", "body.chat-shell .dash-shared-wrap .ui-select"]) {
-    const body = block(ui, sel);
-    assert.match(body, /background-repeat:\s*no-repeat/);
-    assert.match(body, /background-size:\s*12px\s+8px/);
-  }
-  const darkSel = block(dark, 'html[data-theme="dark"] body.chat-shell .ui-select');
-  assert.match(darkSel, /background-repeat:\s*no-repeat/);
-  assert.match(darkSel, /background-size:\s*12px\s+8px/);
-  const darkSm = block(dark, 'html[data-theme="dark"] body.chat-shell .ui-select.sm');
-  assert.match(darkSm, /background-repeat:\s*no-repeat/);
-  assert.match(darkSm, /background-size:\s*12px\s+8px/);
+test("Worker C3: .ui-select sets background-repeat no-repeat and size; dark only swaps the chevron image", () => {
+  const css = stripComments(read("styles.css"));
+  const m = /\n\.ui-select \{([^}]*)\}/.exec(css);
+  assert.ok(m, "missing .ui-select rule");
+  assert.match(m![1]!, /background-repeat:\s*no-repeat/);
+  assert.match(m![1]!, /background-size:\s*12px\s+8px/);
+  const dark = /\[data-theme="dark"\] \.ui-select \{([^}]*)\}/.exec(css);
+  assert.ok(dark, "missing dark .ui-select rule");
+  assert.doesNotMatch(dark![1]!, /background-repeat|background-size/);
 });
 
-test("Worker C4: bare #view > .view-tabs has 12–16px gap before toolbar (light + chat-home)", () => {
+test("Worker C4: bare #view > .view-tabs has 12–16px gap before toolbar", () => {
   const css = stripComments(read("styles.css"));
-  const ui = stripComments(read("chat-home-ui.css"));
   assert.match(css, /#view > \.view-tabs \{[^}]*margin-bottom:\s*var\(--sp-3\)/);
   assert.match(css, /#view > \.view-tabs \{[^}]*border-bottom:\s*1px solid var\(--line\)/);
-  assert.match(ui, /body\.chat-shell #view > \.view-tabs \{[^}]*margin-bottom:\s*var\(--sp-3\)/);
-  assert.match(ui, /body\.chat-shell #view > \.view-tabs \{[^}]*border-bottom:\s*var\(--ui-border\)/);
   assert.match(css, /--sp-3:\s*12px/);
 });
 
@@ -139,7 +125,6 @@ test("Worker C5: scrollbars.js toggles is-scrolling on scroll and clears after f
 
 test("Worker C6: canSeeImportNav matches sidebar Import; Create + account entries use #/import with divider last", () => {
   const client = read("client.js");
-  const ch = read("chat-home.js");
   assert.match(client, /A\.canSeeImportNav\s*=\s*canSeeImportNav/);
   assert.match(client, /A\.can\("import"\)/);
   assert.match(client, /data-qc-import/);
@@ -151,7 +136,4 @@ test("Worker C6: canSeeImportNav matches sidebar Import; Create + account entrie
   assert.match(rqc, /canSeeImportNav\(\)/);
   assert.match(rqc, /menu-sep[\s\S]*data-qc-import[\s\S]*Import data/);
   assert.match(client, /data-import-link/);
-  assert.match(ch, /id="ch-import-link"/);
-  assert.match(ch, /A\.canSeeImportNav && A\.canSeeImportNav\(\)/);
-  assert.match(ch, /Import data/);
 });

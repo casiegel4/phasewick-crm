@@ -34,9 +34,9 @@ test("every IQ Sig UI file lives in the IQ Sig layer, not in the shared public f
   }
 });
 
-test("iqsig index page loads the IQ Sig sheets after the shared ones and its scripts before the chat scripts, each versioned", () => {
+test("iqsig index page loads the IQ Sig sheets after the shared ones and its scripts before first-run.js, each versioned", () => {
   const html = renderPage("index.html", loadConfig(iqsigVars));
-  let last = html.indexOf("/chat-home-pages.css");
+  let last = html.indexOf('<link rel="stylesheet" href="/styles.css');
   assert.ok(last > 0);
   for (const f of IQSIG_APP_STYLES) {
     const at = html.indexOf(`<link rel="stylesheet" href="/${f}?v=`);
@@ -45,8 +45,10 @@ test("iqsig index page loads the IQ Sig sheets after the shared ones and its scr
   }
   for (const f of IQSIG_APP_SCRIPTS) {
     const at = html.indexOf(`<script src="/${f}?v=`);
-    assert.ok(at > html.indexOf("/client.js") && at < html.indexOf("/chat-home-md.js"), `${f} between client.js and the chat scripts`);
+    assert.ok(at > html.indexOf("/client.js") && at < html.indexOf("/first-run.js"), `${f} between client.js and first-run.js`);
   }
+  assert.match(html, /<body[^>]*class="[^"]*\biq-app\b/, "the IQ Sig look is on");
+  assert.doesNotMatch(html, /chat-home/);
 });
 
 test("iqsig sign-in and signed-out pages load the IQ Sig auth sheets, not the app shell scripts", () => {
@@ -58,14 +60,14 @@ test("iqsig sign-in and signed-out pages load the IQ Sig auth sheets, not the ap
 });
 
 test("bootstrap: IQ Sig adds its UI id and preferred outline", async () => {
-  const iq = await setup({ chatHomeEnabled: true });
+  const iq = await setup();
   const a = (await (await login(iq.app, ADMIN)).get("/api/bootstrap")).json();
   assert.equal(a.brandUi, "iqsig");
   assert.equal(a.preferredProposalTemplateId, IQSIG_PROPOSAL_TEMPLATE_ID);
 });
 
 test("the Worker serves each IQ Sig UI file from the IQ Sig layer", async () => {
-  const { app } = await setup({ chatHomeEnabled: true });
+  const { app } = await setup();
   for (const f of IQ_FILES) {
     const res = await app.inject({ method: "GET", url: "/" + f });
     assert.equal(res.statusCode, 200, f);
@@ -74,12 +76,12 @@ test("the Worker serves each IQ Sig UI file from the IQ Sig layer", async () => 
 });
 
 test("iq-dashboard.js replaces the shared Dashboard view and draws it from the real dashboard data", async () => {
-  const { app } = await setup({ chatHomeEnabled: true, demoMode: true });
+  const { app } = await setup({ demoMode: true });
   const c = await login(app, ADMIN);
   const dash = (await c.get("/api/dashboard")).json();
   const shared = { title: "Dashboard", render() { throw new Error("shared view must not run"); } };
   const A: any = {
-    views: { dashboard: shared }, TODAY: "2026-12-11", user: { id: 1, name: "Ada Admin" }, db: { chatHome: true },
+    views: { dashboard: shared }, TODAY: "2026-12-11", user: { id: 1, name: "Ada Admin" }, db: {},
     esc: (s: unknown) => String(s ?? "").replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`), icon: () => "",
     fmtNum: (n: number) => String(n), fmtMoney: (n: number) => `$${n}`, fmtLong: (s: string) => s, fmtDate: (s: string) => s,
     plural: (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`, can: () => true, get: () => null, member: () => ({ name: "Someone" }),

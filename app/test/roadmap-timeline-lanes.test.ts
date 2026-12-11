@@ -68,5 +68,4 @@ test("Completed has its own tone (not the Fielded green) on bars, the Flow legen
   const css = readPublic("styles.css");
   for (const sel of [".rm-track .rm-bar.rm-tone-done", ".rmf-legend-dot.rmf-tone-done", ".rmf-status-dot.rmf-tone-done"]) assert.ok(css.includes(sel), sel);
   assert.match(readPublic("roadmap-flow.js"), /Completed: "done"/);
-  assert.match(readPublic("chat-home-pages.css"), /body\.chat-shell \.rm-track \.rm-bar\.rm-tone-done/);
 });

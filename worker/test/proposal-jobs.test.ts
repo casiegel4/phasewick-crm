@@ -179,53 +179,6 @@ test("Worker: stale running job with written sections reads as partial; empty st
   assert.equal(failed.json().message, PROPOSAL_JOB_STALE_EMPTY_MESSAGE);
 });
 
-test("Worker: async chat draft-proposal: 202 + Writing message, then assistant message rewritten on done", async () => {
-  const { admin, settle, pursuit } = await proposalRig();
-  const p = await pursuit("Chat Draft Pursuit");
-  const res = await admin.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id, async: true });
-  assert.equal(res.statusCode, 202, res.body);
-  const out = res.json();
-  assert.equal(out.status, "running");
-  assert.ok(out.jobId);
-  assert.match(out.message.content, /^Writing a full proposal for Chat Draft Pursuit/);
-  assert.ok(out.chat?.id);
-  assert.equal(out.messages.length, 2);
-  await settle();
-  const job = (await admin.get(`/api/proposal-jobs/${out.jobId}`)).json();
-  assert.equal(job.status, "done");
-  assert.equal(job.chatId, out.chat.id);
-  const thread = (await admin.get(`/api/chats/${out.chat.id}`)).json();
-  assert.match(thread.messages[1].content, /^Drafted a full proposal for Chat Draft Pursuit/);
-});
-
-test("Worker: async job that fails on the first call: job failed, empty Full proposal removed (chat path)", async () => {
-  const { admin, settle, db, pursuit } = await proposalRig({ script: () => ({ status: 500 }) });
-  const p = await pursuit("Fail First Pursuit");
-  const res = await admin.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id, async: true });
-  assert.equal(res.statusCode, 202);
-  const { jobId, sectionId, chat } = res.json();
-  await settle();
-  const job = (await admin.get(`/api/proposal-jobs/${jobId}`)).json();
-  assert.equal(job.status, "failed");
-  assert.equal(db.prepare("SELECT 1 FROM pursuit_proposals WHERE id = ?").get(sectionId), undefined);
-  const thread = (await admin.get(`/api/chats/${chat.id}`)).json();
-  assert.match(thread.messages[1].content, /^Could not draft a full proposal for Fail First Pursuit/);
-});
-
-test("Worker: partial async run: job status partial and chat text lists missing sections", async () => {
-  const { admin, settle, pursuit } = await proposalRig({ script: i => (i === 2 ? { status: 500 } : {}) });
-  const p = await pursuit("Partial Job Pursuit");
-  const res = await admin.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id, async: true });
-  const { jobId, chat } = res.json();
-  await settle();
-  const job = (await admin.get(`/api/proposal-jobs/${jobId}`)).json();
-  assert.equal(job.status, "partial");
-  assert.deepEqual(job.missing, H.slice(2));
-  const thread = (await admin.get(`/api/chats/${chat.id}`)).json();
-  assert.equal(thread.messages[1].content, proposalJobChatText("Partial Job Pursuit", job));
-  assert.match(thread.messages[1].content, /missing: Technical Approach/);
-});
-
 test("Worker: backup export includes proposal_draft_jobs; restore leaves them alone", async () => {
   const { admin, db, settle, pursuitWithSection } = await proposalRig();
   const { p, s } = await pursuitWithSection();

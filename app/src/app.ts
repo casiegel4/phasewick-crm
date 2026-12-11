@@ -47,8 +47,6 @@ import "./brands/index.js";
 import { registerAiImportRoute } from "./ai-import.js";
 import { registerAiReportOrganizeRoute } from "./ai-report.js";
 import { registerAiAssistantRoute } from "./ai-assistant.js";
-import { registerChatRoutes } from "./chat.js";
-import { registerUserPrefsRoutes } from "./user-prefs.js";
 import { registerAiMemoryRoutes, type AiMemoryConfig } from "./ai-memory.js";
 import { registerCompanyProfileRoutes } from "./company-profile.js";
 import { enrichContactsWithClient, enrichPursuitsWithClient, listVisibleClientsMinimal, registerClientRoutes, siloContacts, validateContactClientId, validatePursuitClientId } from "./clients.js";
@@ -272,8 +270,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       ...(config.roadmapFlowEnabled ? { roadmapFlow: true } : {}),
       // Key absent when false so the flag-off bootstrap (and its contacts) stays byte-identical.
       ...(config.linkedinImportEnabled ? { linkedinImport: true } : {}),
-      // Key absent when false so every bootstrap without Chat Home stays byte-identical.
-      ...(config.chatHomeEnabled ? { chatHome: true } : {}),
       // Key absent when false so every bootstrap without AI memory stays byte-identical.
       ...(config.aiMemoryEnabled ? { aiMemory: true } : {}),
       // Key absent when false so every bootstrap without company knowledge stays byte-identical.
@@ -482,15 +478,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
     companyProfileEnabled: config.companyProfileEnabled
   });
-  // Pro proposal drafts (PROPOSAL_PRO_ENABLED): one shared options object for the proposals route and Chat Home's
-  // draft-proposal route, so both run the same draft function with the same prompt rules.
+  // Pro proposal drafts (PROPOSAL_PRO_ENABLED).
   const proposalProCfg = { enabled: config.proposalProEnabled, maxTokens: config.proposalProMaxTokens };
-  registerChatRoutes(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.chatHomeEnabled, {
-    clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
-    companyProfileEnabled: config.companyProfileEnabled, proposalPro: proposalProCfg,
-    legacyFeatures: config.legacyFeatures, waitUntil: extra.waitUntil
-  });
-  registerUserPrefsRoutes(app, db, { requireUser, deny, actorOf }, config.chatHomeEnabled);
   registerAiMemoryRoutes(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.aiMemoryEnabled, {
     autoExtract: config.aiMemoryAutoExtract
   });
@@ -506,7 +495,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   });
   registerClientRoutes(app, db, { requireUser, deny, actorOf }, config.clientsEnabled);
   registerAiReportOrganizeRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.clientsEnabled);
-  registerClientFileRoutes(app, db, { requireUser, deny, actorOf }, config.clientsEnabled && config.clientFilesEnabled, config.chatHomeEnabled);
+  registerClientFileRoutes(app, db, { requireUser, deny, actorOf }, config.clientsEnabled && config.clientFilesEnabled);
   authFlow.register(app);
 
   app.get("/api/whats-new", { preHandler: requireUser }, async () => ({ items: brandWhatsNew(loadWhatsNew(undefined, { demo: config.demoMode }), config.appName) }));

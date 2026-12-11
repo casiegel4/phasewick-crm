@@ -296,7 +296,7 @@ test("G11: FU3 follow-up-done Undo still works through the same toast (run once,
   assert.match(client, /run: \(\) => \{ save\(A\.api\("POST", `\/api\/followups\/\$\{encodeURIComponent\(id\)\}\/done`, \{ done: false \}\), "Follow-up reopened"\); \}/);
 });
 
-test("G11: every confirm-then-delete path uses the shared helper; chat delete and the blocked client delete are unchanged", () => {
+test("G11: every confirm-then-delete path uses the shared helper; the blocked client delete is unchanged", () => {
   const client = read("client.js");
   for (const [kind, url] of [["pursuit", "/api/pursuits/"], ["partner", "/api/partners/"], ["contact", "/api/contacts/"]]) {
     assert.match(client, new RegExp(`deleteLater\\(\\{ kind: "${kind}", id, url: \`${url.replace(/\//g, "\\/")}\\$\\{id\\}\``), kind);
@@ -318,10 +318,6 @@ test("G11: every confirm-then-delete path uses the shared helper; chat delete an
   assert.doesNotMatch(blocked, /undoableDelete/);
   assert.match(handler, /kind: "client", id: client\.id, url: `\/api\/clients\/\$\{encodeURIComponent\(client\.id\)\}`, coll: "clients"/);
   assert.match(clients, /filter\(c => !\(A\.isPendingDelete && A\.isPendingDelete\("client", c\.id\)\)\)/);
-  // chat delete: owner-only API, unchanged flow
-  const chat = read("chat-home.js");
-  assert.match(chat, /await A\.api\("DELETE", `\/api\/chats\/\$\{encodeURIComponent\(id\)\}`\);/);
-  assert.doesNotMatch(chat, /undoableDelete|deleteLater/);
 });
 
 // ---------- G11: stage removal asks first ----------

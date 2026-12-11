@@ -52,7 +52,7 @@ export function versionPublicAssets(html: string): string {
 
 /** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{DEMO_FOOTER}}, {{SAMPLE_BADGE}}, {{SAMPLE_FOOTNOTE}} and
  *  {{LOGIN_SAMPLE_NOTE}} placeholders in a public HTML page and adds ?v=<hash> to its scripts and styles. */
-export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled" | "chatHomeEnabled" | "aiMemoryEnabled" | "legacyFeatures">>): string {
+export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled" | "aiMemoryEnabled" | "legacyFeatures">>): string {
   const legacy = config.legacyFeatures || [];
   let rawHtml = ASSETS["/" + page].text!;
   // inline-privacy (D04): restore the #49 always-visible footer privacy sentence on index only.
@@ -89,32 +89,10 @@ export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "dem
   const withWelcome = page === "index.html" && config.welcomeEmailEnabled
     ? withFlow.replace("</body>", `  <script src="/welcome-email-ui.js"></script>\n</body>`)
     : withFlow;
-  // Chat Home (CHAT_HOME_ENABLED): styles after styles.css, early theme script after theme.js, body.chat-shell, md helper
-  // before chat-home.js (last). Off, or on any other page, byte-for-byte as before.
-  // A brand layer may add its own sheets after these (see brandLayerFor below); the shared shell adds none of its own.
-  const withChatHome = page === "index.html" && config.chatHomeEnabled
-    ? withWelcome
-      .replace(
-        '<link rel="stylesheet" href="/styles.css">',
-        '<link rel="stylesheet" href="/styles.css">\n  <link rel="stylesheet" href="/chat-home.css">\n  <link rel="stylesheet" href="/chat-home-dark.css">\n  <link rel="stylesheet" href="/chat-home-ui.css">\n  <link rel="stylesheet" href="/chat-home-pages.css">'
-      )
-      .replace('<script src="/theme.js"></script>', '<script src="/theme.js"></script>\n  <script src="/chat-home-theme.js"></script>')
-      .replace("<body>", '<body class="chat-shell">')
-      .replace("</body>", `  <script src="/chat-home-md.js"></script>\n  <script src="/chat-home.js"></script>\n</body>`)
-    : withWelcome;
-  // FOR-28 G9: with Chat Home on, the sign-in and signed-out pages wear the product look (teal tokens, warm / dark
-  // neutrals, the same card style and the same saved theme) by reusing the chat-shell token and component sheets.
-  // Markup, fields, links, MFA steps and login.js are unchanged.
-  const withAuthLook = (page === "login.html" || page === "logout.html") && config.chatHomeEnabled
-    ? withChatHome
-      .replace('<link rel="stylesheet" href="/styles.css">', '<link rel="stylesheet" href="/styles.css">\n  <link rel="stylesheet" href="/chat-home-dark.css">\n  <link rel="stylesheet" href="/chat-home-ui.css">')
-      .replace('<script src="/theme.js"></script>', '<script src="/theme.js"></script>\n  <script src="/chat-home-theme.js"></script>')
-      .replace("<body>", '<body class="chat-shell auth-shell">')
-    : withChatHome;
   // AI memory UI (AI_MEMORY_ENABLED): #/memory page + account/settings hooks. Off stays byte-identical.
   const withMemory = page === "index.html" && config.aiMemoryEnabled
-    ? withAuthLook.replace("</body>", `  <script src="/ai-memory.js"></script>\n</body>`)
-    : withAuthLook;
+    ? withWelcome.replace("</body>", `  <script src="/ai-memory.js"></script>\n</body>`)
+    : withWelcome;
   // LEGACY_FEATURES: body classes + data-legacy only when non-empty (unset stays byte-identical).
   const withLegacy = applyLegacyBody(withMemory, legacy);
   // Brand layer (brand-layer.ts): the IQ Sig layer adds its own stylesheets and scripts from its own folder.

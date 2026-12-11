@@ -29,7 +29,7 @@ test("G2: the Worker renders the one-line footer and the About and privacy text 
   assert.doesNotMatch(live, /sample-badge|fictional/);
 });
 
-const LEGACY_CHAT_COPY_JS = new Set(["/chat-home.js", "/account.js", "/integrations.js"]);
+const LEGACY_CHAT_COPY_JS = new Set(["/account.js", "/integrations.js"]);
 test("G3: the embedded public scripts never name a secret or a docs/ path (except chat-copy-gated #49 hints), and assets match app/public", () => {
   for (const [p, a] of Object.entries(ASSETS)) {
     if (!p.endsWith(".js") || !a.text) continue;
@@ -65,19 +65,4 @@ test("G3: What's new leaves the demoOnly 'working demo' note out unless DEMO_MOD
   assert.ok(!(await (await login(app, ADMIN)).get("/api/whats-new")).json().items.some((i: any) => /working demo|fictional/i.test(i.text)));
   const { app: d } = await setup({ demoMode: true });
   assert.ok((await (await login(d, ADMIN)).get("/api/whats-new")).json().items.some((i: any) => /working demo/.test(i.text)));
-});
-
-test("G9: with Chat Home on, the Worker's sign-in and signed-out pages get the product look and keep the same markup", () => {
-  const base = { appName: "Sample CRM", demoMode: false, publicUrl: "" };
-  for (const page of ["login.html", "logout.html"] as const) {
-    const on = renderPage(page, { ...base, chatHomeEnabled: true });
-    const off = renderPage(page, { ...base, chatHomeEnabled: false });
-    const body = (h: string) => h.slice(h.indexOf("<main")).replace(/\?v=[0-9a-f]+/g, "");
-    assert.equal(body(on), body(off), page);
-    assert.match(on, /<body class="chat-shell auth-shell">/);
-    assert.match(on, /chat-home-dark\.css/);
-    assert.match(on, /chat-home-theme\.js/);
-    assert.doesNotMatch(on, /\/chat-home\.js|\/chat-home-md\.js|\/chat-home\.css|\/chat-home-pages\.css/);
-    assert.doesNotMatch(off, /chat-shell|chat-home/);
-  }
 });

@@ -27,5 +27,5 @@ test("in forced colors every focused top-bar control draws a 2px system-color ou
 test("the top-bar controls the outline covers are all inside header.topbar", () => {
   const bar = /<header class="topbar">([\s\S]*?)<\/header>/.exec(html)?.[1] ?? "";
   for (const id of ["rail-toggle", "qc-btn", "theme-btn", "user-btn"]) assert.match(bar, new RegExp(`id="${id}"`), id);
-  assert.match(bar, /<a class="brand" href="#\/dashboard"/);
+  assert.match(bar, /<a class="brand" href="#\/"/);
 });

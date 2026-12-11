@@ -9,7 +9,7 @@ import { ASSETS } from "../src/generated/assets.js";
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 
 test("C1/C2/RB2/FU1/CA1: embedded scripts and CSS match app/public and carry the Batch 2 run 3 markers", () => {
-  for (const f of ["clients.js", "respond.js", "followups.js", "calendar.js", "styles.css", "chat-home-pages.css"]) {
+  for (const f of ["clients.js", "respond.js", "followups.js", "calendar.js", "styles.css"]) {
     assert.equal(ASSETS[`/${f}`].text, fs.readFileSync(PUBLIC + f, "utf8"), `${f}: run npm run typecheck (build-assets) after editing app/public`);
   }
   assert.match(ASSETS["/clients.js"].text!, /function renderClientFilesTab/);

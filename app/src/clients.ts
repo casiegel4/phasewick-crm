@@ -854,7 +854,7 @@ export function registerClientRoutes(
           const delChunk = db.prepare("DELETE FROM client_file_chunks WHERE file_id = ?");
           for (const fid of fileIds) delChunk.run(fid);
         }
-        // Chat Home's extracted-text cache (037); only when the table exists.
+        // Extracted file text cache (037); only when the table exists.
         if (fileIds.length && db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'client_file_text'").get()) {
           const delText = db.prepare("DELETE FROM client_file_text WHERE file_id = ?");
           for (const fid of fileIds) delText.run(fid);
