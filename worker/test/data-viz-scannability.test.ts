@@ -198,18 +198,16 @@ test("client.js pipeline results adds the Other stages bucket; dashboard has no 
   assert.ok(!client.includes("// const stageMiniSvg"));
 });
 
-test("chat-home-ui.css: due-soon and due-upcoming pills keep their styles.css colors under chat-shell", () => {
-  const home = read("chat-home-ui.css"), base = read("styles.css");
+test("due-soon and due-upcoming pills keep their own colors after the plain .when color", () => {
+  const base = read("styles.css");
   const colorOf = (css: string, sel: string) => {
     const m = css.match(new RegExp(`${sel.replace(/[.\-]/g, "\\$&")}\\s*\\{[^}]*?[^-]color:\\s*([^;}]+)`));
     return m && m[1].trim();
   };
-  const generic = home.indexOf("body.chat-shell .when {");
+  const generic = base.indexOf(".when {");
   assert.ok(generic > 0);
   for (const [cls, tok] of [["due-soon", "var(--warn)"], ["due-upcoming", "var(--info)"]]) {
-    const sel = `body.chat-shell .when.${cls}`;
-    assert.ok(home.indexOf(sel) > generic, `${cls} rule comes after the generic .when color`);
-    assert.equal(colorOf(home, sel), tok);
-    assert.equal(colorOf(base, `.when.${cls}`), tok, "matches styles.css");
+    assert.ok(base.indexOf(`.when.${cls} {`) > generic, `${cls} rule comes after the generic .when color`);
+    assert.equal(colorOf(base, `.when.${cls}`), tok);
   }
 });

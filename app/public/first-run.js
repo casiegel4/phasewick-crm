@@ -1,5 +1,5 @@
-// Batch 3 first-run checklist: a short, dismissible "Get started" list on the home page (Chat Home, or the Dashboard
-// when Chat Home is off) for a site that has no clients and no pursuits yet. Four items, each opening the flow that
+// Batch 3 first-run checklist: a short, dismissible "Get started" list on the welcome page (home.js) for a site that
+// has no clients and no pursuits yet. Four items, each opening the flow that
 // already exists: New client, New pursuit, New follow-up, and the match-score profile (Our profile, where NAICS codes
 // live; no new store). An item is checked off from bootstrap data on the next render, so saving any of those flows
 // (which refreshes and re-renders) ticks it.
@@ -8,7 +8,7 @@
 //   - It starts only when the person first lands on a site with no clients and no pursuits. After that it stays until
 //     every listed item is done or they dismiss it, so adding the first client does not make it vanish mid-way.
 //   - State is kept per user in this browser (localStorage), so there is no server write or migration.
-// Loaded after client.js / followups.js / clients.js; home views call A.firstRun.mount(container, before).
+// Loaded after client.js / followups.js / clients.js; the welcome page calls A.firstRun.mount(container, before).
 (function () {
   "use strict";
   const A = window.App;

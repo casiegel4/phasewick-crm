@@ -53,8 +53,6 @@ import "./generated/brand-layers.js";
 import { registerAiImportRoute } from "../../app/src/ai-import.js";
 import { registerAiReportOrganizeRoute } from "../../app/src/ai-report.js";
 import { registerAiAssistantRoute } from "../../app/src/ai-assistant.js";
-import { registerChatRoutes } from "../../app/src/chat.js";
-import { registerUserPrefsRoutes } from "../../app/src/user-prefs.js";
 import { registerAiMemoryRoutes, type AiMemoryConfig } from "../../app/src/ai-memory.js";
 import { registerCompanyProfileRoutes } from "../../app/src/company-profile.js";
 import { enrichContactsWithClient, enrichPursuitsWithClient, listVisibleClientsMinimal, registerClientRoutes, siloContacts, validateContactClientId, validatePursuitClientId } from "../../app/src/clients.js";
@@ -266,8 +264,6 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       ...(config.roadmapFlowEnabled ? { roadmapFlow: true } : {}),
       // Key absent when false so the flag-off bootstrap (and its contacts) stays byte-identical.
       ...(config.linkedinImportEnabled ? { linkedinImport: true } : {}),
-      // Key absent when false so every bootstrap without Chat Home stays byte-identical.
-      ...(config.chatHomeEnabled ? { chatHome: true } : {}),
       // Key absent when false so every bootstrap without AI memory stays byte-identical.
       ...(config.aiMemoryEnabled ? { aiMemory: true } : {}),
       // Key absent when false so every bootstrap without company knowledge stays byte-identical.
@@ -475,15 +471,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
     companyProfileEnabled: config.companyProfileEnabled
   });
-  // Pro proposal drafts (PROPOSAL_PRO_ENABLED): one shared options object for the proposals route and Chat Home's
-  // draft-proposal route, so both run the same draft function with the same prompt rules.
+  // Pro proposal drafts (PROPOSAL_PRO_ENABLED).
   const proposalProCfg = { enabled: config.proposalProEnabled, maxTokens: config.proposalProMaxTokens };
-  registerChatRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.chatHomeEnabled, {
-    clientsEnabled: config.clientsEnabled, memory: memoryCfg, aiTimeZone: config.aiTimeZone,
-    companyProfileEnabled: config.companyProfileEnabled, proposalPro: proposalProCfg,
-    legacyFeatures: config.legacyFeatures, waitUntil: extra.waitUntil
-  });
-  registerUserPrefsRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.chatHomeEnabled);
   registerAiMemoryRoutes(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.aiMemoryEnabled, {
     autoExtract: config.aiMemoryAutoExtract
   });
@@ -499,7 +488,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   });
   registerClientRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled);
   registerAiReportOrganizeRoute(app as any, db, { requireUser, deny, actorOf } as any, ai, aiRuntime, config.clientsEnabled);
-  registerClientFileRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled && config.clientFilesEnabled, config.chatHomeEnabled);
+  registerClientFileRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.clientsEnabled && config.clientFilesEnabled);
   authFlow.register(app as any);
 
   app.get("/api/whats-new", { preHandler: requireUser }, async () => ({ items: brandWhatsNew(loadWhatsNew(undefined, { demo: config.demoMode }), config.appName) }));

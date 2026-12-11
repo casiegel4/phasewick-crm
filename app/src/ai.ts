@@ -321,8 +321,7 @@ export function createAiRuntime(db: DB, deps: AiDeps) {
 export type AiRuntime = ReturnType<typeof createAiRuntime>;
 
 /** Today's counted-call count (UTC calendar day) plus the daily cap and the next UTC midnight, for daily-cap-aware
- *  usage displays. Chat Home's GET /api/chats/usage (chat.ts) shares this exact query/day boundary with the cap
- *  enforced above, so the two "used so far today" numbers can never drift apart. */
+ *  usage displays. Uses the same query and day boundary as the cap enforced above, so the numbers never drift apart. */
 export function usageToday(db: DB, deps: AiDeps): { used: number; cap: number; resetsAt: string } {
   const t = (deps.now ?? Date.now)();
   const start = dayStart(t);

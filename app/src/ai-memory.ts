@@ -398,47 +398,6 @@ export function registerAiMemoryRoutes(
     return { enabled: body.enabled };
   });
 
-  // "Remember this": store optional text and/or run extraction on the chat's latest exchange.
-  app.post("/api/chats/:id/remember", pre, async (req, reply) => {
-    if (!assistantRoleOk(req.user!)) return forbid(reply);
-    const user = req.user!;
-    const chatId = String((req.params as any).id || "");
-    const chat = db.prepare("SELECT id FROM chats WHERE id = ? AND user_id = ?").get(chatId, user.id);
-    if (!chat) return notFound(reply);
-    // Same gate as auto-extract / injection: settings off means Chat Home must not save memories.
-    if (!memorySettingsEnabled(db, user.id)) {
-      return reply.code(409).send({ error: "AI memory is turned off in your settings.", enabled: false });
-    }
-
-    const body = isPlainObj(req.body) ? req.body : {};
-    const created: AiMemoryRow[] = [];
-    let added = 0;
-    if (body.text !== undefined && body.text !== null && body.text !== "") {
-      const cleaned = cleanMemoryText(body.text);
-      if (!cleaned.ok) return reply.code(400).send({ error: cleaned.error });
-      const kind = parseKind(body.kind, "fact");
-      if (!kind) return reply.code(400).send({ error: "kind must be fact or preference." });
-      const row = insertMemory(db, user.id, cleaned.text, kind, "manual", chatId);
-      if ("error" in row) return reply.code(409).send({ error: `You can store at most ${MAX_PER_USER} memories.` });
-      created.push(row);
-      added = 1;
-    } else {
-      // No text: extract from the latest user+assistant exchange on this chat.
-      const rows = db.prepare(
-        "SELECT role, content FROM chat_messages WHERE chat_id = ? ORDER BY id DESC LIMIT 2"
-      ).all(chatId) as Array<{ role: string; content: string }>;
-      if (rows.length >= 2 && rows[0].role === "assistant" && rows[1].role === "user") {
-        added = await runMemoryExtract(db, deps, runtime, user, chatId, rows[1].content, rows[0].content);
-      }
-    }
-    return {
-      enabled: memorySettingsEnabled(db, user.id),
-      memories: listUserMemories(db, user.id, LIST_CAP),
-      created,
-      added
-    };
-  });
-
   void autoExtract;
   void memoryCfg;
 }

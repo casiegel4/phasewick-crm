@@ -230,11 +230,6 @@
         const body = fuEl.querySelector("[data-iq-fu-body]");
         if (body) body.innerHTML = fuBody();
       }));
-      // Dashboard as the home page (Chat Home off): the shared first-run checklist still mounts under the hero.
-      if (!(A.db && A.db.chatHome) && A.firstRun) {
-        const heroEl = el.querySelector(".iq-hero");
-        try { A.firstRun.mount(el.querySelector(".iq-dash"), heroEl ? heroEl.nextElementSibling : null); } catch (e) { /* dashboard still renders */ }
-      }
     }
   };
 

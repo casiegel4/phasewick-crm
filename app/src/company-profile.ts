@@ -9,7 +9,7 @@ const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 const MAX_FIELD = 4000;
 const INJECT_CHARS = 6000;
 
-/** Same role gate as Chat Home / Ask AI (Admin, Editor, Manager). */
+/** Same role gate as Ask AI (Admin, Editor, Manager). */
 const assistantRoleOk = (u: { role: string }) =>
   u.role === "Admin" || u.role === "Editor" || u.role === "Manager";
 

@@ -110,9 +110,6 @@ test("flag off: style pro ignored (legacy prompt, feature, tokens), no bootstrap
   const status = (await admin.get("/api/ai/status")).json();
   assert.equal(status.features.includes("proposal_draft_pro"), false);
 
-  assert.equal((await admin.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id })).statusCode, 404);
-  const chat = (await admin.send("POST", "/api/chats", { question: "Hello?" })).json();
-  assert.equal((await admin.send("POST", `/api/chats/${chat.chat.id}/draft-proposal`, { pursuitId: p.id })).statusCode, 404);
 });
 
 // ---------- flag on, legacy requests ----------
@@ -304,96 +301,6 @@ test("pro draft keeps the ai-draft gates: Manager/Member/Viewer 403, signed-out 
 
 // ---------- Chat Home draft-proposal ----------
 
-test("chat draft-proposal: owner creates a Full proposal section and a short assistant link message", async () => {
-  const { admin, sent, db, pursuitWithSection } = await rig();
-  const { p } = await pursuitWithSection("Sample Data Pursuit");
-  const chat = (await admin.send("POST", "/api/chats", { question: "What is due?" })).json();
-  sent.length = 0;
-  const res = await admin.send("POST", `/api/chats/${chat.chat.id}/draft-proposal`, { pursuitId: p.id });
-  assert.equal(res.statusCode, 201, res.body);
-  const out = res.json();
-  assert.equal(out.pursuitId, p.id);
-  assert.equal(out.message.role, "assistant");
-  assert.equal(out.message.content, "Drafted a full proposal for Sample Data Pursuit — open it on the pursuit page.");
-  assert.deepEqual(out.message.sources.map((x: any) => [x.type, x.url]), [["pursuit", `#/pursuit/${p.id}`], ["proposal", `#/pursuit/${p.id}`]]);
-  const sec = db.prepare("SELECT * FROM pursuit_proposals WHERE id = ?").get(out.sectionId) as any;
-  assert.equal(sec.kind, "Proposal");
-  assert.equal(sec.title, "Full proposal");
-  assert.equal(sec.status, "Draft");
-  assertEightSections(sec.body); // FOR-27b: was the single reply verbatim
-  assert.equal(sent.length, 8); // FOR-27b: one call per section (was 1)
-  assert.equal(sent[0].system, proposalProSystem(FIXED));
-  assert.equal(lastUsage(db).feature, "proposal_draft_pro");
-  const msgs = (await admin.get(`/api/chats/${chat.chat.id}`)).json().messages;
-  assert.equal(msgs.length, 4);
-  assert.equal(msgs[2].role, "user");
-  assert.equal(msgs[3].content, out.message.content);
-  assert.doesNotMatch(JSON.stringify(msgs.slice(2)), /Placeholder draft/); // the draft lives in the section, not the chat
-});
-
-test("chat draft-proposal: new chat route creates the caller's chat", async () => {
-  const { admin, pursuitWithSection } = await rig();
-  const { p } = await pursuitWithSection();
-  const res = await admin.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id, question: "Draft a full proposal for Sample Cloud Pursuit" });
-  assert.equal(res.statusCode, 201, res.body);
-  const out = res.json();
-  assert.ok(out.chat.id);
-  assert.equal(out.chat.title, "Draft a full proposal for Sample Cloud Pursuit");
-  assert.equal(out.messages.length, 2);
-  assert.equal((await admin.get(`/api/chats/${out.chat.id}`)).statusCode, 200);
-});
-
-test("chat draft-proposal: other user's chat 404, pursuit missing / not editable 404, roles 403, CSRF 403, signed-out 401", async () => {
-  const { app, db, admin, as, sent, pursuitWithSection } = await rig();
-  const { p } = await pursuitWithSection();
-  const adminChat = (await admin.send("POST", "/api/chats", { question: "Mine?" })).json().chat.id;
-  const editor = await as("Editor", "pro-chat-editor");
-  const editorChat = (await editor.client.send("POST", "/api/chats", { question: "Editor chat" })).json().chat.id;
-  const sections = () => Number((db.prepare("SELECT COUNT(*) n FROM pursuit_proposals").get() as any).n);
-  const before = sections();
-  sent.length = 0;
-
-  const other = await editor.client.send("POST", `/api/chats/${adminChat}/draft-proposal`, { pursuitId: p.id });
-  assert.equal(other.statusCode, 404);
-  const missing = await editor.client.send("POST", "/api/chats/chat-does-not-exist/draft-proposal", { pursuitId: p.id });
-  assert.equal(missing.statusCode, 404);
-  assert.deepEqual(other.json(), missing.json());
-  assert.equal((await editor.client.send("POST", `/api/chats/${editorChat}/draft-proposal`, { pursuitId: "nope" })).statusCode, 404);
-  assert.equal((await editor.client.send("POST", `/api/chats/${editorChat}/draft-proposal`, {})).statusCode, 404);
-
-  // Pursuit the caller cannot edit (Editor edit right turned off by an Admin): 404, same as missing.
-  db.prepare("INSERT OR REPLACE INTO role_permissions (role, capability, allowed) VALUES ('Editor', 'edit', 0)").run();
-  assert.equal((await editor.client.send("POST", `/api/chats/${editorChat}/draft-proposal`, { pursuitId: p.id })).statusCode, 404);
-  db.prepare("DELETE FROM role_permissions WHERE role = 'Editor' AND capability = 'edit'").run();
-
-  for (const role of ["Manager", "Viewer", "Member"] as const) {
-    const u = await as(role, `pro-chat-${role.toLowerCase()}`);
-    const r = await u.client.send("POST", "/api/chats/draft-proposal", { pursuitId: p.id });
-    assert.equal(r.statusCode, 403, role);
-    assert.equal(r.json().code, "forbidden");
-    assert.equal((await u.client.send("POST", `/api/chats/${adminChat}/draft-proposal`, { pursuitId: p.id })).statusCode, 403, role);
-  }
-
-  const csrf = await app.inject({ method: "POST", url: `/api/chats/${adminChat}/draft-proposal`, payload: { pursuitId: p.id }, cookies: { iqsig_sid: admin.sid } });
-  assert.equal(csrf.statusCode, 403);
-  assert.equal(csrf.json().code, "csrf");
-  assert.equal((await signedOut(app, "/api/chats/draft-proposal", { pursuitId: p.id })).statusCode, 401);
-
-  assert.equal(sent.length, 0, "no AI call on any rejected request");
-  assert.equal(sections(), before, "no section created on any rejected request");
-});
-
-test("chat draft-proposal: a failed AI draft leaves no empty section and no chat message", async () => {
-  const { admin, state, db, pursuitWithSection } = await rig();
-  const { p } = await pursuitWithSection();
-  const chat = (await admin.send("POST", "/api/chats", { question: "Ready?" })).json().chat.id;
-  state.fail = true;
-  const res = await admin.send("POST", `/api/chats/${chat}/draft-proposal`, { pursuitId: p.id });
-  assert.equal(res.statusCode, 502);
-  assert.equal((db.prepare("SELECT COUNT(*) n FROM pursuit_proposals WHERE title = 'Full proposal'").get() as any).n, 0);
-  assert.equal((await admin.get(`/api/chats/${chat}`)).json().messages.length, 2);
-});
-
 // ---------- UI ----------
 
 test("UI: proposals.js pro actions are gated on bootstrap.proposalPro and set titles with textContent", () => {
@@ -420,27 +327,4 @@ test("UI: proposals.js pro actions are gated on bootstrap.proposalPro and set ti
   // Legacy AI draft path stays synchronous (no async:true on that dialog).
   const legacy = js.slice(js.indexOf("function openAiDraftDialog"), js.indexOf("function openProDraftDialog"));
   assert.doesNotMatch(legacy, /async:\s*true/);
-});
-
-test("UI: chat-home.js draft chip, message shortcut, attach prompt without network, Copy draft via textContent", () => {
-  const js = fs.readFileSync(new URL("../public/chat-home.js", import.meta.url), "utf8");
-  assert.match(js, /\/api\/chats\/draft-proposal/);
-  assert.match(js, /\/draft-proposal`/);
-  assert.match(js, /const DRAFT_PROPOSAL_RE = \/\^\\s\*draft \(a \|the \)\?\(full \)\?proposal for\\b\/i;/);
-  assert.match(js, /draftBtn\.textContent = "Draft a proposal"/);
-  assert.match(js, /label: "Quick draft"/);
-  assert.match(js, /label: "Full proposal"/);
-  assert.match(js, /draftLbl\.textContent = "Copy draft"/);
-  assert.match(js, /const proposalProOn = \(\) => !!\(A\.db && A\.db\.proposalPro\)/);
-  assert.match(js, /async:\s*true/);
-  assert.match(js, /\/api\/proposal-jobs\//);
-  assert.match(js, /Starting the proposal/);
-  assert.match(js, /ch-sources-toggle/);
-  const fn = js.slice(js.indexOf("function draftFromPins"), js.indexOf("function setErr"));
-  assert.match(fn, /ATTACH_PURSUIT_MSG/);
-  assert.doesNotMatch(fn, /A\.api\(/);
-  const re = /^\s*draft (a |the )?(full )?proposal for\b/i;
-  assert.ok(re.test("Draft a full proposal for Sample"));
-  assert.ok(re.test("  draft proposal for x"));
-  assert.ok(!re.test("Can you draft a proposal for x"));
 });

@@ -67,16 +67,6 @@ test("renderPage: flag on injects /ai-memory.js once before </body>; stripping r
   assert.equal(stripped, off);
 });
 
-test("renderPage: with Chat Home on, ai-memory.js still loads after chat-home.js when memory is on", () => {
-  const html = renderPage("index.html", {
-    appName: "Sample CRM", demoMode: false, publicUrl: "",
-    chatHomeEnabled: true, aiMemoryEnabled: true
-  });
-  const chat = html.indexOf("chat-home.js");
-  const mem = html.indexOf("ai-memory.js");
-  assert.ok(chat > -1 && mem > chat, "ai-memory.js must load after chat-home.js");
-});
-
 test("authenticated home and bootstrap: flag off has no aiMemory key and no script; flag on has both", async () => {
   const off = await setup({ aiMemoryEnabled: false });
   const a = await login(off.app, ADMIN);
@@ -105,7 +95,7 @@ test("worker build:assets embeds ai-memory.js byte-for-byte", () => {
   }
 });
 
-test("ai-memory.js: valid syntax; uses textContent/esc for memory text; no eval; Remember + menu gates", () => {
+test("ai-memory.js: valid syntax; uses textContent/esc for memory text; no eval; menu gates", () => {
   const file = path.join(PUBLIC, "ai-memory.js");
   execFileSync(process.execPath, ["--check", file]);
   const js = fs.readFileSync(file, "utf8");
@@ -116,38 +106,9 @@ test("ai-memory.js: valid syntax; uses textContent/esc for memory text; no eval;
   assert.match(js, /#\/memory/);
   assert.match(js, /\/api\/me\/memory-settings/);
   assert.match(js, /\/api\/me\/memories/);
-  assert.match(js, /rememberChat/);
   assert.match(js, /MEMORY_ROLES|Admin.*Editor.*Manager/);
   assert.match(js, /What the AI remembers/);
   assert.match(js, /ch-memory-link|data-memory-link/);
-});
-
-test("chat-home.js Remember action only when aiMemory is on (static)", () => {
-  const js = fs.readFileSync(path.join(PUBLIC, "chat-home.js"), "utf8");
-  assert.match(js, /ch-answer-remember/);
-  assert.match(js, /A\.db\.aiMemory/);
-  assert.match(js, /A\.aiMemory\.rememberChat/);
-  assert.match(js, /Saved to memory|rememberChat/);
-});
-
-test("hostile memory text round-trips as literal; remember returns added", async () => {
-  const { admin } = await rig();
-  const hostile = '<img src=x onerror=alert(1)>';
-  const created = await admin.send("POST", "/api/me/memories", { text: hostile, kind: "fact" });
-  assert.equal(created.statusCode, 201, created.body);
-  assert.equal(created.json().memory.text, hostile);
-  const list = await admin.get("/api/me/memories");
-  assert.equal(list.statusCode, 200);
-  assert.ok(list.json().memories.some((m: any) => m.text === hostile));
-
-  const chat = await admin.send("POST", "/api/chats", { question: "Hello extract?" });
-  assert.equal(chat.statusCode, 201, chat.body);
-  const chatId = chat.json().chat.id;
-  const rem = await admin.send("POST", `/api/chats/${chatId}/remember`, {});
-  assert.equal(rem.statusCode, 200, rem.body);
-  assert.equal(typeof rem.json().added, "number");
-  assert.ok(rem.json().added >= 1);
-  assert.ok(rem.json().memories.some((m: any) => /concise bullet/i.test(m.text)));
 });
 
 test("Members/Viewers get 403 on memory routes (no panel use)", async () => {

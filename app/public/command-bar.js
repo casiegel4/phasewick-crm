@@ -2,7 +2,7 @@
 // any record. Pages are the rail destinations this user can already reach (A.navDestinations), creates are the Quick
 // Create items they are allowed (same handlers, same New dialogs), and records come from the existing GET /api/search
 // (role checks and the contact silo stay on the server). The keys never take over while someone is typing in a field
-// or working in a dialog. Works in the classic shell and in Chat Home. All server and user text goes through esc().
+// or working in a dialog. All server and user text goes through esc().
 (function () {
   "use strict";
   const A = window.App;
@@ -17,7 +17,7 @@
   // Extra words so "pursuits", "rfi" or "deadlines" still find the right page.
   const PAGE_WORDS = {
     __proto__: null,
-    home: "chat ask ai", dashboard: "home overview", pipeline: "pursuits opportunities board", respond: "respond by rfi sources sought deadlines",
+    home: "welcome today start", dashboard: "overview kpi", proposals: "proposal writing responses", pipeline: "pursuits opportunities board", respond: "respond by rfi sources sought deadlines",
     followups: "follow ups tasks reminders", calendar: "deadlines dates schedule", clients: "accounts", partners: "teaming companies",
     contacts: "people", activity: "log history", settings: "admin users", memory: "ai memory", account: "password mfa security"
   };
@@ -41,8 +41,7 @@
     if (t && t.closest) {
       if (t.closest("dialog, [role='dialog'], [aria-modal='true']")) return false;
       const field = t.closest(EDITABLE);
-      // The one exception: an empty field that opts in (the Chat Home landing composer, which is always focused).
-      if (field && !(field.hasAttribute && field.hasAttribute("data-cmdk-ok") && !String(field.value || "").trim())) return false;
+      if (field) return false;
     }
     return true;
   }
@@ -50,7 +49,6 @@
   function pages() {
     const out = [];
     const add = (id, label, ic, href) => { if (Object.prototype.hasOwnProperty.call(A.views || {}, id)) out.push({ id, label, icon: ic, href: href || `#/${id}` }); };
-    if (A.db && A.db.chatHome) add("home", "Chat Home", "ai", "#/");
     for (const [id, label, ic] of typeof A.navDestinations === "function" ? A.navDestinations() : []) add(id, label, ic);
     if (A.aiMemory && A.aiMemory.enabled() && A.aiMemory.canUse()) add("memory", "What the AI remembers", "ai");
     add("account", "Account security", "lock");

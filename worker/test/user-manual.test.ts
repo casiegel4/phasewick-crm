@@ -48,30 +48,9 @@ test("default generated MANUAL is Phasewick", () => {
   assert.match(MANUAL.bodyHtml, new RegExp(PHASEWICK_ONLY));
 });
 
-const CHAT_HOME_SHEETS = ["chat-home.css", "chat-home-dark.css", "chat-home-ui.css", "chat-home-pages.css"] as const;
-const BRAND_CSS = "chat-home-phasewick.css";
-
-test("GET /manual with Chat Home on loads chat-home-theme.js and Chat Home styles in index order", async () => {
-  const { app } = await setup({ chatHomeEnabled: true, appName: "Phasewick" });
-  const c = await login(app, ADMIN);
-  const res = await c.get("/manual");
-  assert.equal(res.statusCode, 200);
-  const html = res.body;
-  assert.match(html, /<body class="chat-shell manual-page">/);
-  assert.match(html, /<script src="\/theme\.js\?v=[0-9a-f]+"><\/script>\n {2}<script src="\/chat-home-theme\.js\?v=[0-9a-f]+"><\/script>/);
-  let pos = html.indexOf("/styles.css?");
-  for (const f of CHAT_HOME_SHEETS) {
-    const next = html.indexOf(`/${f}?`);
-    assert.ok(pos < next, `${f} after prior sheets`);
-    pos = next;
-  }
-  assert.match(html, /chat-home-pages\.css\?v=[0-9a-f]+">\n {2}<link rel="stylesheet" href="\/chat-home-phasewick\.css\?v=/);
-  for (const f of [...CHAT_HOME_SHEETS, "chat-home-theme.js"]) assert.ok(html.includes(`/${f}?v=`), f);
-  assert.ok(!html.includes("chat-home.js"), "manual does not load chat-home.js");
-});
 
 test("GET /manual CSP matches GET /", async () => {
-  const { app } = await setup({ chatHomeEnabled: true });
+  const { app } = await setup();
   const c = await login(app, ADMIN);
   const home = await c.get("/");
   const manual = await c.get("/manual");
@@ -87,9 +66,9 @@ test("manual layout CSS: base nav hidden, desktop media query shows nav and pins
   assert.ok(blockIdx > mediaIdx, "display:block inside desktop media query, after display:none");
   assert.ok(bodyTrackIdx > mediaIdx, ".manual-body grid-column:2 in desktop media query");
 
-  const { app } = await setup({ chatHomeEnabled: true, appName: "Phasewick" });
+  const { app } = await setup({ appName: "Phasewick" });
   const html = (await (await login(app, ADMIN)).get("/manual")).body;
   assert.match(html, /<nav class="manual-nav-desktop"/);
-  const page = renderManualPage(readManualFromDisk("phasewick"), { appName: "Phasewick", chatHomeEnabled: true });
+  const page = renderManualPage(readManualFromDisk("phasewick"), { appName: "Phasewick" });
   assert.match(page, /\.manual-body \{ grid-column: 2; \}/);
 });

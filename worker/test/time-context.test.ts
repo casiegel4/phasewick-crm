@@ -5,7 +5,6 @@ import { ADMIN, login, setup } from "./helpers.js";
 import { loadAiConfig, type AiDeps } from "../../app/src/ai.js";
 import { ASSISTANT_SYSTEM, buildAssistantSystem } from "../../app/src/ai-assistant.js";
 import { proposalDraftSystem, PROPOSAL_DRAFT_SYSTEM } from "../../app/src/proposals.js";
-import { buildChatSystem } from "../../app/src/chat.js";
 import { loadConfig } from "../src/config.js";
 import { nowContextLine, resolveAiTimeZone } from "../../app/src/time-context.js";
 
@@ -30,10 +29,6 @@ test("Worker: nowContextLine fixed clock + weekday + zone", () => {
 test("Worker: invalid AI_TIME_ZONE falls back", () => {
   assert.equal(resolveAiTimeZone("Not/AZone"), "America/New_York");
   assert.equal(loadConfig({ AI_TIME_ZONE: "Totally/Invalid" }).aiTimeZone, "America/New_York");
-});
-
-test("Worker: buildChatSystem byte-identical for unset vs America/New_York", () => {
-  assert.equal(buildChatSystem(FIXED), buildChatSystem(FIXED, "America/New_York"));
 });
 
 test("Worker: Ask AI system prompt includes time line with fixed now", async () => {

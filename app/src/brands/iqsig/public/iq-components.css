@@ -7,23 +7,23 @@
    Loaded only by the iqsig build. Light and dark both come from the --iq-* tokens. */
 
 /* ===== 1. Shared components, IQ Sig look ===== */
-body.chat-shell .card {
+body.iq-app .card {
   background: var(--iq-surface);
   border: 1px solid var(--iq-line);
   border-radius: var(--iq-r);
   box-shadow: var(--iq-sh-1);
 }
-body.chat-shell .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; letter-spacing: -.005em; }
-body.chat-shell .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
-body.chat-shell .tile {
+body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 650; letter-spacing: -.005em; }
+body.iq-app .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
+body.iq-app .tile {
   background: var(--iq-surface);
   border: 1px solid var(--iq-line);
   border-radius: var(--iq-r);
   box-shadow: var(--iq-sh-1);
 }
-body.chat-shell a.tile:hover { border-color: var(--iq-indigo-200); box-shadow: var(--iq-sh-2); }
+body.iq-app a.tile:hover { border-color: var(--iq-indigo-200); box-shadow: var(--iq-sh-2); }
 
-body.chat-shell .btn {
+body.iq-app .btn {
   border-radius: var(--iq-r-sm);
   background: var(--iq-action);
   border-color: var(--iq-action);
@@ -31,23 +31,23 @@ body.chat-shell .btn {
   font-weight: 600;
   box-shadow: var(--iq-sh-1);
 }
-body.chat-shell .btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
-body.chat-shell .btn.ghost {
+body.iq-app .btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
+body.iq-app .btn.ghost {
   background: var(--iq-surface);
   border-color: var(--iq-line-strong);
   color: var(--iq-ink);
   box-shadow: none;
 }
-body.chat-shell .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
-body.chat-shell .btn:focus-visible,
-body.chat-shell .iq-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
+body.iq-app .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
+body.iq-app .btn:focus-visible,
+body.iq-app .iq-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
 
-body.chat-shell .badge,
-body.chat-shell .tag { border-radius: var(--iq-pill); font-weight: 600; }
+body.iq-app .badge,
+body.iq-app .tag { border-radius: var(--iq-pill); font-weight: 600; }
 
-body.chat-shell .table-wrap,
-body.chat-shell .table-card { border-radius: var(--iq-r); border-color: var(--iq-line); }
-body.chat-shell .list-table thead th {
+body.iq-app .table-wrap,
+body.iq-app .table-card { border-radius: var(--iq-r); border-color: var(--iq-line); }
+body.iq-app .list-table thead th {
   background: var(--iq-surface-sunk);
   color: var(--iq-ink-3);
   font-size: var(--iq-fs-label);
@@ -56,17 +56,17 @@ body.chat-shell .list-table thead th {
   text-transform: uppercase;
   border-bottom: 1px solid var(--iq-line);
 }
-body.chat-shell .list-table tbody tr:hover { background: var(--iq-indigo-50); }
+body.iq-app .list-table tbody tr:hover { background: var(--iq-indigo-50); }
 
-body.chat-shell .seg { border-radius: var(--iq-r-sm); background: var(--iq-surface-sunk); border-color: var(--iq-line); }
-body.chat-shell .seg [aria-pressed="true"] { background: var(--iq-surface); color: var(--iq-action); box-shadow: var(--iq-sh-1); }
+body.iq-app .seg { border-radius: var(--iq-r-sm); background: var(--iq-surface-sunk); border-color: var(--iq-line); }
+body.iq-app .seg [aria-pressed="true"] { background: var(--iq-surface); color: var(--iq-action); box-shadow: var(--iq-sh-1); }
 
-body.chat-shell input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-body.chat-shell select:focus-visible,
-body.chat-shell textarea:focus-visible { border-color: var(--iq-ring); }
+body.iq-app input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+body.iq-app select:focus-visible,
+body.iq-app textarea:focus-visible { border-color: var(--iq-ring); }
 
 /* Sign-in and signed-out pages: same buttons and card as the app. */
-body.chat-shell.auth-shell .auth-card { border-radius: var(--iq-r-lg); border-color: var(--iq-line); box-shadow: var(--iq-sh-2); }
+body.iq-app.iq-auth .auth-card { border-radius: var(--iq-r-lg); border-color: var(--iq-line); box-shadow: var(--iq-sh-2); }
 
 /* ===== 2. IQ Sig components ===== */
 

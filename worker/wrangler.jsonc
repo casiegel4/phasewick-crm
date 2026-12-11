@@ -22,7 +22,7 @@
   "keep_vars": true,
   // iqsig's live plain-text vars, plus CLIENTS_ENABLED + CLIENT_FILES_ENABLED (the Clients area and per-client file upload)
   // and ROADMAP_FLOW_ENABLED (the n8n-style Flow layout on the roadmap page).
-  // Every other optional feature flag (for example financials by client) stays unset, so it stays off. AI, Ask AI and Chat Home are on (see the end of vars).
+  // Every other optional feature flag (for example financials by client) stays unset, so it stays off. AI and Ask AI are on (see the end of vars).
   // Secrets (SAM_GOV_API_KEY, GOVWIN_* ...) are set on the deployed Worker or in a git-ignored .dev.vars for `wrangler dev`; see README.md.
   "vars": {
     "APP_NAME": "Phasewick",
@@ -37,12 +37,11 @@
     // Account-setup half of the welcome-email feature: new users must set a password on first sign-in.
     // Auto-send stays off on iqsig (see docs/welcome-email.md) so we spend nothing.
     "FORCE_PASSWORD_CHANGE_ON_CREATE": "1",
-    // Chat Home + Ask AI. Branding needs no var: APP_NAME stays "Phasewick" and APP_LOGO stays unset
-    // (Phasewick default), which is what the chat home reads. The ANTHROPIC_API_KEY secret is NOT in this file: until
+    // Ask AI. Branding needs no var: APP_NAME stays "Phasewick" and APP_LOGO stays unset
+    // (Phasewick default). The ANTHROPIC_API_KEY secret is NOT in this file: until
     // `wrangler secret put ANTHROPIC_API_KEY -c wrangler.jsonc` is run, every AI route answers 503 and nothing calls out.
     "AI_ENABLED": "1",
     "AI_ASSISTANT_ENABLED": "1",
-    "CHAT_HOME_ENABLED": "1",
     "AI_DAILY_CAP": "150",
     "AI_MAX_TOKENS": "1024"
   }

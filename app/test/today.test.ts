@@ -1,8 +1,8 @@
-// Batch 3: Today on Chat Home (public/today.js + the mount in chat-home.js). The real core.js, calendar.js, respond.js,
-// followups.js, today.js (and chat-home.js for the home view) run in a node vm against the fake DOM in fake-dom.ts, so
+// Batch 3: Today on the welcome page (public/today.js + the mount in home.js). The real core.js, calendar.js, respond.js,
+// followups.js, today.js (and home.js for the welcome page) run in a node vm against the fake DOM in fake-dom.ts, so
 // "due" is the pages' own rule: your follow-ups due today or overdue, Respond-by overdue or due within 24 hours, proposal
-// dues today or overdue and Q&A cutoffs today. Items not due are left out, rows open the existing record, the chat
-// composer is still there, the empty state is calm and keeps Add, and text is escaped. Made-up data only.
+// dues today or overdue and Q&A cutoffs today. Items not due are left out, rows open the existing record, the empty
+// state is calm and keeps Add, and text is escaped. Made-up data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -15,7 +15,7 @@ const PUBLIC = path.join(APP_ROOT, "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf8");
 const HOSTILE = '<img src=x onerror="alert(1)">';
 
-interface RigOpts { db?: (A: any) => Record<string, unknown>; create?: boolean; chatHome?: boolean; store?: Record<string, string> }
+interface RigOpts { db?: (A: any) => Record<string, unknown>; create?: boolean; store?: Record<string, string> }
 function rig(o: RigOpts = {}) {
   const doc = new FakeDocument();
   doc.body.innerHTML = `<div id="shell"><nav id="rail"><div id="nav"></div><div class="rail-foot"></div></nav>` +
@@ -49,7 +49,7 @@ function rig(o: RigOpts = {}) {
   run("followups.js");
   run("calendar.js");
   run("today.js");
-  A.db = Object.assign({ chatHome: o.chatHome !== false, followups: [], responses: [], pursuits: [], ai: { enabled: true } }, o.db ? o.db(A) : {});
+  A.db = Object.assign({ followups: [], responses: [], pursuits: [], ai: { enabled: true } }, o.db ? o.db(A) : {});
   const ran: string[] = [];
   for (const k of ["rb-draft", "fu-new", "rb-new"]) A.actions[k] = (id?: string) => ran.push(`${k}:${id ?? ""}`);
   // client.js's document-level data-action dispatcher, as in the app.
@@ -185,65 +185,37 @@ test("empty state is calm and keeps Add a follow-up / Respond-by for people who 
   assert.match(viewer.textContent, /Nothing due today/);
 });
 
-// ---------- Chat Home: Today sits above the composer; the chat stays the landing experience ----------
-function chatHome(o: RigOpts = {}) {
-  const r = rig(o);
-  r.A.api = async (method: string, url: string) => {
-    if (method === "GET" && url.startsWith("/api/chats?")) return { chats: [], total: 0 };
-    if (method === "GET" && url === "/api/chats/usage") return { used: 0, cap: 150 };
-    if (method === "GET" && url === "/api/me/prefs") return { theme: "light" };
-    return {};
-  };
-  r.run("chat-home.js");
-  return r;
-}
-
-test("Chat Home: Today renders between the greeting and the composer; composer, chips and focus are unchanged", async () => {
-  const r = chatHome({ db: sample });
+// ---------- Welcome page: greeting, Today and the quick links; no chat box ----------
+test("welcome page: greets by first name, mounts Today, links Pipeline / Clients / Proposals / Roadmap, has no chat box", () => {
+  const r = rig({ db: A => ({ ...sample(A), clientsEnabled: true }) });
+  r.A.user = { id: 1, name: `Pat ${HOSTILE} Example`, role: "Admin" };
+  r.run("home.js");
   const view = r.$("#view");
   r.A.views.home.render(view);
-  await flush();
-  const home = view.querySelector(".ch-home")!;
-  const kids = home.children.map(c => c.className.split(" ")[0]);
-  assert.deepEqual(kids, ["ch-greeting", "today", "ch-composer", "ch-chip-row"]);
-  const ta = home.querySelector(".ch-composer-input")!;
-  assert.ok(ta, "the chat composer is still the home");
-  assert.equal(r.doc.activeElement, ta, "the composer still takes focus on arrival");
-  assert.equal(ta.hasAttribute("data-cmdk-ok"), true, "Cmd/Ctrl+K may open from the empty landing composer");
-  assert.equal(home.querySelectorAll(".today-item").length, 8);
-  assert.equal(r.A.views.home.title, "Chat Home");
-
-  // A Today failure never takes the chat down.
-  r.A.today.mount = () => { throw new Error("boom"); };
-  r.A.views.home.render(view);
-  assert.ok(view.querySelector(".ch-composer-input"));
-  assert.equal(view.querySelector(".today"), null);
+  const h1 = view.querySelector("h1")!;
+  assert.match(h1.textContent, /^Good (morning|afternoon|evening), Pat$/);
+  assert.ok(view.querySelector("#home-main .today"), "Today is on the page");
+  const links = view.querySelectorAll(".home-link").map(a => a.getAttribute("href"));
+  assert.deepEqual(links, ["#/pipeline", "#/clients", "#/proposals", "#/roadmap"]);
+  assert.equal(view.querySelector("textarea"), null, "no chat composer");
+  assert.doesNotMatch(view.innerHTML, /<img/);
+  // Clients only when the Clients area is on.
+  const off = rig({ db: A => sample(A) });
+  off.run("home.js");
+  off.A.views.home.render(off.$("#view"));
+  assert.deepEqual(off.$("#view").querySelectorAll(".home-link").map(a => a.getAttribute("href")), ["#/pipeline", "#/proposals", "#/roadmap"]);
 });
 
-test("Chat Home: an empty Today still shows the composer below it", () => {
-  const r = chatHome();
-  const view = r.$("#view");
-  r.A.views.home.render(view);
-  assert.ok(view.querySelector(".today .today-empty"));
-  assert.ok(view.querySelector(".ch-composer-input"));
-  dispatch(view.querySelector(".today-toggle")!, new FakeEvent("click"));
-  assert.equal(view.querySelector(".today-body")!.hidden, true);
-  assert.ok(view.querySelector(".ch-composer-input"), "collapsing Today leaves the chat alone");
-});
-
-test("static: today.js loads on every install before command-bar.js; styles are Chat Home scoped and use tokens", () => {
+test("static: today.js and home.js load on every install before command-bar.js; Today styles use tokens", () => {
   const index = read("index.html");
   const at = (f: string) => index.indexOf(`<script src="/${f}"></script>`);
   for (const f of ["respond.js", "followups.js", "calendar.js", "clients.js"]) assert.ok(at(f) >= 0 && at(f) < at("today.js"), f);
-  assert.ok(at("today.js") < at("command-bar.js"));
+  assert.ok(at("today.js") < at("home.js") && at("home.js") < at("command-bar.js"));
   const js = read("today.js");
   assert.doesNotMatch(js, /A\.api\(|fetch\(/, "no new server list API: bootstrap data only");
-  const css = read("chat-home.css");
-  const block = css.slice(css.indexOf("Batch 3: Today on Chat Home"), css.indexOf("/* ---------- R5 ---------- */"));
+  const css = read("styles.css");
+  const block = css.slice(css.indexOf("Welcome page (home.js) and the Today list (today.js)"), css.indexOf("Batch 3: first-run checklist"));
   assert.ok(block.length > 500);
-  for (const line of block.split("\n")) {
-    if (/^\s*[^\s/@}][^{]*\{/.test(line)) assert.match(line, /body\.chat-shell/, line);
-  }
   assert.doesNotMatch(block, /#[0-9a-f]{3,6}\b/i, "colors come from tokens");
   assert.match(block, /\.today-when\.is-late \{ color: var\(--bad\);/);
 });

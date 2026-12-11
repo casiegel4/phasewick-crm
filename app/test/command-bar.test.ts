@@ -23,12 +23,11 @@ const SEARCH_DATA = {
   ]
 };
 
-interface RigOpts { mac?: boolean; create?: boolean; nav?: Array<[string, string, string]>; memory?: { enabled: boolean; canUse: boolean }; data?: unknown; fail?: number; chatHome?: boolean }
+interface RigOpts { mac?: boolean; create?: boolean; nav?: Array<[string, string, string]>; memory?: { enabled: boolean; canUse: boolean }; data?: unknown; fail?: number }
 function rig(o: RigOpts = {}) {
   const doc = new FakeDocument();
   doc.body.innerHTML = `<div id="shell"><main id="view" tabindex="-1"><button type="button" id="opener">Somewhere</button>
-    <input id="field" type="text"><textarea id="ta"></textarea><select id="sel"><option>a</option></select><div id="ce" contenteditable="true">x</div>
-    <textarea id="composer" data-cmdk-ok=""></textarea></main></div>`;
+    <input id="field" type="text"><textarea id="ta"></textarea><select id="sel"><option>a</option></select><div id="ce" contenteditable="true">x</div></main></div>`;
   const calls: string[] = [], announced: string[] = [], ran: string[] = [];
   let fails = o.fail || 0;
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -37,14 +36,14 @@ function rig(o: RigOpts = {}) {
   for (const v of ["home", "dashboard", "pipeline", "respond", "followups", "calendar", "partners", "contacts", "settings", "account", "search", "memory"]) views[v] = {};
   const A: any = {
     user: { id: 1, name: "Pat Example", role: o.create === false ? "Viewer" : "Admin" },
-    db: { chatHome: o.chatHome !== false },
+    db: {},
     views, esc,
     icon: (n: string) => `<svg class="i" data-icon="${n}"></svg>`,
     matches: (q: string, ...fields: unknown[]) => { const w = String(q || "").toLowerCase().split(/\s+/).filter(Boolean); const hay = fields.flat().join(" ").toLowerCase(); return w.every(x => hay.includes(x)); },
     fmtNum: (n: number) => String(n),
     plural: (n: number, w: string, pl?: string) => `${n} ${n === 1 ? w : pl || w + "s"}`,
     can: (perm: string) => perm === "create" ? o.create !== false : false,
-    navDestinations: () => o.nav || [["dashboard", "Dashboard", "home"], ["pipeline", "Pipeline", "board"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"], ["partners", "Partners", "partners"], ["contacts", "Contacts", "user"], ["settings", "Settings", "sliders"]],
+    navDestinations: () => o.nav || [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"], ["pipeline", "Pipeline", "board"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"], ["partners", "Partners", "partners"], ["contacts", "Contacts", "user"], ["settings", "Settings", "sliders"]],
     quickCreateItems: () => [["new-pursuit", "New pursuit", "board"], ["new-partner", "New partner", "partners"], ["rb-new", "New Respond-by item", "timer"], ["fu-new", "New follow-up", "checkCircle"]],
     actions: { "new-pursuit": () => ran.push("new-pursuit"), "new-partner": () => ran.push("new-partner"), "rb-new": () => ran.push("rb-new"), "fu-new": () => ran.push("fu-new:" + doc.activeElement.id) },
     aiMemory: o.memory ? { enabled: () => o.memory!.enabled, canUse: () => o.memory!.canUse } : undefined,
@@ -157,25 +156,14 @@ test("typing is never taken over: inputs, textareas, selects, contenteditable an
   assert.equal(bar(r), null, "not while any dialog is open");
   dlg.remove();
 
-  // The Chat Home landing composer opts in, but only while nothing is typed in it.
-  const composer = r.$("#composer");
-  composer.value = "draft question";
-  composer.focus();
-  assert.equal(ctrlK(composer).defaultPrevented, false);
-  assert.equal(bar(r), null, "text in the composer: left alone");
-  composer.value = "";
-  ctrlK(composer);
-  assert.ok(bar(r), "empty landing composer: the bar opens");
-  keydown(input(r), "Escape");
-  assert.equal(r.doc.activeElement, composer, "and focus goes back to the composer");
 });
 
-test("empty query: Go to lists reachable pages (Chat Home first), Create lists the allowed New actions", () => {
+test("empty query: Go to lists reachable pages (Home first), Create lists the allowed New actions", () => {
   const r = rig({ memory: { enabled: true, canUse: true } });
   ctrlK(r.$("#opener"));
   assert.deepEqual(groupLabels(r), ["Go to", "Create"]);
   const titles = optTitles(r);
-  assert.equal(titles[0], "Chat Home");
+  assert.equal(titles[0], "Home");
   for (const t of ["Dashboard", "Pipeline", "Respond-by", "Follow-ups", "Calendar", "Partners", "Contacts", "Settings", "What the AI remembers", "Account security", "New pursuit", "New partner", "New Respond-by item", "New follow-up"]) assert.ok(titles.includes(t), t);
   // Words beyond the label find a page: "pursuits" → Pipeline, "rfi" → Respond-by.
   input(r).value = "pursuits";
@@ -199,13 +187,12 @@ test("disallowed creates and pages are not offered", () => {
   dispatch(input(r), new FakeEvent("input"));
   assert.ok(!optTitles(r).some(t => /^New /.test(t)));
 
-  // Memory on but not for this role; a nav id with no view is not offered either; no Chat Home without the flag.
-  const m = rig({ chatHome: false, memory: { enabled: true, canUse: false }, nav: [["dashboard", "Dashboard", "home"], ["sources", "External feed", "globe"]] });
+  // Memory on but not for this role; a nav id with no view is not offered either.
+  const m = rig({ memory: { enabled: true, canUse: false }, nav: [["dashboard", "Dashboard", "home"], ["sources", "External feed", "globe"]] });
   ctrlK(m.$("#opener"));
   const t2 = optTitles(m);
   assert.ok(!t2.includes("What the AI remembers"));
   assert.ok(!t2.includes("External feed"), "no view, no jump");
-  assert.ok(!t2.includes("Chat Home"));
   // A create whose handler does not exist is never listed.
   const n = rig();
   delete n.A.actions["new-partner"];

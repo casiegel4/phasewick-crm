@@ -13,7 +13,6 @@ import { AI_KEY_REJECTED_MESSAGE, AI_OFF_MESSAGE } from "../src/ai.js";
 import { SAM_NOT_CONFIGURED } from "../src/sam.js";
 import { GOVWIN_NOT_CONFIGURED } from "../src/govwin.js";
 import { OWNER_DEACTIVATE_MSG, OWNER_DEMOTE_MSG, OWNER_FLAG_MSG, OWNER_MUTATE_MSG } from "../src/owner.js";
-import { CHAT_HOME_OFF_MSG } from "../src/chat.js";
 import { ADMIN, login, setup } from "./helpers.js";
 
 const PUBLIC = path.join(APP_ROOT, "public");
@@ -72,35 +71,6 @@ function loadCore() {
 }
 const field = (name: string, value = "") => Object.assign(new FakeEl("input"), { name, value });
 
-// ---------- G1: account chip pinned, only the middle of the rail scrolls ----------
-test("G1: Chat Home wraps Recents and the nav in one scroller; the account chip sits after it", () => {
-  const js = read("chat-home.js");
-  const build = js.slice(js.indexOf("function buildSkeleton()"), js.indexOf("function reparentShellChrome()"));
-  assert.match(build, /scroller\.className = "ch-rail-scroll";\s*scroller\.id = "ch-rail-scroll";/);
-  assert.match(build, /rail\.insertBefore\(scroller, recents\);\s*scroller\.appendChild\(recents\);\s*scroller\.appendChild\(nav\);/);
-  // Defensive: a leftover rail-foot node (if any) still moves into the scroller without throwing.
-  assert.match(build, /if \(railFoot\) scroller\.appendChild\(railFoot\);\s*rail\.appendChild\(foot\);/);
-  // nothing removed: the brand header, New, Search and the account popover are all still built
-  for (const id of ["ch-brand-btn", "ch-new-chat-btn", "ch-search-row", "ch-search-btn", "ch-recents", "ch-account-btn", "ch-account-menu", "ch-settings-link"]) assert.ok(build.includes(id), id);
-  // No co-brand chips in this site.
-  assert.doesNotMatch(read("client.js"), /cobrand/);
-  // the fixed popover follows the middle scroller too
-  assert.match(js, /if \(els\.scroller\) els\.scroller\.addEventListener\("scroll", positionAccountMenu, \{ passive: true \}\);/);
-});
-
-test("G1: the rail is a non-scrolling column; only .ch-rail-scroll scrolls, and the account chip is no longer sticky inside a scroller", () => {
-  const css = read("chat-home.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  const tail = css.slice(css.lastIndexOf("body.chat-shell #rail { display: flex;"));
-  assert.match(tail, /^body\.chat-shell #rail \{ display: flex; flex-direction: column; overflow: hidden; \}/);
-  assert.match(tail, /body\.chat-shell \.ch-rail-scroll \{\s*flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;\s*overflow: hidden auto;/);
-  assert.match(tail, /body\.chat-shell \.ch-account-foot \{ position: relative; bottom: auto; flex: 0 0 auto;/);
-  // these come after the older sticky rules, so they win in the cascade (expanded, collapsed and mobile drawer alike)
-  assert.ok(css.indexOf("body.chat-shell .ch-account-foot { position: sticky; bottom: 0;") < css.indexOf("body.chat-shell .ch-account-foot { position: relative; bottom: auto;"));
-  assert.doesNotMatch(tail, /@media/, "one rule set for every rail state");
-  // the popover is still fixed to the viewport, so the rail's overflow can never clip it
-  assert.match(css, /body\.chat-shell \.ch-account-menu,\s*body\.chat-shell #shell\.ch-collapsed \.ch-account-menu \{\s*position: fixed;/);
-});
-
 // ---------- G2: About and privacy ----------
 test("G2: the footer is one short line with an About and privacy link; the full text is kept in a template and opens in a dialog", () => {
   const html = read("index.html");
@@ -108,7 +78,6 @@ test("G2: the footer is one short line with an About and privacy link; the full 
   assert.equal(footer, `{{APP_NAME}}{{FOOTER_DATA_NOTE}} <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy</button>`);
   assert.match(html, /<template id="about-privacy-tpl"><p class="about-privacy-text">\{\{APP_NAME\}\} makes no outside calls unless an Admin enables AI help, which sends pasted notice text or pursuit details to Anthropic or OpenRouter\. With a SAM\.gov key set, it also pulls public notices from SAM\.gov\.<\/p><\/template>/);
   assert.match(html, /data-action="about-privacy" data-about-link>About and privacy<\/button>/, "classic account menu");
-  assert.match(read("chat-home.js"), /<button type="button" class="ch-menu-item" id="ch-about-privacy" data-action="about-privacy" aria-haspopup="dialog">About and privacy<\/button>/, "Chat Home account popover");
   const client = read("client.js");
   assert.match(client, /A\.aboutPrivacyHtml = \(\) => \{\s*const tpl = document\.getElementById\("about-privacy-tpl"\);\s*return tpl \? tpl\.innerHTML\.trim\(\) : "";/);
   assert.match(client, /actions\["about-privacy"\] = \(\) => \{[\s\S]*?A\.openDialog\(\{ title: "About and privacy"/);
@@ -124,7 +93,7 @@ test("G2: the footer is one short line with an About and privacy link; the full 
 // ---------- G3: demo and developer wording ----------
 const SECRET_NAMES = /ANTHROPIC_API_KEY|MFA_ENCRYPTION_KEY|SAM_GOV_API_KEY|GOVWIN_[A-Z_]+|OIDC_[A-Z_*]+|OWNER_EMAIL|SEED_[A-Z_]+|ONEDRIVE_[A-Z_]+_KEY|docs\/[\w.-]+/;
 // Files that may mention env-var names only behind LEGACY_FEATURES=chat-copy (#49 admin hints).
-const LEGACY_CHAT_COPY_JS = new Set(["chat-home.js", "account.js", "integrations.js"]);
+const LEGACY_CHAT_COPY_JS = new Set(["account.js", "integrations.js"]);
 test("G3: no public script puts a secret / env-var name or a docs/ path on screen (except chat-copy-gated #49 hints)", () => {
   for (const f of PUBLIC_JS) {
     const src = stripComments(read(f));
@@ -138,8 +107,8 @@ test("G3: no public script puts a secret / env-var name or a docs/ path on scree
   for (const f of ["index.html", "login.html", "logout.html"]) assert.doesNotMatch(read(f), SECRET_NAMES, f);
 });
 
-test("G3: the AI-off, SAM.gov, GovWin, owner and Chat Home messages never name a secret", () => {
-  for (const msg of [AI_OFF_MESSAGE, AI_KEY_REJECTED_MESSAGE, SAM_NOT_CONFIGURED, GOVWIN_NOT_CONFIGURED, OWNER_FLAG_MSG, OWNER_DEMOTE_MSG, OWNER_DEACTIVATE_MSG, OWNER_MUTATE_MSG, CHAT_HOME_OFF_MSG]) {
+test("G3: the AI-off, SAM.gov, GovWin and owner messages never name a secret", () => {
+  for (const msg of [AI_OFF_MESSAGE, AI_KEY_REJECTED_MESSAGE, SAM_NOT_CONFIGURED, GOVWIN_NOT_CONFIGURED, OWNER_FLAG_MSG, OWNER_DEMOTE_MSG, OWNER_DEACTIVATE_MSG, OWNER_MUTATE_MSG]) {
     assert.doesNotMatch(msg, SECRET_NAMES, msg);
     assert.doesNotMatch(msg, /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/, msg);
   }
@@ -366,29 +335,6 @@ test("G6: read state uses the existing per-user key; dismiss marks read and coll
   assert.match(css, /\.whats-new\.wn-is-collapsed \{ padding-top: var\(--sp-2\); padding-bottom: var\(--sp-2\);/);
   // the caret's turn is covered by the one global reduced-motion block (no transitions at all)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ transition: none !important;/);
-  assert.match(read("chat-home-pages.css"), /body\.chat-shell \.whats-new\.wn-is-collapsed \{ padding-top: 6px; padding-bottom: 6px; \}/);
-});
-
-// ---------- G9: sign-in look ----------
-test("G9: with Chat Home on, sign-in and signed-out pages get the product tokens and theme but the same markup and script", () => {
-  const base = { appName: "Sample CRM", demoMode: false, publicUrl: "" };
-  for (const page of ["login.html", "logout.html"] as const) {
-    const on = renderPage(page, { ...base, chatHomeEnabled: true });
-    const off = renderPage(page, { ...base, chatHomeEnabled: false });
-    const body = (h: string) => h.slice(h.indexOf("<main")).replace(/\?v=[0-9a-f]+/g, "");
-    assert.equal(body(on), body(off), `${page}: same fields, links, MFA steps and script`);
-    assert.match(on, /<body class="chat-shell auth-shell">/);
-    assert.match(on, /<link rel="stylesheet" href="\/chat-home-dark\.css(\?v=[0-9a-f]+)?">/);
-    assert.match(on, /<script src="\/chat-home-theme\.js(\?v=[0-9a-f]+)?"><\/script>/);
-    assert.doesNotMatch(on, /\/chat-home\.js|\/chat-home-md\.js|\/chat-home\.css|\/chat-home-pages\.css/);
-    assert.doesNotMatch(off, /chat-shell|chat-home/);
-  }
-  const login = renderPage("login.html", { ...base, chatHomeEnabled: true });
-  for (const id of ["login-form", "email", "password", "login-btn", "login-sso", "login-sso-btn", "login-show-password", "mfa-form", "mfa-code", "enroll-form", "enroll-code", "recovery-box", "login-continue", "login-signout"]) assert.ok(login.includes(`id="${id}"`), id);
-  assert.match(login, /<script src="\/login\.js(\?v=[0-9a-f]+)?"><\/script>/);
-  // the auth card picks up the chat-shell tokens and card styling that already exist for the password gate
-  assert.match(read("chat-home-dark.css"), /html\[data-theme="dark"\] body\.chat-shell \.auth-card \{/);
-  assert.match(read("chat-home-dark.css"), /body\.chat-shell \{\s*accent-color: var\(--primary\);\s*--primary: #035d68;/);
 });
 
 // ---------- G10: tap targets and small text ----------
@@ -403,12 +349,8 @@ test("G10: coarse pointers get 40-44px targets (with an invisible hit area for t
   assert.match(coarse, /\.whats-new \.wn-line \{ min-height: 44px; \}/);
   // the existing 44px rules for buttons, check circles and chip x's stay
   assert.match(css, /@media \(pointer: coarse\) \{\s*\/\* every tap target is at least 44px \*\/[\s\S]*?\.icon-btn, \.check-btn, \.fchip-x, \.perm-toggle, \.toast-x, \.rec-act-ic \{ width: 44px; height: 44px; \}/);
-  const ui = read("chat-home-ui.css");
-  const chTail = ui.slice(ui.indexOf("FOR-28 G10"));
-  assert.match(chTail, /body\.chat-shell :is\(\.kpi-cap, \.gs-head,[^)]*\) \{ font-size: 12px; \}/);
-  assert.match(chTail, /@media \(pointer: coarse\) \{\s*body\.chat-shell :is\(\.ch-new-chat, \.ch-search-btn, \.ch-recent-item, \.ch-account-btn, \.ch-menu-item,[^)]*\) \{ min-height: 44px; \}\s*body\.chat-shell :is\(\.ch-chat-opts, \.ch-collapse-btn, \.ch-attach-btn, \.ch-send-btn\) \{ width: 40px; height: 40px; \}/);
   // only coarse pointers change size; nothing under 12px is introduced
-  assert.doesNotMatch(tail + chTail, /font-size: (?:[0-9]|1[01])(?:\.\d+)?px/);
+  assert.doesNotMatch(tail, /font-size: (?:[0-9]|1[01])(?:\.\d+)?px/);
 });
 
 // ---------- G12: delete client (FOR-28 C5: Delete lives in Edit client via confirmDeleteClient) ----------

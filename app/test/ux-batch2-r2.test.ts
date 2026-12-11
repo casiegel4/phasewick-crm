@@ -15,7 +15,6 @@ const kit = read("ui-kit.js");
 const dnd = read("layout-dnd.js");
 const client = read("client.js");
 const css = read("styles.css");
-const chCss = read("chat-home-pages.css");
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // ---------- a tiny fake DOM: compound selectors (tag.class#id[attr]) joined by spaces or ">" ----------
@@ -244,15 +243,13 @@ test("D1: Customize layout is still there with folding on; a saved layout that m
   assert.match(client, /A\.layoutDnd\.attachDashboardLayout\(el\);\n {6}\}\n {6}foldDashboard\(el\);/, "fold runs after the layout handles are in place, on every instance");
 });
 
-test("D1: fold CSS uses tokens, keeps 44px touch targets, and the chat shell drops the head gap when folded", () => {
+test("D1: fold CSS uses tokens, keeps 44px touch targets, and a folded card drops the head gap", () => {
   assert.match(css, /\.card-fold \{ display: inline-flex;[^}]*color: var\(--muted\);[^}]*\}/);
   assert.match(css, /\.card-fold:focus-visible \{ outline: none; box-shadow: var\(--focus\); \}/);
   assert.match(css, /\.card\.is-folded > \.card-head \{ margin-bottom: 0; \}/);
   assert.match(css, /\.card-fold-body\[hidden\] \{ display: none !important; \}/);
   assert.match(css, /\.dash-a\.has-folded \{ align-self: start; \}/);
   assert.match(css, /@media \(pointer: coarse\) \{[\s\S]*?\.card-fold, \.pipe-filters-btn \{ min-height: 44px; \}/);
-  assert.match(chCss, /body\.chat-shell \.dash-a > \.card\.is-folded \.card-head \{ margin-bottom: 0; \}/);
-  assert.match(chCss, /body\.chat-shell \.dash-a > \.ui-card > \.card-fold-body \{ flex: 1 1 auto; \}/);
   assert.equal((css.match(/prefers-reduced-motion: reduce/g) || []).length, 1, "still one reduced-motion block");
 });
 

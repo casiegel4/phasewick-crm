@@ -124,7 +124,7 @@ function navListHtml(entries: TocEntry[], className: string) {
     "</ol></" + (className === "manual-nav-desktop" ? "nav" : "div") + ">";
 }
 
-export type ManualPageConfig = Pick<Config, "appName" | "chatHomeEnabled">;
+export type ManualPageConfig = Pick<Config, "appName">;
 
 export function renderManualPage(manual: EmbeddedManual, config: ManualPageConfig): string {
   const assets = brandAssetsFor();
@@ -132,14 +132,9 @@ export function renderManualPage(manual: EmbeddedManual, config: ManualPageConfi
   const toc = parseManualToc(bodyHtml);
   const mobileToc = `<details class="manual-toc-mobile"><summary>Contents</summary>${navListHtml(toc, "manual-toc-inner")}</details>`;
   const desktopNav = navListHtml(toc, "manual-nav-desktop");
-  const brandSheet = '\n  <link rel="stylesheet" href="/chat-home-phasewick.css">';
-  const styleLinks = config.chatHomeEnabled
-    ? '<link rel="stylesheet" href="/styles.css">\n  <link rel="stylesheet" href="/chat-home.css">\n  <link rel="stylesheet" href="/chat-home-dark.css">\n  <link rel="stylesheet" href="/chat-home-ui.css">\n  <link rel="stylesheet" href="/chat-home-pages.css">' + brandSheet
-    : '<link rel="stylesheet" href="/styles.css">';
-  const themeScripts = config.chatHomeEnabled
-    ? '<script src="/theme.js"></script>\n  <script src="/chat-home-theme.js"></script>'
-    : '<script src="/theme.js"></script>';
-  const bodyClass = config.chatHomeEnabled ? "chat-shell manual-page" : "manual-page";
+  const styleLinks = '<link rel="stylesheet" href="/styles.css">';
+  const themeScripts = '<script src="/theme.js"></script>';
+  const bodyClass = "manual-page";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

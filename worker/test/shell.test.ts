@@ -22,7 +22,7 @@ test("shell markup: top bar first, then rail + page, with every id the scripts a
   assert.match(rail, /<nav id="nav" aria-label="Main"><\/nav>/);
   assert.match(index, /<main id="view" tabindex="-1"><\/main>/);
   assert.match(index, /<a class="skip" href="#view">/);
-  assert.match(topbar, /<a class="brand" href="#\/dashboard"/);
+  assert.match(topbar, /<a class="brand" href="#\/"/);
   assert.match(index, /<div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true">/);
 });
 
@@ -55,7 +55,7 @@ test("rail groups are Work, Records, Data and Admin with the same routes and per
   const groups = /const NAV_GROUPS = \[([\s\S]*?)\n  \];/.exec(client)?.[1] ?? "";
   const order = ["Work", "Records", "Data", "Admin"].map(g => groups.indexOf(`["${g}", [`));
   assert.ok(order.every(i => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), "groups in order");
-  assert.match(groups, /\["Work", \[\["dashboard", "Dashboard", "home"\], \["pipeline", "Pipeline", "board"\], \["financial", "Financial", "chart"\], \["roadmap", "Roadmap", "roadmap"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
+  assert.match(groups, /\["Work", \[\["home", "Home", "home"\], \["dashboard", "Dashboard", "grid"\], \["pipeline", "Pipeline", "board"\], \["proposals", "Proposals", "doc"\], \["financial", "Financial", "chart"\], \["roadmap", "Roadmap", "roadmap"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
   assert.match(groups, /\["Records", \[\["partners", "Partners", "partners"\], \["contacts", "Contacts", "user"\]\]\]/);
   assert.match(groups, /\["import", "Import", "download", "import"\], \["activity", "Activity log", "log", "viewActivity"\]/);
   assert.match(groups, /\["settings", "Settings", "sliders", "manageUsers"\]/);

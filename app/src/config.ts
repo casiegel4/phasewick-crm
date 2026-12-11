@@ -63,9 +63,6 @@ export interface Config {
   /** From address for password reset and follow-up reminder emails (NOTIFY_EMAIL_FROM); falls back to
    *  welcomeEmailFrom when unset or not a valid email address. Must be on a domain set up for Email Sending. */
   notifyEmailFrom: string;
-  /** When true, enables the Chat Home AI chat threads (chats/chat_messages, client file text extraction, and
-   *  POST/GET /api/chats* routes) (CHAT_HOME_ENABLED). Default off. */
-  chatHomeEnabled: boolean;
   /** IANA time zone for AI "Current date and time" lines (AI_TIME_ZONE). Default America/New_York; invalid values fall back. */
   aiTimeZone: string;
   /** When true, enables per-user AI memory routes and prompt injection/extraction (AI_MEMORY_ENABLED). Default off. */
@@ -166,7 +163,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     passwordResetEnabled: flag(env.PASSWORD_RESET_ENABLED),
     followupEmailsEnabled: flag(env.FOLLOWUP_EMAILS_ENABLED),
     notifyEmailFrom: emailOr(env.NOTIFY_EMAIL_FROM, emailOr(env.WELCOME_EMAIL_FROM, "welcome@crmpicks.org")),
-    chatHomeEnabled: flag(env.CHAT_HOME_ENABLED),
     aiTimeZone: resolveAiTimeZone(env.AI_TIME_ZONE || DEFAULT_AI_TIME_ZONE),
     aiMemoryEnabled: flag(env.AI_MEMORY_ENABLED),
     // Default on unless explicitly "0"/"false"/"no"/"off" (manual remember still works when off).

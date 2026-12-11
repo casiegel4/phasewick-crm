@@ -24,14 +24,14 @@ test("P4: Pipeline list floors + truncate/ellipsis without a sticky-trapping scr
   assert.match(client, /class="hide-sm">Role and route</);
   assert.match(client, /data-pipe-cols/);
   assert.match(client, /applyPipeColsAttr/);
-  const ch = stripComments(read("chat-home.css"));
+  const ch = css;
   assert.doesNotMatch(ch, /min-width:\s*980px/);
   assert.doesNotMatch(ch, /#pipe-results\s*>\s*\.table-wrap(?:\.ch-x-scroll)?\s*\{[^}]*overflow\s*:\s*(auto|scroll)/);
   assert.doesNotMatch(ch, /@container view \(max-width: 1279px\)/);
   assert.match(ch, /@container view \(max-width: 1099px\)[\s\S]*?#pipe-results:not\(\[data-cols\]\) \.list-table \[data-col="setAside"\]/);
   assert.match(ch, /@container view \(max-width: 1099px\)[\s\S]*?#pipe-results:not\(\[data-cols\]\) \.list-table \[data-col="cf"\]/);
   assert.match(stripComments(read("styles.css")), /#pipe-results\[data-cols~="agency"\] \.list-table \[data-col="agency"\]/);
-  assert.doesNotMatch(read("chat-home.js"), /syncTableScroll|ch-x-scroll/);
+  assert.doesNotMatch(read("client.js"), /syncTableScroll|ch-x-scroll/);
 });
 
 test("P1+P2: More filters disclosure with count badge; Show closed wording; tabs hide duplicate chips", () => {

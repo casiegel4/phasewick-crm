@@ -10,14 +10,14 @@ import { ASSETS } from "../src/generated/assets.js";
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 
 test("Batch 3 r2: the embedded scripts and CSS match app/public and carry the stepped form and the first-run checklist", () => {
-  for (const f of ["core.js", "client.js", "chat-home.js", "first-run.js", "index.html", "styles.css", "chat-home.css"]) {
+  for (const f of ["core.js", "client.js", "home.js", "first-run.js", "index.html", "styles.css"]) {
     assert.equal(ASSETS[`/${f}`].text, fs.readFileSync(PUBLIC + f, "utf8"), `${f}: run npm run typecheck (build-assets) after editing app/public`);
   }
   assert.match(ASSETS["/core.js"].text!, /const stepped = stepList\.length > 1;/);
   assert.match(ASSETS["/client.js"].text!, /steps: \(rec \|\| singleForm\) \? undefined : PURSUIT_STEPS,/);
   assert.match(ASSETS["/client.js"].text!, /A\.legacy\("pursuit-single-form"\)/);
   assert.match(ASSETS["/first-run.js"].text!, /A\.firstRun = \{ items, shouldShow, mount, storageKey: key \};/);
-  assert.match(ASSETS["/chat-home.js"].text!, /A\.firstRun\.mount\(wrap\)/);
+  assert.match(ASSETS["/home.js"].text!, /A\.firstRun\.mount\(main\)/);
   assert.match(ASSETS["/index.html"].text!, /<script src="\/first-run\.js"><\/script>/);
   assert.match(ASSETS["/styles.css"].text!, /\.form-step\[hidden\] \{ display: none; \}/);
 });

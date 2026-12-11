@@ -1,5 +1,5 @@
 // Shared America/New_York (or AI_TIME_ZONE) "Current date and time" line for AI system prompts.
-// Chat Home's buildChatSystem keeps its own "Today's date is …" suffix; Ask AI / proposal draft use nowContextLine only.
+// Ask AI and proposal drafts use nowContextLine for "today".
 
 export const DEFAULT_AI_TIME_ZONE = "America/New_York";
 

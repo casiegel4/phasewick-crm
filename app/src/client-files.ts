@@ -188,8 +188,8 @@ function deleteFileTextRow(db: DB, fileId: string): void {
   }
 }
 
-/** Extracts text for a just-uploaded ready file and upserts it into client_file_text, for Chat Home's context
- * retrieval (app/src/chat.ts). Only called when Chat Home is enabled. Extraction failures must never fail the
+/** Extracts text for a just-uploaded ready file and upserts it into client_file_text, the searchable text cache that
+ * AI context retrieval reads. Called on every finished upload. Extraction failures must never fail the
  * upload: every error is swallowed and recorded as an 'error' status row (or skipped entirely on a thrown error). */
 export function extractAndStoreFileText(db: DB, fileId: string, ext: string, bytes: Uint8Array): void {
   try {
@@ -201,13 +201,12 @@ export function extractAndStoreFileText(db: DB, fileId: string, ext: string, byt
        ON CONFLICT(file_id) DO UPDATE SET status = excluded.status, text = excluded.text, chars = excluded.chars, extracted_at = excluded.extracted_at`
     ).run(fileId, status, text, text.length);
   } catch {
-    // Text extraction is best-effort context for chat; never let it fail or block the upload.
+    // Text extraction is best-effort context; never let it fail or block the upload.
   }
 }
 
-/** Extracts text for up to `limit` ready client files that don't yet have a client_file_text row — covers files
- * uploaded before Chat Home was enabled. Used both lazily (a few files per chat question) and via the Admin-only
- * POST /api/chats/backfill route (app/src/chat.ts). Safe no-op if either table is absent; never throws. */
+/** Extracts text for up to `limit` ready client files that don't yet have a client_file_text row (files uploaded
+ * before extraction ran on every upload). Safe no-op if either table is absent; never throws. */
 export function backfillFileText(db: DB, limit: number): { processed: number; remaining: number } {
   if (!tableExists(db, "client_files") || !tableExists(db, "client_file_text")) return { processed: 0, remaining: 0 };
   const n = Math.max(0, Math.floor(limit) || 0);
@@ -302,8 +301,7 @@ export function registerClientFileRoutes(
   app: FastifyInstance,
   db: DB,
   { requireUser, deny, actorOf }: Helpers,
-  enabled = false,
-  chatHomeEnabled = false
+  enabled = false
 ) {
   if (!enabled) return;
 
@@ -621,7 +619,7 @@ export function registerClientFileRoutes(
         { clientId: client.id, filename: file.filename, size: file.size, ext: file.ext });
     })();
 
-    if (chatHomeEnabled) extractAndStoreFileText(db, fileId, file.ext, assembled);
+    extractAndStoreFileText(db, fileId, file.ext, assembled);
 
     return {
       id: fileId,

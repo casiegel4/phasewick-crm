@@ -5,13 +5,7 @@
 export const LEGACY_TOKENS = [
   "nav-pin",
   "inline-privacy",
-  "settings-nav",
   "chat-copy",
-  "chat-topbar",
-  "chat-send",
-  "chat-sources",
-  "chat-bubbles",
-  "chat-account-menu",
   "respond-legacy",
   "saved-search-label",
   "import-help",

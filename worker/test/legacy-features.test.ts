@@ -12,14 +12,12 @@ const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 const read = (f: string) => fs.readFileSync(PUBLIC + f, "utf8");
 const asset = (f: string) => ASSETS["/" + f]?.text || "";
 
-const R2_TOKENS = ["chat-topbar", "chat-send", "chat-sources", "chat-bubbles", "chat-account-menu"] as const;
 
 test("Worker legacyList / legacyOn / loadConfig", () => {
   assert.deepEqual(legacyList(""), []);
   assert.deepEqual(legacyList("Nav-Pin, value-label"), ["nav-pin", "value-label"]);
   assert.deepEqual(legacyList("all"), [...LEGACY_TOKENS]);
   assert.ok(legacyOn("all", "settings-tabs"));
-  assert.ok(legacyOn("all", "chat-bubbles"));
   assert.ok(legacyOn("all", "list-inline"));
   assert.ok(legacyOn("all", "client-tabs"));
   assert.deepEqual(legacyList("nav-pin,future-token"), ["nav-pin"]);
@@ -28,35 +26,25 @@ test("Worker legacyList / legacyOn / loadConfig", () => {
   assert.deepEqual(legacyList('"><img onerror>'), []);
   assert.deepEqual(loadConfig({}).legacyFeatures, []);
   assert.deepEqual(loadConfig({ LEGACY_FEATURES: "nav-pin" }).legacyFeatures, ["nav-pin"]);
-  assert.deepEqual(loadConfig({ LEGACY_FEATURES: "chat-topbar,chat-send" }).legacyFeatures, ["chat-topbar", "chat-send"]);
+  assert.deepEqual(loadConfig({ LEGACY_FEATURES: "chat-topbar,chat-copy" }).legacyFeatures, ["chat-copy"]);
   assert.deepEqual(loadConfig({ LEGACY_FEATURES: "list-inline,fu-tiles" }).legacyFeatures, ["list-inline", "fu-tiles"]);
   assert.deepEqual(loadConfig({ LEGACY_FEATURES: '"><img onerror>,foo' }).legacyFeatures, []);
 });
 
-test("Worker (a) unset: bootstrap has no legacy; page has no legacy markers; main chat strings", async () => {
+test("Worker (a) unset: bootstrap has no legacy; page has no legacy markers; main strings", async () => {
   const { app } = await setup();
   const boot = (await (await login(app, ADMIN)).get("/api/bootstrap")).json();
   assert.equal("legacy" in boot, false);
-  const page = renderPage("index.html", { appName: "Phasewick", demoMode: false, publicUrl: "", chatHomeEnabled: true });
+  const page = renderPage("index.html", { appName: "Phasewick", demoMode: false, publicUrl: "" });
   assert.doesNotMatch(page, /data-legacy=/);
   assert.doesNotMatch(page, /legacy-nav-pin/);
-  assert.doesNotMatch(page, /legacy-chat-topbar/);
   assert.doesNotMatch(page, /legacy-list-inline/);
   assert.match(page, /About and privacy/);
   assert.doesNotMatch(page, /cobrand-chip|cobrand-dash-chip/);
-  assert.doesNotMatch(page, /Chat Home answers from CRM data you can see/);
   assert.doesNotMatch(page, /Save search/);
   assert.doesNotMatch(page, /\$1 placeholder/);
   assert.doesNotMatch(page, /Fictional data only in Phase 1\./);
   assert.match(asset("core.js") || read("core.js"), /App\.legacy\s*=/);
-  const chJs = read("chat-home.js");
-  assert.match(chJs, /Daily usage/);
-  assert.match(chJs, /Daily AI usage/);
-  assert.match(chJs, /chatAccountMenuOn\(\)/);
-  assert.match(chJs, /ch-sources-toggle/);
-  assert.match(chJs, /pendingThreadView/);
-  assert.match(chJs, /if\s*\(\s*chatBubblesOn\(\)\s*\)/);
-  assert.match(read("chat-home.css"), /:not\(\.legacy-chat-topbar\) \.topbar/);
   assert.match(read("client.js"), /PURSUIT_STEPS/);
   assert.match(read("followups.js"), /fu-preset/);
   assert.match(read("clients.js"), /CLIENT_TABS_MAIN/);
@@ -64,17 +52,16 @@ test("Worker (a) unset: bootstrap has no legacy; page has no legacy markers; mai
 });
 
 test("Worker (b) all tokens: bootstrap.legacy + body markers + source gates", async () => {
-  const { app } = await setup({ legacyFeatures: [...LEGACY_TOKENS], chatHomeEnabled: true });
+  const { app } = await setup({ legacyFeatures: [...LEGACY_TOKENS] });
   const boot = (await (await login(app, ADMIN)).get("/api/bootstrap")).json();
   for (const t of LEGACY_TOKENS) assert.ok(boot.legacy.includes(t), t);
   const page = renderPage("index.html", {
     appName: "Phasewick", demoMode: false, publicUrl: "",
-    legacyFeatures: [...LEGACY_TOKENS], chatHomeEnabled: true
+    legacyFeatures: [...LEGACY_TOKENS]
   });
   assert.match(page, /data-legacy="/);
   assert.match(page, /legacy-inline-privacy/);
-  assert.match(page, /legacy-chat-topbar/);
-  assert.match(page, /legacy-chat-account-menu/);
+  assert.match(page, /legacy-chat-copy/);
   assert.match(page, /legacy-list-inline/);
   assert.match(page, /legacy-client-tabs/);
   assert.match(page, /legacy-fu-tiles/);
@@ -90,27 +77,16 @@ test("Worker (b) all tokens: bootstrap.legacy + body markers + source gates", as
   assert.match(read("clients.js"), /A\.legacy\("client-tabs"\)/);
   assert.match(read("search.js"), /A\.legacy\("search-blurb"\)/);
   assert.match(read("saved-searches.js"), /A\.legacy\("saved-search-label"\)/);
-  assert.match(read("chat-home.js"), /chatCopyOn|legacy\("chat-copy"\)/);
-  const chJs = read("chat-home.js");
-  for (const t of R2_TOKENS) assert.match(chJs, new RegExp(`legacy\\("${t}"\\)`));
-  assert.match(chJs, /Daily AI usage/);
-  assert.match(chJs, /ch-source-card/);
-  assert.match(chJs, /chatBubblesOn/);
-  assert.match(read("chat-home.css"), /legacy-chat-topbar/);
-  assert.match(read("chat-home.css"), /legacy-chat-send/);
-  assert.match(read("chat-home.css"), /legacy-chat-sources/);
-  assert.match(read("chat-home.css"), /legacy-chat-bubbles/);
-  assert.match(read("chat-home-dark.css"), /#6cc3cd/);
   assert.match(read("styles.css"), /legacy-list-inline/);
 });
 
 
-test("Worker all 21 tokens: each flips only its own markers", () => {
-  assert.equal(LEGACY_TOKENS.length, 21);
+test("Worker all 15 tokens: each flips only its own markers", () => {
+  assert.equal(LEGACY_TOKENS.length, 15);
   for (const tok of LEGACY_TOKENS) {
     const page = renderPage("index.html", {
       appName: "Phasewick", demoMode: true, publicUrl: "",
-      legacyFeatures: [tok], chatHomeEnabled: true
+      legacyFeatures: [tok]
     });
     assert.match(page, new RegExp(`data-legacy="${tok}"`));
     assert.match(page, new RegExp(`\\blegacy-${tok}\\b`));
@@ -125,16 +101,14 @@ test("Worker dirty LEGACY_FEATURES: injection / space / spoof / unknowns dropped
   assert.deepEqual(legacyList("x legacy-nav-pin,nav-pin"), ["nav-pin"]);
   assert.deepEqual(legacyList("legacy-nav-pin"), []);
   const { app } = await setup({
-    legacyFeatures: loadConfig({ LEGACY_FEATURES: '"><img onerror>,x legacy-nav-pin,legacy-nav-pin,foo' }).legacyFeatures,
-    chatHomeEnabled: true
+    legacyFeatures: loadConfig({ LEGACY_FEATURES: '"><img onerror>,x legacy-nav-pin,legacy-nav-pin,foo' }).legacyFeatures
   });
   const a = await login(app, ADMIN);
   const boot = (await a.get("/api/bootstrap")).json();
   assert.equal("legacy" in boot, false);
   const page = renderPage("index.html", {
     appName: "Phasewick", demoMode: false, publicUrl: "",
-    legacyFeatures: ['"><img onerror>', "x legacy-nav-pin", "legacy-nav-pin", "foo"],
-    chatHomeEnabled: true
+    legacyFeatures: ['"><img onerror>', "x legacy-nav-pin", "legacy-nav-pin", "foo"]
   });
   assert.doesNotMatch(page, /data-legacy=/);
   assert.doesNotMatch(page, /\blegacy-nav-pin\b/);

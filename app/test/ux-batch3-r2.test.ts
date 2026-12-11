@@ -369,21 +369,19 @@ test("First-run: roles only see what they can do; no create, no checklist", () =
   assert.equal(g.mount(), null);
 });
 
-test("First-run: placed on Chat Home above Today and on the Dashboard only when it is home; escaped; no secret or IQ Sig strings", () => {
-  const chat = read("chat-home.js");
-  const fr = chat.indexOf("A.firstRun.mount(wrap)"), today = chat.indexOf("A.today.mount(wrap)");
-  assert.ok(fr > 0 && fr < today, "checklist before Today, both above the composer");
-  assert.ok(chat.indexOf("buildComposer({", fr) > today);
+test("First-run: placed on the welcome page above Today, not on the Dashboard; escaped; no secret or IQ Sig strings", () => {
+  const home = read("home.js");
+  const fr = home.indexOf("A.firstRun.mount(main)"), today = home.indexOf("A.today.mount(main)");
+  assert.ok(fr > 0 && fr < today, "checklist before Today");
   const client = read("client.js");
-  assert.match(client, /if \(!\(A\.db && A\.db\.chatHome\) && A\.firstRun\) \{/);
-  assert.match(read("index.html"), /<script src="\/first-run\.js"><\/script>\s*<script src="\/today\.js"><\/script>/);
+  assert.doesNotMatch(client, /firstRun\.mount/, "not on the shared Dashboard");
+  assert.match(read("index.html"), /<script src="\/first-run\.js"><\/script>\s*<script src="\/today\.js"><\/script>\s*<script src="\/home\.js"><\/script>/);
   const js = read("first-run.js");
   assert.doesNotMatch(js, /SWATIS|\bUEI\b|\bCAGE\b|IQ ?Sig|ANTHROPIC_API_KEY|MFA_ENCRYPTION_KEY|_KEY\b|\.md\b/i);
   const markup = js.slice(js.indexOf("  function html(list) {"), js.indexOf("  /** Renders the checklist"));
   assert.doesNotMatch(markup, /\$\{(?!esc\(|icon\("|rows\})[^}]*\}/, "every interpolation in the markup is escaped (icons are fixed SVG)");
-  const css = read("styles.css") + read("chat-home.css");
+  const css = read("styles.css");
   assert.match(css, /\.first-run \{/);
-  assert.match(read("chat-home.css"), /body\.chat-shell \.first-run \{[^}]*var\(--ch-surface\)/);
 });
 
 test("Empty-site Match: calm copy instead of a weak-fit verdict until the profile has NAICS / set-asides / vehicles", () => {

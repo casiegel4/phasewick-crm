@@ -82,30 +82,6 @@ test("Worker: authenticated bootstrap/home gate aiMemory + script", async () => 
   assert.equal((await b.get("/api/bootstrap")).json().aiMemory, true);
 });
 
-test("Worker: ai-memory.js uses textContent; chat-home Remember gates on aiMemory", () => {
-  const mem = readPublic("ai-memory.js");
-  execFileSync(process.execPath, ["--check", fileURLToPath(new URL("ai-memory.js", PUBLIC))]);
-  assert.match(mem, /\.textContent\s*=/);
-  assert.doesNotMatch(mem, /innerHTML\s*=\s*[^;]*\$\{\s*(?:m\.text|text|memory)\b/);
-  const chat = readPublic("chat-home.js");
-  assert.match(chat, /ch-answer-remember/);
-  assert.match(chat, /A\.db\.aiMemory/);
-});
-
-test("Worker: hostile memory round-trip; remember returns added", async () => {
-  const { admin } = await rig();
-  const hostile = '<img src=x onerror=alert(1)>';
-  const created = await admin.send("POST", "/api/me/memories", { text: hostile });
-  assert.equal(created.statusCode, 201, created.body);
-  assert.equal(created.json().memory.text, hostile);
-  const chat = await admin.send("POST", "/api/chats", { question: "Hello?" });
-  assert.equal(chat.statusCode, 201);
-  const rem = await admin.send("POST", `/api/chats/${chat.json().chat.id}/remember`, {});
-  assert.equal(rem.statusCode, 200, rem.body);
-  assert.equal(typeof rem.json().added, "number");
-  assert.ok(rem.json().added >= 1);
-});
-
 test("Worker: Member/Viewer 403 on memory list", async () => {
   const { app, db } = await rig();
   for (const role of ["Member", "Viewer"] as const) {

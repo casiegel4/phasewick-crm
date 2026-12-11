@@ -60,7 +60,7 @@ test("contacts table rows open the record; the name is a real button and row con
 test("Settings replaces the Users nav item and #/users redirects to it", () => {
   assert.ok(client.includes('["settings", "Settings", "sliders", "manageUsers"]'));
   assert.ok(!client.slice(client.indexOf("const NAV_GROUPS"), client.indexOf("const ROUTE_ALIASES")).includes('["users", "Users"'));
-  assert.ok(client.includes('const ROUTE_ALIASES = { users: "settings" }'));
+  assert.ok(client.includes('const ROUTE_ALIASES = { users: "settings", chat: "home" }'));
   assert.ok(client.includes('A.api("GET", "/api/permissions")'), "matrix comes from the server");
 });
 

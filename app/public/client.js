@@ -370,7 +370,7 @@
 
   // Pipeline list optional columns: per-user localStorage (`bd-pipe-cols:<userId>`). data-col keys on th/td;
   // #pipe-results[data-cols] holds an explicit choice (space-separated). No attribute → CSS width defaults
-  // (Agency always on; other optional cols show only when #view is wide enough — see chat-home.css).
+  // (Agency always on; other optional cols show only when #view is wide enough).
   const PIPE_COL_KEYS = ["agency", "setAside", "cf"];
   const pipeColsStorageKey = () => "bd-pipe-cols:" + String((A.user && A.user.id) != null ? A.user.id : "anon");
   const parsePipeCols = raw => {
@@ -2301,9 +2301,9 @@
   };
   const SETTINGS_HELP = {
     users: "Add people, change their role, and unlock or reset their sign-in.",
-    permissions: "Choose what each role can do. Admins can change any role's permissions. The account owner always keeps full access.",
+    permissions: "Choose what each role can do.",
     profile: "The NAICS codes, set-asides and vehicles behind every match score.",
-    companyknowledge: "Facts about your company the AI can use in chat answers and proposal drafts. Separate from the match-score profile.",
+    companyknowledge: "Facts about your company the AI can use in its answers and proposal drafts. Separate from the match-score profile.",
     ai: "Whether AI help is on, and how much of today's limit is used. Counted by the server.",
     aimodels: "Which AI answers here: Claude directly or a model on OpenRouter, for everyday AI and for proposal drafts. Changes apply on the next AI request. Only Admins see this.",
     agreements: "How many days before a teaming agreement or NDA expires its renewal follow-up is added to Follow-ups due.",
@@ -2800,7 +2800,7 @@
       form.noValidate = true;
       const intro = document.createElement("p");
       intro.className = "form-intro";
-      intro.textContent = "The AI uses this in chat answers and proposal drafts. Each site keeps its own profile.";
+      intro.textContent = "The AI uses this in its answers and proposal drafts. Each site keeps its own profile.";
       form.appendChild(intro);
       if (!canEdit) {
         const note = document.createElement("p");
@@ -2814,7 +2814,7 @@
       if (canEdit && COMPANY_KNOWLEDGE_FIELDS.every(f => !String(k[f.key] || "").trim())) {
         emptyPrompt = document.createElement("p");
         emptyPrompt.className = "callout small ck-empty-prompt";
-        emptyPrompt.textContent = "Start with Capabilities and Past performance. The AI uses this in chat answers and proposal drafts, and writes [TBD] wherever it is empty.";
+        emptyPrompt.textContent = "Start with Capabilities and Past performance. The AI uses this in its answers and proposal drafts, and writes [TBD] wherever it is empty.";
         form.appendChild(emptyPrompt);
       }
       const grid = document.createElement("div");
@@ -3343,11 +3343,6 @@
         const sub = fuCard.querySelector(".card-head .sub");
         if (sub) sub.textContent = fuSub();
       }));
-      // Batch 3 first-run checklist: on the Dashboard only when it is the home page (Chat Home off), under the header.
-      if (!(A.db && A.db.chatHome) && A.firstRun) {
-        const head = el.querySelector(".page-head");
-        try { A.firstRun.mount(el, head ? head.nextElementSibling : null); } catch (e) { /* dashboard still renders */ }
-      }
     }
   };
 
@@ -3390,6 +3385,8 @@
   const HIST_TYPES = [[/^stage moved/i, "stage"], [/^(created|imported)/i, "create"]];
   const historyItems = list => (list || []).map(h => ({ date: h.d, text: h.text, by: h.by ? A.member(h.by).name : "", type: (HIST_TYPES.find(([re]) => re.test(h.text || "")) || [])[1] }));
   const recTab = {};
+  /** Opens a record page on one of its tabs (for example a pursuit's Proposal tab) the next time it renders. */
+  A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
   // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after Overview),
   //      activityHtml (leave out for no Activity tab), rightHtml }
   const recordPage = o => {
@@ -3747,13 +3744,13 @@
 
   // Shared with respond.js.
   A.actions = actions;
-  Object.assign(A.ui, { indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId, empty, errorCard, filterSelect, bindFilters, save, deleteLater, errorText, teamOpts, countLabel, readOnlyNote, closeTopDialog, fuRows, when });
+  Object.assign(A.ui, { indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId, empty, errorCard, filterSelect, bindFilters, save, deleteLater, errorText, teamOpts, countLabel, readOnlyNote, closeTopDialog, fuRows, when, stageBadge });
 
   // ================= shell =================
   const APP_NAME = document.querySelector('meta[name="application-name"]')?.content || "Phasewick";
   // Rail groups (spec 4.1). The third item is the icon, the fourth an optional permission; items the user may not use are left out.
   const NAV_GROUPS = [
-    ["Work", [["dashboard", "Dashboard", "home"], ["pipeline", "Pipeline", "board"], ["financial", "Financial", "chart"], ["roadmap", "Roadmap", "roadmap"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
+    ["Work", [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"], ["pipeline", "Pipeline", "board"], ["proposals", "Proposals", "doc"], ["financial", "Financial", "chart"], ["roadmap", "Roadmap", "roadmap"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
     ["Records", [["partners", "Partners", "partners"], ["contacts", "Contacts", "user"]]],
     ["Data", [["import", "Import", "download", "import"], ["activity", "Activity log", "log", "viewActivity"]]],
     ["Admin", [["settings", "Settings", "sliders", "manageUsers"]]]
@@ -3773,12 +3770,12 @@
     return out;
   };
   A.quickCreateItems = quickCreateItems;
-  const ROUTE_ALIASES = { users: "settings" };
+  // Old chat links (#/chat/<id>) land on the welcome page.
+  const ROUTE_ALIASES = { users: "settings", chat: "home" };
   // Record pages keep their list page highlighted in the rail.
   const NAV_ACTIVE = { __proto__: null, pursuit: "pipeline", partner: "partners", contact: "contacts" };
-  // Chat Home (bootstrap.chatHome): an empty hash lands on the chat home instead of the Dashboard. No-op (same
-  // "dashboard" fallback as always) on every install without the flag, including mid-boot before A.db exists.
-  const rawRoute = () => location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] || (A.db && A.db.chatHome ? "home" : "dashboard");
+  // An empty hash (#/ or no hash) lands on the welcome page (home.js).
+  const rawRoute = () => location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] || "home";
   A.route = () => { let r = (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute()) && ROUTE_ALIASES[rawRoute()]) || rawRoute(); return Object.prototype.hasOwnProperty.call(A.views, r) ? r : "dashboard"; };
   const navRoute = () => { const r = A.route(); return Object.prototype.hasOwnProperty.call(NAV_ACTIVE, r) ? NAV_ACTIVE[r] : r; };
   // Same visibility as the sidebar DATA > Import item (role + route present).
