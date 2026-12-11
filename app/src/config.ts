@@ -83,7 +83,7 @@ export interface Config {
 
 export const DEFAULT_APP_NAME = "Phasewick";
 import { DEFAULT_AI_TIME_ZONE, resolveAiTimeZone } from "./time-context.js";
-import { parseQaAccountEmails } from "./qa-accounts.js";
+import { parseLockdownAllowEmails, parseQaAccountEmails } from "./qa-accounts.js";
 import { parseHardening, parseTrustProxy } from "./hardening.js";
 export { DEFAULT_AI_TIME_ZONE } from "./time-context.js";
 export { parseQaAccountEmails, isQaAccount, QA_RESET_MSG, QA_DEACTIVATE_MSG, QA_PASSWORD_MSG } from "./qa-accounts.js";
