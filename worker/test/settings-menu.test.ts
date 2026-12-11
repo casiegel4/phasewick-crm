@@ -54,7 +54,7 @@ function run(hash: string, o: { admin?: boolean; usage?: Rec; users?: Rec[]; mat
 }
 
 const tabsOf = (html: string) => /<nav class="set-tabs"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
-const ALL_HEADINGS = ["set-users-h", "set-perms-h", "set-profile-h", "set-ai-h", "set-ai-models-h", "set-agr-h", "set-backup-h", "set-dm-h", "set-sec-h", "set-int-h"];
+const ALL_HEADINGS = ["set-users-h", "set-perms-h", "set-profile-h", "set-ai-h", "set-agr-h", "set-backup-h", "set-dm-h", "set-sec-h", "set-int-h"];
 
 test("Settings opens on the People tab by default and shows only that tab's sections", async () => {
   for (const hash of ["#/settings", "#/settings/users", "#/settings/unknown", "#/users"]) {
@@ -69,8 +69,8 @@ test("Settings opens on the People tab by default and shows only that tab's sect
 
 test("each hash opens the tab holding its section, keeps every existing heading id, and the tabs mark it with aria-current", async () => {
   const PEOPLE: [string, string[], string[]] = ["People", ["set-users-h", "set-perms-h"], ["/api/permissions", "/api/users"]];
-  const GENERAL: [string, string[], string[]] = ["General", ["set-profile-h", "set-ai-h", "set-ai-models-h", "set-agr-h", "set-dm-h", "set-backup-h"], ["/api/ai/providers", "/api/ai/usage", "/api/custom-fields", "/api/settings/agreements"]];
-  const cases: [string, [string, string[], string[]]][] = [["#/settings/users", PEOPLE], ["#/settings/permissions", PEOPLE], ["#/settings/profile", GENERAL], ["#/settings/ai", GENERAL], ["#/settings/aimodels", GENERAL],
+  const GENERAL: [string, string[], string[]] = ["General", ["set-profile-h", "set-ai-h", "set-agr-h", "set-dm-h", "set-backup-h"], ["/api/ai/usage", "/api/custom-fields", "/api/settings/agreements"]];
+  const cases: [string, [string, string[], string[]]][] = [["#/settings/users", PEOPLE], ["#/settings/permissions", PEOPLE], ["#/settings/profile", GENERAL], ["#/settings/ai", GENERAL],
     ["#/settings/agreements", GENERAL], ["#/settings/backup", GENERAL], ["#/settings/datamodel", GENERAL], ["#/settings/security", ["Security", ["set-sec-h"], []]],
     ["#/settings/integrations", ["Connections", ["set-int-h"], []]]];
   for (const [hash, [label, ids, apis]] of cases) {
@@ -103,9 +103,9 @@ test("each hash opens the tab holding its section, keeps every existing heading 
 });
 
 test("every Settings section sits in exactly one tab, and the Security help points to the user's own Account security page", () => {
-  const defaultTabs = /: \[\["General", "sliders", \["profile", "ai", "aimodels", "agreements", "datamodel", "backup"\]\], \["People", "user", \["users", "permissions"\]\], \["Security", "lock", \["security"\]\], \["Connections", "list", \["integrations"\]\]\]/.exec(client);
+  const defaultTabs = /: \[\["General", "sliders", \["profile", "ai", "agreements", "datamodel", "backup"\]\], \["People", "user", \["users", "permissions"\]\], \["Security", "lock", \["security"\]\], \["Connections", "list", \["integrations"\]\]\]/.exec(client);
   assert.ok(defaultTabs, "default SETTINGS_TABS_BASE path present");
-  const sectionIds = ["users", "permissions", "profile", "ai", "aimodels", "agreements", "backup", "datamodel", "security", "integrations"];
+  const sectionIds = ["users", "permissions", "profile", "ai", "agreements", "backup", "datamodel", "security", "integrations"];
   for (const id of sectionIds) assert.match(client, new RegExp(`\\["${id}", "`));
   assert.match(client, /security: `Sign-in rules for everyone[^`]*<a href="#\/account">Account security<\/a>/);
 });

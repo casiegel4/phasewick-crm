@@ -1228,16 +1228,6 @@ tr.row-link:focus-within { outline: 2px solid color-mix(in srgb, var(--primary) 
 .perm-note { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .profile-actions { margin-top: var(--sp-4); }
 .bk-block h3 { margin: 0 0 var(--sp-2); }
-/* Settings > AI models */
-#ai-models > .callout + .callout, #ai-models > .callout + .bk-block { margin-top: var(--sp-3); }
-#ai-models .bk-block > * + * { margin-top: var(--sp-2); }
-.aim-key + .aim-key { margin-top: var(--sp-4); }
-.aim-key-head { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-.aim-key-form input { flex: 1 1 240px; max-width: 420px; height: var(--ctl); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); padding: 0 10px; }
-.aim-key-form input:focus { border-color: var(--primary); box-shadow: var(--focus); outline: none; }
-.aim-pick { flex-wrap: nowrap; }
-.aim-pick select { flex: 1 1 auto; max-width: 560px; }
-.aim-key-status:empty, .aim-test-status:empty, .aim-save-status:empty { display: none; }
 .bk-block + .bk-block { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
 .bk-intro { max-width: 68ch; margin: 0 0 var(--sp-3); }
 .bk-file { max-width: 420px; }

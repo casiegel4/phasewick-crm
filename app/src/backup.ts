@@ -43,7 +43,7 @@ export const RESTORE_TABLES = ["role_permissions", "settings", "custom_fields", 
 /** Additive tables that older backups may omit; treated as empty on restore. */
 const OPTIONAL_TABLES = new Set<string>(["clients", "client_stages", "board_positions", "user_layouts", "client_folders", "client_files", "client_file_chunks"]);
 /** Login secrets: never exported (sessions, sign-in steps in progress, MFA recovery code hashes, MFA secrets). */
-/** Also never exported: Settings > AI models (042), its sealed API keys and the model choice that goes with them. */
+/** Also never exported: the old Settings > AI models tables (migration 043, now unused), which may hold sealed API keys. */
 const SKIP_TABLES = ["sessions", "auth_challenges", "password_resets", "sso_states", "mfa_recovery_codes", "saved_searches", "ai_provider_settings", "ai_provider_keys"];
 const SKIP_COLUMNS: Record<string, string[]> = { users: ["password_hash", "mfa_secret", "mfa_pending_secret", "mfa_last_step"] };
 /** Columns holding a users.id. Users are not restored, so ids that do not exist here become NULL. */

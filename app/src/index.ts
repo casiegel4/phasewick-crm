@@ -3,7 +3,7 @@ import { openDb } from "./db.js";
 import { buildApp } from "./app.js";
 import { autoSeed } from "./seed.js";
 import { loadSamConfig, type SamDeps } from "./sam.js";
-import { loadAiConfig, type AiDeps } from "./ai.js";
+import { aiKeyFromEnv, loadAiConfig, type AiDeps } from "./ai.js";
 import { applyOwnerEmail } from "./owner.js";
 import { startScheduledJobs } from "./schedule.js";
 import { cuiProblemMessage, cuiProblems } from "./hardening.js";
@@ -18,7 +18,7 @@ if (cuiIssues.length) { console.error(cuiProblemMessage(cuiIssues)); process.exi
 const backups = loadBackupSchedule(process.env);
 const db = openDb(config.dbFile);
 const sam: SamDeps = { config: loadSamConfig(process.env), apiKey: () => process.env.SAM_GOV_API_KEY, fetch: (...a) => globalThis.fetch(...a) };
-const ai: AiDeps = { config: loadAiConfig(process.env), apiKey: () => process.env.ANTHROPIC_API_KEY, fetch: (...a) => globalThis.fetch(...a), secretKeyRaw: process.env.AI_KEY_ENCRYPTION_KEY || process.env.MFA_ENCRYPTION_KEY };
+const ai: AiDeps = { config: loadAiConfig(process.env), apiKey: () => aiKeyFromEnv(process.env), fetch: (...a) => globalThis.fetch(...a) };
 const app = await buildApp(config, db, { sam, ai, loadManual: () => readManualFromDisk("phasewick") });
 
 if (await autoSeed(db, process.env)) app.log.info("Demo data and logins rebuilt (AUTO_SEED).");

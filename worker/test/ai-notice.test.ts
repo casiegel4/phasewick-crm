@@ -14,7 +14,7 @@ const OFF = "AI features are turned off. Ask an Admin to turn on AI."; // FOR-28
 const BAD_REPLY = "The AI reply was not in the expected format. Try again.";
 const NOTICE = "Sources Sought SS-2026-0412 from the Example Agency Office of Information Systems. Cloud migration support for a fictional records system. NAICS 541512. Small Business set-aside. Responses due 2026-11-30.";
 const GOOD = { title: "Cloud migration support", agency: "Example Agency", solicitation: "SS-2026-0412", naics: "541512", type: "Sources Sought", setAside: "Small Business", due: "2026-11-30", notes: "Seeks capability statements for moving a fictional records system to a cloud host." };
-const ASSIST = `AI-assisted: fields pre-filled from a pasted notice by claude-haiku-5-5; reviewed and saved by ${ADMIN}`;
+const ASSIST = `AI-assisted: fields pre-filled from a pasted notice; reviewed and saved by ${ADMIN}`;
 
 interface Sent { url: string; headers: Record<string, string>; body: any }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
