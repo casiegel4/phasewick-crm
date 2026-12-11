@@ -8,7 +8,10 @@
 body.iq-app { font-family: var(--iq-font); }
 body.iq-app:not(.iq-auth) { background: var(--iq-bg); color: var(--iq-ink); }
 body.iq-app:not(.iq-auth) #shell { background: var(--iq-bg); }
-body.iq-app:not(.iq-auth) #view { max-width: 1440px; margin: 0 auto; padding: var(--iq-s-3) var(--iq-s-4) var(--iq-s-6); }
+/* #view is a size container (container: view / inline-size in styles.css), so it can't take its width from its
+   content. Auto side margins switch off the column's stretch, so without width: 100% the page collapses to the
+   padding's width and the text stacks one letter per line. */
+body.iq-app:not(.iq-auth) #view { width: 100%; max-width: 1440px; margin: 0 auto; padding: var(--iq-s-3) var(--iq-s-4) var(--iq-s-6); }
 @media (max-width: 1100px) {
   body.iq-app:not(.iq-auth) #view { padding: var(--iq-s-3) var(--iq-s-3) var(--iq-s-5); }
 }
