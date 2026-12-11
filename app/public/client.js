@@ -2303,7 +2303,7 @@
     users: "Add people, change their role, and unlock or reset their sign-in.",
     permissions: "Choose what each role can do.",
     profile: "The NAICS codes, set-asides and vehicles behind every match score.",
-    companyknowledge: "Facts about your company the AI can use in its answers and proposal drafts. Separate from the match-score profile.",
+    companyknowledge: "Facts about your company the AI can use in its answers. Separate from the match-score profile.",
     ai: "Whether AI help is on, and how much of today's limit is used. Counted by the server.",
     aimodels: "Which AI answers here: Claude directly or a model on OpenRouter, for everyday AI and for proposal drafts. Changes apply on the next AI request. Only Admins see this.",
     agreements: "How many days before a teaming agreement or NDA expires its renewal follow-up is added to Follow-ups due.",
@@ -2616,7 +2616,6 @@
       if (!box.isConnected) return;
       const n = x => A.fmtNum(Number(x || 0)), cost = Number(u.last30.approxCostUsd || 0);
       const used = Number(u.today.calls || 0), cap = Math.max(Number(u.dailyCap || 0), 0), pct = cap ? Math.min(100, Math.round((used / cap) * 100)) : 0;
-      const proOn = !!(A.db && A.db.proposalPro);
       box.innerHTML = `<div class="ai-status"><span class="lbl">Status</span>${A.ui.tag(u.enabled ? "Enabled" : "Off", { tone: u.enabled ? "ok" : "neutral" })}</div>
         <div class="meter-wrap"><div class="meter-top"><span id="ai-meter-l" class="lbl">Today's calls</span><span class="small muted">${esc(n(used))} of ${esc(n(cap))}</span></div>
           <div class="meter${pct >= 90 ? " is-high" : ""}" role="progressbar" aria-labelledby="ai-meter-l" aria-valuemin="0" aria-valuemax="${esc(cap)}" aria-valuenow="${esc(Math.min(used, cap))}" aria-valuetext="${esc(`${n(used)} of ${n(cap)} calls used today`)}"><span class="meter-bar" style="width:${esc(pct)}%"></span></div></div>
@@ -2627,57 +2626,7 @@
         </dl>
         ${u.enabled ? "" : '<p class="small muted ai-note">Off: AI is not set up on the server yet. Whoever runs the server can turn it on.</p>'}
         <p class="small muted ai-note">The daily limit resets at midnight UTC. Costs are estimates from token counts.</p>
-        <p class="small muted ai-note" data-ai-data-note>${esc(AI_NOTE)}</p>
-        ${proOn ? `<div class="ai-pro-model" id="ai-pro-model">${A.ui && A.ui.skeleton ? A.ui.skeleton("text", { count: 2, label: "Loading proposal draft model…" }) : '<p class="muted small">Loading proposal draft model…</p>'}</div>` : ""}`;
-      if (proOn) this.aiProModel($("#ai-pro-model", box) || $("#ai-pro-model", el));
-    },
-    async aiProModel(box) {
-      if (!box) return;
-      let data;
-      try { data = await A.api("GET", "/api/ai/pro-model"); } catch (err) { box.innerHTML = `<p class="small err-text">${esc(err.message)}</p>`; return; }
-      if (!box.isConnected) return;
-      const fid = A.uid("aipm");
-      const selected = data.model || data.effective || data.envDefault || "";
-      const opts = (data.options || []).map(o => {
-        const isEnv = !data.model && o.id === data.envDefault;
-        const label = isEnv ? `${o.label} (server default)` : o.label;
-        return `<option value="${esc(o.id)}"${o.id === selected ? " selected" : ""}>${esc(label)}</option>`;
-      }).join("");
-      box.innerHTML = `<h3 class="ai-pro-model-h">Proposal draft model</h3>
-        <p class="small muted ai-note">Default model for sectioned proposal drafts. People can still pick a different model per draft unless you lock it below.</p>
-        <form class="ai-pro-model-form" novalidate>
-          <div class="field"><label for="${esc(fid)}-model" class="lbl">Default model</label>
-            <select id="${esc(fid)}-model" name="model">${opts}</select></div>
-          <label class="check"><input type="checkbox" id="${esc(fid)}-lock" name="lockToDefault"${data.locked ? " checked" : ""}>
-            <span>Only allow the default model (hide the model picker when drafting)</span></label>
-          <div class="actions"><button type="submit" class="btn">Save</button>
-            <p class="small ai-pro-model-status" role="status"></p></div>
-        </form>`;
-      const form = $(".ai-pro-model-form", box), status = $(".ai-pro-model-status", box);
-      const modelIn = $(`#${fid}-model`, box), lockIn = $(`#${fid}-lock`, box);
-      form.addEventListener("submit", async e => {
-        e.preventDefault();
-        status.classList.remove("err-text");
-        status.textContent = "";
-        try {
-          const out = await A.api("PUT", "/api/ai/pro-model", { model: modelIn.value, lockToDefault: !!lockIn.checked });
-          // Drop "(server default)" once a value is stored; keep the current selection.
-          $$("option", modelIn).forEach(o => {
-            const base = (out.options || data.options || []).find(x => x.id === o.value);
-            if (base) o.textContent = base.label;
-          });
-          lockIn.checked = !!out.locked;
-          const msg = out.locked
-            ? "Saved. Drafts use the default model only."
-            : "Saved. The default model is updated.";
-          status.textContent = msg;
-          A.toast("Proposal draft model saved");
-          A.announce(msg);
-        } catch (err) {
-          status.textContent = err.message || "Could not save.";
-          status.classList.add("err-text");
-        }
-      });
+        <p class="small muted ai-note" data-ai-data-note>${esc(AI_NOTE)}</p>`;
     },
     async users(el) {
       const box = $("#user-results", el);
@@ -2800,7 +2749,7 @@
       form.noValidate = true;
       const intro = document.createElement("p");
       intro.className = "form-intro";
-      intro.textContent = "The AI uses this in its answers and proposal drafts. Each site keeps its own profile.";
+      intro.textContent = "The AI uses this in its answers. Each site keeps its own profile.";
       form.appendChild(intro);
       if (!canEdit) {
         const note = document.createElement("p");
@@ -2814,7 +2763,7 @@
       if (canEdit && COMPANY_KNOWLEDGE_FIELDS.every(f => !String(k[f.key] || "").trim())) {
         emptyPrompt = document.createElement("p");
         emptyPrompt.className = "callout small ck-empty-prompt";
-        emptyPrompt.textContent = "Start with Capabilities and Past performance. The AI uses this in its answers and proposal drafts, and writes [TBD] wherever it is empty.";
+        emptyPrompt.textContent = "Start with Capabilities and Past performance. The AI uses this in its answers.";
         form.appendChild(emptyPrompt);
       }
       const grid = document.createElement("div");

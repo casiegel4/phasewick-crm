@@ -72,10 +72,6 @@ export interface Config {
   aiMemoryAutoExtract: boolean;
   /** When true, enables the narrative company profile editor/API (COMPANY_PROFILE_ENABLED). Default off. */
   companyProfileEnabled: boolean;
-  /** When true, enables high-end sectioned proposal drafts (PROPOSAL_PRO_ENABLED). Default off. */
-  proposalProEnabled: boolean;
-  /** Per-call output token budget for pro proposal drafts (PROPOSAL_PRO_MAX_TOKENS). Default 4000, clamped 1000..8000. */
-  proposalProMaxTokens: number;
   /** Optional #49 legacy UI restores (LEGACY_FEATURES). Comma tokens; `all` enables every known token. Default [] = current main. */
   legacyFeatures: string[];
   /** Locked QA/test account emails (QA_ACCOUNT_EMAILS). Comma-separated, trimmed + lower-cased. Default [] = no locks. */
@@ -170,8 +166,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     // Default on unless explicitly "0"/"false"/"no"/"off" (manual remember still works when off).
     aiMemoryAutoExtract: flagDefaultOn(env.AI_MEMORY_AUTO_EXTRACT),
     companyProfileEnabled: flag(env.COMPANY_PROFILE_ENABLED),
-    proposalProEnabled: flag(env.PROPOSAL_PRO_ENABLED),
-    proposalProMaxTokens: clampInt(env.PROPOSAL_PRO_MAX_TOKENS, 4000, 1000, 8000),
     legacyFeatures: legacyList(env.LEGACY_FEATURES),
     qaAccountEmails: parseQaAccountEmails(env.QA_ACCOUNT_EMAILS),
     lockdownAllowEmails: parseLockdownAllowEmails(env.LOCKDOWN_ALLOW_EMAILS),

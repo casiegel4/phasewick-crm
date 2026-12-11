@@ -133,7 +133,7 @@ test("Worker: company-knowledge and /api/profile do not clobber each other", asy
   assert.equal((await admin.get("/api/company-knowledge")).json().knowledge.capabilities, SAMPLE.capabilities);
 });
 
-test("Worker: injection appears in ask/proposal when set; absent when flag off or empty; hostile neutralized", async () => {
+test("Worker: injection appears in ask when set; absent when flag off or empty; hostile neutralized", async () => {
   const on = await rig({ aiAssistantEnabled: true });
   assert.equal((await on.admin.send("PUT", "/api/company-knowledge", {
     ...SAMPLE,
@@ -150,14 +150,6 @@ test("Worker: injection appears in ask/proposal when set; absent when flag off o
   assert.doesNotMatch(askSys, /<script>/);
   assert.match(askSys, /\[removed\]/); // nested company_profile tags neutralized
   assert.match(askSys, /\u2039script\u203A/); // angle brackets neutralized
-
-  const pursuit = (await on.admin.send("POST", "/api/pursuits", { title: "CK Proposal Pursuit" })).json();
-  const sec = (await on.admin.send("POST", `/api/pursuits/${pursuit.id}/proposals`, {
-    kind: "RFI response", title: "Section A"
-  })).json();
-  on.sent.length = 0;
-  assert.equal((await on.admin.send("POST", `/api/pursuits/${pursuit.id}/proposals/${sec.id}/ai-draft`, {})).statusCode, 200);
-  assert.match(String(on.sent[0].body.system), /<company_profile id="[0-9a-f]{32}">/);
 
   // Empty profile → byte-identical to base
   assert.equal((await on.admin.send("PUT", "/api/company-knowledge", {

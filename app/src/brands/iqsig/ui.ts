@@ -3,7 +3,6 @@
 // brands/iqsig/public/, served only by the iqsig build.
 import type { BrandPage, BrandPageConfig } from "../../brand-layer.js";
 import type { Config } from "../../config.js";
-import { IQSIG_PROPOSAL_TEMPLATE_ID } from "./proposal-template.js";
 
 const css = (file: string) => `<link rel="stylesheet" href="/${file}">`;
 const js = (file: string) => `<script src="/${file}"></script>`;
@@ -45,7 +44,7 @@ export function renderIqsigPage(page: BrandPage, html: string, _config: BrandPag
   return out;
 }
 
-/** BrandLayer.bootstrap for IQ Sig: tells the browser which product UI it is and which outline to preselect. */
+/** BrandLayer.bootstrap for IQ Sig: tells the browser which product UI it is. */
 export function iqsigBootstrap(_config: Config): Record<string, unknown> {
-  return { brandUi: "iqsig", preferredProposalTemplateId: IQSIG_PROPOSAL_TEMPLATE_ID };
+  return { brandUi: "iqsig" };
 }

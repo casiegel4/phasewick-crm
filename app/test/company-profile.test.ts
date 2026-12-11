@@ -5,7 +5,6 @@ import fs from "node:fs";
 import { ADMIN, addUser, login, setup, type Client } from "./helpers.js";
 import { loadAiConfig, type AiDeps } from "../src/ai.js";
 import { buildAssistantSystem } from "../src/ai-assistant.js";
-import { proposalDraftSystem } from "../src/proposals.js";
 import { buildBackup, restoreBackup, RESTORE_CONFIRM } from "../src/backup.js";
 
 const KEY = "test-key-not-real";
@@ -183,7 +182,7 @@ test("PUT company-knowledge does not clobber /api/profile NAICS; profile PUT lea
   assert.deepEqual(profile2.naics, ["541511"]);
 });
 
-test("injection appears in ask/proposal when set; absent when flag off or empty; hostile neutralized", async () => {
+test("injection appears in ask when set; absent when flag off or empty; hostile neutralized", async () => {
   const on = await rig({ aiAssistantEnabled: true });
   assert.equal((await on.admin.send("PUT", "/api/company-knowledge", {
     ...SAMPLE,
@@ -200,14 +199,6 @@ test("injection appears in ask/proposal when set; absent when flag off or empty;
   assert.doesNotMatch(askSys, /<script>/);
   assert.match(askSys, /\[removed\]/); // nested company_profile tags neutralized
   assert.match(askSys, /\u2039script\u203A/); // angle brackets neutralized
-
-  const pursuit = (await on.admin.send("POST", "/api/pursuits", { title: "CK Proposal Pursuit" })).json();
-  const sec = (await on.admin.send("POST", `/api/pursuits/${pursuit.id}/proposals`, {
-    kind: "RFI response", title: "Section A"
-  })).json();
-  on.sent.length = 0;
-  assert.equal((await on.admin.send("POST", `/api/pursuits/${pursuit.id}/proposals/${sec.id}/ai-draft`, {})).statusCode, 200);
-  assert.match(String(on.sent[0].body.system), /<company_profile id="[0-9a-f]{32}">/);
 
   // Empty profile → byte-identical to base
   assert.equal((await on.admin.send("PUT", "/api/company-knowledge", {
@@ -292,10 +283,9 @@ test("UI placeholders in client.js stay generic (no real company names / UEI / C
   assert.match(js, /companyknowledge|Company profile/);
   assert.match(js, /\/api\/company-knowledge/);
   assert.match(js, /e\.g\. Cloud migration, data analytics/);
-  assert.match(js, /The AI uses this in its answers and proposal drafts/);
+  assert.match(js, /The AI uses this in its answers\./);
   assert.match(js, /ck-empty-prompt/);
   assert.match(js, /Start with Capabilities and Past performance/);
-  assert.match(js, /writes \[TBD\] wherever it is empty/);
   for (const bad of ["IQ Sig", "SWATIS", "UEI", "CAGE"]) {
     // Only check the company-knowledge placeholders block, not the whole file for false positives.
     const start = js.indexOf("COMPANY_KNOWLEDGE_FIELDS");
@@ -308,5 +298,4 @@ test("UI placeholders in client.js stay generic (no real company names / UEI / C
   assert.ok(promptStart > 0);
   const promptBlock = js.slice(promptStart, promptStart + 400);
   for (const bad of ["IQ Sig", "SWATIS", "UEI", "CAGE"]) assert.doesNotMatch(promptBlock, new RegExp(bad));
-  void proposalDraftSystem;
 });

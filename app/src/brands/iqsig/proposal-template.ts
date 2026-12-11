@@ -1,6 +1,6 @@
 // IQ Sig layer: the IQ Sig company proposal outline. Seeded once on the demo instance without Clients (the body is
 // brands/iqsig/fixtures/proposal-template.txt; the Node app reads it from disk, the iqsig Worker build embeds it).
-// The browser preselects it in the AI draft dialog through bootstrap.preferredProposalTemplateId (see ./ui.ts).
+// People pick it from the Proposal tab's template list when they add a section by hand.
 import type { DB } from "../../db.js";
 import { ensureProposalTemplate } from "../../default-proposal-template.js";
 

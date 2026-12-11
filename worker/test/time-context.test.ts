@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { ADMIN, login, setup } from "./helpers.js";
 import { loadAiConfig, type AiDeps } from "../../app/src/ai.js";
 import { ASSISTANT_SYSTEM, buildAssistantSystem } from "../../app/src/ai-assistant.js";
-import { proposalDraftSystem, PROPOSAL_DRAFT_SYSTEM } from "../../app/src/proposals.js";
 import { loadConfig } from "../src/config.js";
 import { nowContextLine, resolveAiTimeZone } from "../../app/src/time-context.js";
 
@@ -45,26 +44,6 @@ test("Worker: Ask AI system prompt includes time line with fixed now", async () 
   assert.ok(system.startsWith(ASSISTANT_SYSTEM + "\n"));
   assert.match(system, /Current date and time: Friday, December 4, 2026, 11:16 PM EST \(America\/New_York\)/);
   assert.equal(system, buildAssistantSystem(FIXED));
-});
-
-test("Worker: proposal-draft system prompt includes time line with fixed now", async () => {
-  const sent: any[] = [];
-  const fetch = (async (_url: any, init: any = {}) => {
-    sent.push(JSON.parse(init.body));
-    return modelSays("Draft body.");
-  }) as typeof globalThis.fetch;
-  const deps: AiDeps = { config: loadAiConfig({}), apiKey: () => KEY, fetch, now: () => FIXED_MS };
-  const { app } = await setup({}, undefined, { ai: deps });
-  const admin = await login(app, ADMIN);
-  const pursuit = (await admin.send("POST", "/api/pursuits", { title: "Worker Time Context Pursuit" })).json();
-  const sec = (await admin.send("POST", `/api/pursuits/${pursuit.id}/proposals`, {
-    kind: "RFI response", title: "Section A"
-  })).json();
-  assert.equal((await admin.send("POST", `/api/pursuits/${pursuit.id}/proposals/${sec.id}/ai-draft`, {})).statusCode, 200);
-  const system = String(sent[0].system);
-  assert.ok(system.startsWith(PROPOSAL_DRAFT_SYSTEM + "\n"));
-  assert.match(system, /Current date and time: Friday, December 4, 2026, 11:16 PM EST \(America\/New_York\)/);
-  assert.equal(system, proposalDraftSystem(FIXED));
 });
 
 test("Worker: invalid AI_TIME_ZONE falls back in Ask AI system prompt", async () => {

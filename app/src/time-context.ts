@@ -1,5 +1,5 @@
 // Shared America/New_York (or AI_TIME_ZONE) "Current date and time" line for AI system prompts.
-// Ask AI and proposal drafts use nowContextLine for "today".
+// Ask AI uses nowContextLine for "today".
 
 export const DEFAULT_AI_TIME_ZONE = "America/New_York";
 

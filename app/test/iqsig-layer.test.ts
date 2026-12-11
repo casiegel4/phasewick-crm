@@ -10,7 +10,6 @@ import { loadConfig } from "../src/config.js";
 import { renderPage } from "../src/pages.js";
 import { brandIdFor, brandLayerFor, registeredBrandLayers } from "../src/brand-layer.js";
 import { IQSIG_APP_SCRIPTS, IQSIG_APP_STYLES, IQSIG_AUTH_STYLES } from "../src/brands/iqsig/ui.js";
-import { IQSIG_PROPOSAL_TEMPLATE_ID } from "../src/brands/iqsig/proposal-template.js";
 import { brandDir } from "../src/brands/index.js";
 import { ADMIN, login, setup } from "./helpers.js";
 
@@ -57,11 +56,11 @@ test("iqsig sign-in and signed-out pages load the IQ Sig auth sheets, not the ap
   }
 });
 
-test("bootstrap: IQ Sig adds its UI id and preferred outline", async () => {
+test("bootstrap: IQ Sig adds its UI id", async () => {
   const iq = await setup();
   const a = (await (await login(iq.app, ADMIN)).get("/api/bootstrap")).json();
   assert.equal(a.brandUi, "iqsig");
-  assert.equal(a.preferredProposalTemplateId, IQSIG_PROPOSAL_TEMPLATE_ID);
+  assert.equal(a.preferredProposalTemplateId, undefined, "no AI draft dialog to preselect an outline in");
 });
 
 test("the Node app serves each IQ Sig UI file from the IQ Sig layer", async () => {
