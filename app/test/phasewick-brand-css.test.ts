@@ -29,7 +29,7 @@ test("IBM Plex Sans is self-hosted: @font-face points at files that exist, the b
 });
 
 test("type scale: every px font size in the app sheets is a whole pixel on the shared scale", () => {
-  const scale = new Set([8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 30, 34]);
+  const scale = new Set([8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 30, 32, 34]);
   for (const f of ["styles.css", "iq-tokens.css", "iq-shell.css", "iq-components.css", "iq-dashboard.css"]) {
     for (const m of read(f).matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(scale.has(Number(m[1])), `${f}: font-size ${m[1]}px`);
     for (const m of read(f).matchAll(/--fs-[a-z]+:\s*([0-9.]+)px/g)) assert.ok(scale.has(Number(m[1])), `${f}: token ${m[0]}`);

@@ -47,15 +47,17 @@
   --bg: #f4f5f9; --surface: #ffffff; --qr-bg: #ffffff; --surface-2: #f8f9fc; --surface-3: #eef0f6;
   --line: #e1e4ee; --line-2: #eceff6; --line-strong: #c7cddd;
   --text: #1b2033; --muted: #4f586f; --faint: #636c80;
-  /* Phasewick brand colors live here and in the dark block below: indigo is the one action color, orange is for small highlights only */
-  --primary: #33286b; --primary-hover: #453a8c; --primary-soft: #efedf8; --on-primary: #ffffff;
+  /* Phasewick brand colors live here and in the dark block below: indigo is the one action color, orange is for small highlights only.
+     They are the same values as the IQ Sig tokens (src/brands/iqsig/public/iq-tokens.css), which point these names at
+     --iq-* on the signed-in app, so every page uses one indigo and one orange. */
+  --primary: #3a2f72; --primary-hover: #2b2250; --primary-soft: #efeaff; --on-primary: #ffffff;
   --on-solid: #ffffff; --on-orange: #1b1033; --toast-bg: #1f2633; --toast-ink: #ffffff;
   --link: #4a3d9a;
   --orange: #ef7b2b; --orange-ink: #a8520a; --orange-soft: #fff1e3;
   --wm-a: #4a3d9a; --wm-b: #ef7b2b;
   /* chrome */
   /* the top bar is a light surface so the indigo logo mark and the wordmark read on it; ring is the focus mark drawn over the bar */
-  --topbar-bg: #ffffff; --topbar-fg: #1b2033; --topbar-muted: #4f586f; --topbar-line: #e1e4ee; --topbar-hover: #eef0f6; --topbar-ring: #33286b;
+  --topbar-bg: #ffffff; --topbar-fg: #1b2033; --topbar-muted: #4f586f; --topbar-line: #e1e4ee; --topbar-hover: #eef0f6; --topbar-ring: #4a3d9a;
   --topbar-shadow: 0 1px 2px rgba(27, 32, 51, .06);
   --rail: #ffffff; --rail-w: 64px; --rail-w-open: 232px; --topbar-h: 52px;
   /* status (dot color / soft bg / text) */
@@ -65,7 +67,7 @@
   --bad: #b93434; --bad-soft: #fbe9e9;
   --neutral: #6b7488; --neutral-soft: #eef0f4;
   /* chart palette */
-  --c1: #453a8c; --c2: #3f8fd2; --c3: #6a7fd9; --c4: #c8660f; --c5: #1d7a51; --c6: #8a93a5; --c7: #b93434; --c8: #5d45b8;
+  --c1: #3a2f72; --c2: #3f8fd2; --c3: #6a7fd9; --c4: #c8660f; --c5: #1d7a51; --c6: #8a93a5; --c7: #b93434; --c8: #5d45b8;
   /* spacing, 4px grid */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
   /* radius */
@@ -77,24 +79,28 @@
   --sh-2: 0 2px 6px rgba(20, 24, 45, .08), 0 1px 2px rgba(20, 24, 45, .05);
   --sh-3: 0 8px 24px rgba(20, 24, 45, .14);
   --sh-4: -8px 0 32px rgba(20, 24, 45, .18);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #453a8c;
-  --focus-ring: #453a8c;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #4a3d9a;
+  --focus-ring: #4a3d9a;
   /* What's new banner: an opaque tint and the text colors that sit on it (AA 4.5:1, checked in tokens.test.ts) */
-  --wn-bg: #f5f4fb; --wn-ink: #1b2033; --wn-link: #33286b;
+  --wn-bg: #f5f4fb; --wn-ink: #1b2033; --wn-link: #3a2f72;
   /* motion */
   --t-fast: 120ms; --t-med: 200ms; --ease: cubic-bezier(.2, 0, 0, 1);
   /* overlay scrollbar thumb (transparent until .is-scrolling) */
   --sb-thumb: color-mix(in srgb, var(--muted) 55%, transparent);
   --sb-thumb-strong: color-mix(in srgb, var(--muted) 75%, transparent);
   /* type scale (size / line height); weights are set where used */
-  --fs-page: 22px; --lh-page: 28px;
-  --fs-record: 20px; --lh-record: 26px;
-  --fs-card: 15px; --lh-card: 22px;
+  /* the same scale as the IQ Sig tokens (--iq-fs-*): page 24, record/panel title 18, card 16, body 14, table 13, meta and label 12, KPI 32 */
+  --fs-page: 24px; --lh-page: 32px;
+  --fs-record: 18px; --lh-record: 24px;
+  --fs-card: 16px; --lh-card: 24px;
   --fs-body: 14px; --lh-body: 20px;
   --fs-table: 13px; --lh-table: 20px;
-  --fs-meta: 12px; --lh-meta: 18px;
+  --fs-meta: 12px; --lh-meta: 16px;
   --fs-label: 12px; --lh-label: 16px;
-  --fs-kpi: 28px; --lh-kpi: 32px;
+  --fs-kpi: 32px; --lh-kpi: 36px;
+  /* pipeline funnel: one indigo ramp, darkest for the first stage, with the number color that reads on each step (AA 4.5:1) */
+  --funnel-1: #3a2f72; --funnel-2: #4f42a3; --funnel-3: #6656c4; --funnel-4: #8073d6; --funnel-5: #9d90e6; --funnel-6: #bdb3f0;
+  --on-funnel-1: #ffffff; --on-funnel-2: #ffffff; --on-funnel-3: #ffffff; --on-funnel-4: #1b1033; --on-funnel-5: #1b1033; --on-funnel-6: #1b1033;
   /* legacy aliases */
   --brand: #2b2250; --brand-ink: #ffffff; --accent: var(--orange-ink); --accent-soft: var(--orange-soft);
   --green: var(--ok); --green-soft: var(--ok-soft); --red: var(--bad); --red-soft: var(--bad-soft);
@@ -107,24 +113,26 @@
   color-scheme: dark;
   --bg: #0f141c; --surface: #171d27; --surface-2: #1b2230; --surface-3: #232b3a;
   --text: #e7ebf2; --muted: #a7b0c1; --faint: #8d97aa; --line: #2a3242; --line-2: #222a38; --line-strong: #39435a;
-  --primary: #a99ef0; --primary-hover: #c0b7f6; --primary-soft: #27224a; --on-primary: #15122b;
+  --primary: #a99cf0; --primary-hover: #c4baf7; --primary-soft: #2a2540; --on-primary: #1b1033;
   --on-solid: #0f141c; --toast-bg: #e7ebf2; --toast-ink: #18202f;
-  --link: #b9b0f6;
+  --link: #b3a8f3;
   --orange: #ff9a50; --orange-ink: #ff9a50; --orange-soft: #3a2a18;
   --wm-a: #b0a6ee; --wm-b: #ff9a50;
-  --topbar-bg: #171d27; --topbar-fg: #e7ebf2; --topbar-muted: #a7b0c1; --topbar-line: #2a3242; --topbar-hover: #232b3a; --topbar-ring: #a99ef0;
+  --topbar-bg: #171d27; --topbar-fg: #e7ebf2; --topbar-muted: #a7b0c1; --topbar-line: #2a3242; --topbar-hover: #232b3a; --topbar-ring: #a99cf0;
   --topbar-shadow: 0 1px 2px rgba(0, 0, 0, .3);
   --rail: #171d27;
   --ok: #5fcf98; --ok-soft: #173528; --info: #6db3f2; --info-soft: #16293d;
   --warn: #f0c060; --warn-soft: #3a2f15; --warn-dot: #f0c060;
   --bad: #f08a8a; --bad-soft: #3d1d20; --neutral: #98a2b6; --neutral-soft: #262e3c;
-  --c1: #a99ef0; --c2: #58b4f0; --c3: #a3b0f5; --c4: #f0a050; --c5: #5fcf98; --c6: #8d97aa; --c7: #f08a8a; --c8: #b0a0f5;
+  --c1: #a99cf0; --c2: #58b4f0; --c3: #a3b0f5; --c4: #f0a050; --c5: #5fcf98; --c6: #8d97aa; --c7: #f08a8a; --c8: #b0a0f5;
   --sh-1: 0 1px 2px rgba(0, 0, 0, .3);
   --sh-2: 0 2px 4px rgba(0, 0, 0, .3), 0 6px 16px rgba(0, 0, 0, .3);
   --sh-3: 0 18px 50px rgba(0, 0, 0, .55);
   --sh-4: -8px 0 32px rgba(0, 0, 0, .55);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #a99ef0;
-  --focus-ring: #a99ef0;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #a99cf0;
+  --focus-ring: #a99cf0;
+  --funnel-1: #a99cf0; --funnel-2: #9587e8; --funnel-3: #8473de; --funnel-4: #6656bf; --funnel-5: #54489f; --funnel-6: #443b7c;
+  --on-funnel-1: #1b1033; --on-funnel-2: #1b1033; --on-funnel-3: #1b1033; --on-funnel-4: #ffffff; --on-funnel-5: #ffffff; --on-funnel-6: #ffffff;
   --wn-bg: #20203c; --wn-ink: #e7ebf2; --wn-link: #c0b7f6;
   --brand: #5a4da3; --purple: #b0a0f5; --purple-soft: #2a2546;
   --sb-thumb: color-mix(in srgb, #ffffff 22%, transparent);
@@ -290,7 +298,7 @@ html.is-scrolling {
 /* Record rows never carry a search glyph — only the trailing "See all" row does. */
 .gresults button:not(.gs-all) > .i { display: none; }
 .search-results { display: grid; gap: var(--sp-4); }
-.search-group .card-head h2 { font-size: 16px; }
+.search-group .card-head h2 { font-size: var(--fs-card); line-height: var(--lh-card); }
 .search-group .rows .grow > a, .search-group .rows .grow > .strong { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 
 /* ---------- page header ---------- */
@@ -603,7 +611,7 @@ dialog.modal-sm { width: min(440px, calc(100vw - 24px)); }
 dialog.modal::backdrop, dialog.cmdk::backdrop { background: rgba(15, 20, 30, .45); }
 .modal-card { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid var(--line); overflow: hidden; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--line); }
-.modal-head h2 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.modal-head h2 { font-size: var(--fs-record); line-height: var(--lh-record); font-weight: 600; overflow-wrap: anywhere; }
 .modal-body { padding: var(--sp-5) var(--sp-6); overflow-y: auto; overscroll-behavior: contain; }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-6); border-top: 1px solid var(--line); background: var(--surface-2); flex-wrap: wrap; }
 .modal-foot .spacer { margin-right: auto; }
@@ -1609,7 +1617,7 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f8f9fc; --surface-3: #eef0f6;
     --line: #e1e4ee; --line-2: #eceff6; --line-strong: #c7cddd;
     --text: #1b2033; --muted: #4f586f; --faint: #636c80;
-    --primary: #33286b; --primary-soft: #efedf8; --link: #4a3d9a;
+    --primary: #3a2f72; --primary-soft: #efeaff; --link: #4a3d9a;
     --orange-ink: #a8520a; --orange-soft: #fff1e3;
     --ok: #1d7a51; --ok-soft: #e1f3ea; --info: #2765a8; --info-soft: #e3effa;
     --warn: #8a5a00; --warn-soft: #fdf3dc; --bad: #b93434; --bad-soft: #fbe9e9;
@@ -2339,7 +2347,7 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .home-link-sub { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 @media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
 .today { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 6px 8px 8px; }
-.today-title { margin: 0; font-size: 15px; font-weight: 600; }
+.today-title { margin: 0; font-size: var(--fs-card); line-height: var(--lh-card); font-weight: 600; }
 .today-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 6px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; border-radius: var(--r-1); cursor: pointer; }
 .today-toggle:hover { background: var(--primary-soft); }
 .today-toggle:focus-visible, .today-open:focus-visible, .today-links a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
@@ -2371,7 +2379,7 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 /* Calm and compact: a bordered list, no alarm colors; done items show a check and the word "Done" for screen readers. */
 .first-run { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
 .fr-head { display: flex; align-items: center; gap: var(--sp-2); }
-.fr-title { margin: 0; font-size: 15px; font-weight: 600; }
+.fr-title { margin: 0; font-size: var(--fs-card); line-height: var(--lh-card); font-weight: 600; }
 .fr-count { margin-right: auto; }
 .fr-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .fr-item { display: flex; align-items: flex-start; gap: var(--sp-2); padding: 6px 4px; }
@@ -2458,14 +2466,16 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .chart-popover { position: fixed; z-index: 95; pointer-events: none; max-width: 260px; padding: 8px 12px; border-radius: var(--r-2); background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: var(--sh-3); font-size: 12px; line-height: 18px; }
 .chart-popover-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
 .chart-popover-swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--c1); }
-.chart-popover-swatch.chart-bar-a, .chart-popover-swatch.funnel-c1 { background: var(--c1); }
+.chart-popover-swatch.chart-bar-a { background: var(--c1); }
+.chart-popover-swatch.funnel-c1 { background: var(--funnel-1); }
 .chart-popover-swatch.chart-bar-b { background: var(--orange); }
 .chart-popover-swatch.chart-bar-muted { background: var(--c6); }
-.chart-popover-swatch.funnel-c2 { background: var(--c2); }
-.chart-popover-swatch.funnel-c3 { background: var(--c3); }
-.chart-popover-swatch.funnel-c4 { background: var(--c4); }
-.chart-popover-swatch.funnel-c5, .chart-popover-swatch.why-seg-ok { background: var(--c5); }
-.chart-popover-swatch.funnel-c8 { background: var(--c8); }
+.chart-popover-swatch.funnel-c2 { background: var(--funnel-2); }
+.chart-popover-swatch.funnel-c3 { background: var(--funnel-3); }
+.chart-popover-swatch.funnel-c4 { background: var(--funnel-4); }
+.chart-popover-swatch.funnel-c5 { background: var(--funnel-5); }
+.chart-popover-swatch.funnel-c6 { background: var(--funnel-6); }
+.chart-popover-swatch.why-seg-ok { background: var(--c5); }
 .chart-popover-swatch.why-seg-warn { background: var(--warn-dot); }
 .chart-popover-swatch.why-seg-muted { background: var(--neutral); }
 .chart-popover-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); margin-top: 2px; }
@@ -2476,16 +2486,24 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .funnel-svg { display: block; max-width: 100%; height: auto; }
 .funnel-track { fill: var(--surface-3); }
 .funnel-stage-bar { transition: filter var(--t-fast) var(--ease); }
-.funnel-c1 { fill: var(--c1); }
-.funnel-c2 { fill: var(--c2); }
-.funnel-c3 { fill: var(--c3); }
-.funnel-c4 { fill: var(--c4); }
-.funnel-c5 { fill: var(--c5); }
-.funnel-c8 { fill: var(--c8); }
+/* One indigo ramp, like the Home dashboard, darkest at the first stage; each step reads apart from the next and the
+   count on the bar uses the matching --on-funnel-* color */
+.funnel-c1 { fill: var(--funnel-1); }
+.funnel-c2 { fill: var(--funnel-2); }
+.funnel-c3 { fill: var(--funnel-3); }
+.funnel-c4 { fill: var(--funnel-4); }
+.funnel-c5 { fill: var(--funnel-5); }
+.funnel-c6 { fill: var(--funnel-6); }
+.funnel-on-c1 { fill: var(--on-funnel-1); }
+.funnel-on-c2 { fill: var(--on-funnel-2); }
+.funnel-on-c3 { fill: var(--on-funnel-3); }
+.funnel-on-c4 { fill: var(--on-funnel-4); }
+.funnel-on-c5 { fill: var(--on-funnel-5); }
+.funnel-on-c6 { fill: var(--on-funnel-6); }
 .funnel-empty-bar { fill: var(--line-strong); }
 .funnel-stage-lbl { fill: var(--text); font-size: 12px; font-weight: 600; }
 .funnel-stage-val { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.funnel-bar-num { fill: var(--on-primary); font-size: 12px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
+.funnel-bar-num { font-size: 12px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
 .funnel-closed-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--line-2); }
 .funnel-outcome { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--pill); font-size: 12px; font-variant-numeric: tabular-nums; background: var(--neutral-soft); color: var(--muted); }
 .funnel-outcome-ok { background: var(--ok-soft); color: var(--ok); }
@@ -2544,6 +2562,7 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 @media (forced-colors: active) {
   .score-ring-track, .funnel-track { stroke: GrayText; fill: Canvas; }
   .score-ring-arc, .funnel-stage-bar { stroke: Highlight; fill: Highlight; }
+  .funnel-bar-num { fill: HighlightText; }
   .when.due-pill { border-color: CanvasText; }
   .chart-popover { border-color: CanvasText; background: Canvas; color: CanvasText; }
 }

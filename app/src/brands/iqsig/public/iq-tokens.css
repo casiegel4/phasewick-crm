@@ -35,7 +35,8 @@ body.iq-app {
   --iq-indigo-200: #d9d2fb;
   --iq-indigo-100: #efeaff;
   --iq-indigo-50: #f7f5ff;
-  --iq-orange: #ff8a3d;
+  /* One orange: the Phasewick logo orange. The sidebar marker, chart highlights and the shared --orange all use it. */
+  --iq-orange: #ef7b2b;
   --iq-orange-ink: #a8520a;
   --iq-orange-soft: #fff1e3;
 
@@ -48,7 +49,7 @@ body.iq-app {
   --iq-rail-active-ink: #ffffff;
   --iq-rail-line: #3a3270;
   --iq-rail-ring: #ffffff;
-  --iq-rail-marker: #ff8a3d;
+  --iq-rail-marker: var(--iq-orange);
 
   /* Key call to action: orange with dark ink */
   --iq-cta: #e06a17;
@@ -84,7 +85,22 @@ body.iq-app {
   --iq-chart-3: #9d90e6;
   --iq-chart-4: #c9c1f4;
   --iq-chart-track: #ececf6;
-  --iq-chart-hi: #ff8a3d;
+  --iq-chart-hi: var(--iq-orange);
+
+  /* Pipeline funnel: six steps of the same indigo ramp, darkest at the first stage, and the number color that reads on
+     each step (4.5:1). Neighboring steps differ by at least 1.25:1 so stages stay easy to tell apart. */
+  --iq-funnel-1: var(--iq-chart-1);
+  --iq-funnel-2: #4f42a3;
+  --iq-funnel-3: var(--iq-chart-2);
+  --iq-funnel-4: #8073d6;
+  --iq-funnel-5: var(--iq-chart-3);
+  --iq-funnel-6: #bdb3f0;
+  --iq-on-funnel-1: #ffffff;
+  --iq-on-funnel-2: #ffffff;
+  --iq-on-funnel-3: #ffffff;
+  --iq-on-funnel-4: #1b1033;
+  --iq-on-funnel-5: #1b1033;
+  --iq-on-funnel-6: #1b1033;
 
   /* Shape and depth */
   --iq-r-xs: 4px;
@@ -105,7 +121,7 @@ body.iq-app {
   --iq-fs-body: 14px;  --iq-lh-body: 20px;
   --iq-fs-small: 13px; --iq-lh-small: 20px;
   --iq-fs-label: 12px; --iq-lh-label: 16px;
-  --iq-fs-kpi: 32px;   --iq-lh-kpi: 40px;
+  --iq-fs-kpi: 32px;   --iq-lh-kpi: 36px;
 
   /* Spacing on an 8px grid (--iq-s-half is the one 4px step, for tight inline gaps) */
   --iq-s-half: 4px;
@@ -139,7 +155,7 @@ html[data-theme="dark"] body.iq-app {
   --iq-rail-active-ink: #ffffff;
   --iq-rail-line: #2a2452;
   --iq-rail-ring: #ffffff;
-  --iq-rail-marker: #ff9a50;
+  --iq-rail-marker: var(--iq-orange);
 
   --iq-cta: #ff9a50;
   --iq-cta-hover: #ffad70;
@@ -183,15 +199,29 @@ html[data-theme="dark"] body.iq-app {
   --iq-chart-3: #6457b4;
   --iq-chart-4: #463d84;
   --iq-chart-track: #29273f;
-  --iq-chart-hi: #ff9a50;
+  --iq-chart-hi: var(--iq-orange);
+
+  --iq-funnel-1: var(--iq-chart-1);
+  --iq-funnel-2: #9587e8;
+  --iq-funnel-3: #8473de;
+  --iq-funnel-4: #6656bf;
+  --iq-funnel-5: #54489f;
+  --iq-funnel-6: #443b7c;
+  --iq-on-funnel-1: #1b1033;
+  --iq-on-funnel-2: #1b1033;
+  --iq-on-funnel-3: #1b1033;
+  --iq-on-funnel-4: #ffffff;
+  --iq-on-funnel-5: #ffffff;
+  --iq-on-funnel-6: #ffffff;
 
   --iq-sh-1: 0 1px 2px rgba(0, 0, 0, .35);
   --iq-sh-2: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .3);
   --iq-sh-3: 0 12px 32px rgba(0, 0, 0, .45);
 }
 
-/* The shared sheet (styles.css) reads its own tokens; IQ Sig points the surfaces, lines and text at its own neutrals
-   so every shared page sits on the IQ Sig surfaces. */
+/* The shared sheet (styles.css) reads its own tokens; IQ Sig points them at its own, so every shared page uses the
+   IQ Sig surfaces, lines and text, the one indigo and one orange, the same chart and funnel colors and the same type
+   scale. styles.css keeps matching values for the few pages that load it without these sheets. */
 body.iq-app,
 [data-theme="dark"] body.iq-app,
 html[data-theme="dark"] body.iq-app {
@@ -204,6 +234,43 @@ html[data-theme="dark"] body.iq-app {
   --text: var(--iq-ink);
   --muted: var(--iq-ink-2);
   --faint: var(--iq-ink-3);
+  /* one indigo and one orange */
+  --primary: var(--iq-action);
+  --primary-hover: var(--iq-action-hover);
+  --primary-soft: var(--iq-action-soft);
+  --on-primary: var(--iq-on-action);
+  --link: var(--iq-link);
+  --focus-ring: var(--iq-ring);
+  --focus: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring);
+  --topbar-ring: var(--iq-ring);
+  --wn-link: var(--iq-action);
+  --orange: var(--iq-orange);
+  --orange-ink: var(--iq-orange-ink);
+  --orange-soft: var(--iq-orange-soft);
+  --on-orange: var(--iq-on-cta);
+  /* charts: the first series is the Home dashboard's indigo; the funnel is its ramp */
+  --c1: var(--iq-chart-1);
+  --funnel-1: var(--iq-funnel-1);
+  --funnel-2: var(--iq-funnel-2);
+  --funnel-3: var(--iq-funnel-3);
+  --funnel-4: var(--iq-funnel-4);
+  --funnel-5: var(--iq-funnel-5);
+  --funnel-6: var(--iq-funnel-6);
+  --on-funnel-1: var(--iq-on-funnel-1);
+  --on-funnel-2: var(--iq-on-funnel-2);
+  --on-funnel-3: var(--iq-on-funnel-3);
+  --on-funnel-4: var(--iq-on-funnel-4);
+  --on-funnel-5: var(--iq-on-funnel-5);
+  --on-funnel-6: var(--iq-on-funnel-6);
+  /* one type scale */
+  --fs-page: var(--iq-fs-page); --lh-page: var(--iq-lh-page);
+  --fs-record: var(--iq-fs-title); --lh-record: var(--iq-lh-title);
+  --fs-card: var(--iq-fs-card); --lh-card: var(--iq-lh-card);
+  --fs-body: var(--iq-fs-body); --lh-body: var(--iq-lh-body);
+  --fs-table: var(--iq-fs-small); --lh-table: var(--iq-lh-small);
+  --fs-meta: var(--iq-fs-label); --lh-meta: var(--iq-lh-label);
+  --fs-label: var(--iq-fs-label); --lh-label: var(--iq-lh-label);
+  --fs-kpi: var(--iq-fs-kpi); --lh-kpi: var(--iq-lh-kpi);
   --rail: var(--iq-rail);
   --topbar-h: 56px;
   --rail-w-open: 240px;

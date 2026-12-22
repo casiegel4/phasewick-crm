@@ -52,7 +52,7 @@ test("What's new shows the latest 3 entries, collapsed, with a Show all toggle a
 
 test("brand colors: indigo primary, orange only as a highlight, lighter wordmark start, no generic blue", () => {
   const css = read("styles.css");
-  assert.match(css, /--primary: #33286b; --primary-hover: #453a8c;/);
+  assert.match(css, /--primary: #3a2f72; --primary-hover: #2b2250;/);
   assert.match(css, /--wm-a: #4a3d9a; --wm-b: #ef7b2b;/);
   assert.doesNotMatch(css, /brand-grad|background-clip/);
   assert.match(css, /--orange: #ef7b2b;/);
