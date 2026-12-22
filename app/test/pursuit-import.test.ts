@@ -115,7 +115,8 @@ test("pursuit CSV import: synonyms, custom fields, dedupe by normalized title+ag
   assert.ok(added);
   assert.equal(added.agency, "US Army");
   assert.equal(added.stage, "Capture");
-  assert.equal(added.due, "2027-06-15");
+  assert.equal(added.awardDate, "2027-06-15", "an Award Date column now fills the expected award date");
+  assert.equal(added.due, "");
   assert.equal(added.totalValue, "4500000");
   assert.equal(added.targetPct, "30");
   assert.equal(added.targetDollars, 1350000);
@@ -168,7 +169,8 @@ test("pursuit .xlsx import: deflated sharedStrings + Excel serial date parsed an
   const added = (await a.get("/api/pursuits")).json().find((x: any) => x.title === "XLSX Radar Upgrade");
   assert.ok(added);
   assert.equal(added.agency, "US Navy");
-  assert.equal(added.due, "2027-01-01");
+  assert.equal(added.awardDate, "2027-01-01", "an Award Date column now fills the expected award date");
+  assert.equal(added.due, "");
   assert.equal(added.totalValue, "2500000");
   assert.equal(added.targetPct, "25");
   assert.equal(added.targetDollars, 625000);
