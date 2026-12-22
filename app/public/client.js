@@ -837,16 +837,29 @@
     { name: "totalValue", label: "Total contract value ($)", max: 20, inputmode: "decimal", placeholder: "12,500,000", help: "Our estimate. Used when we are prime." },
     { name: "ceilingValue", label: "Ceiling ($)", max: 20, inputmode: "decimal", placeholder: "15,000,000", help: "Optional. The most the contract allows, if the solicitation states one." },
     { name: "shareValue", label: "Our work-share value ($)", max: 20, inputmode: "decimal", placeholder: "2,000,000", help: "Used when we are a sub." },
-    { name: "targetPct", label: "Target %", max: 10, inputmode: "decimal", placeholder: "10", help: "Target percentage of contract value (0 to 100, default 10%). Target $ is computed automatically." }
+    { name: "targetPct", label: "Target %", max: 10, inputmode: "decimal", placeholder: "10", help: "Target percentage of contract value (0 to 100, default 10%). Target $ is computed automatically." },
+    { name: "pwin", label: "Pwin %", max: 10, inputmode: "decimal", placeholder: "Stage default", help: "Probability of win, 0 to 100. Leave empty to use the stage default (Identified 10%, Capture 25%, Proposal 35%, Submitted 40%, Pending Award 50%)." },
+    { name: "pgo", label: "pGo %", max: 10, inputmode: "decimal", placeholder: "100", help: "Probability we bid, 0 to 100. Leave empty for 100% (0% when the bid decision is No-bid)." }
   ];
+  // The server computes Pwin, pGo, weighted value and the forecast date (src/pipeline.ts); these only label them.
+  const pwinText = p => !p.probability ? "" : `${p.probability.pwin}%${p.probability.pwinSource === "stage" ? " (stage default)" : ""}`;
+  const pgoText = p => !p.probability ? "" : `${p.probability.pgo}%${p.probability.pgoSource === "default" ? " (default)" : ""}`;
+  // When the forecast places a pursuit: its expected award date, or its response due date as a stand-in.
+  const forecastText = p => {
+    const f = p.forecast || {};
+    if (f.basis === "award") return `${A.fmtLong(f.date)} (expected award)`;
+    if (f.basis === "due") return `${A.fmtLong(f.date)} (response due, no award date yet)`;
+    return "";
+  };
   const moneyErrors = x => {
     const errs = Object.fromEntries(["totalValue", "shareValue", "ceilingValue"].filter(k => x[k] && !MONEY.test(x[k].replace(/\s/g, ""))).map(k => [k, "Enter a dollar amount, like 1250000 or 1,250,000.50."]));
     const dollars = v => Number(String(v || "").replace(/[$,\s]/g, ""));
     if (!errs.ceilingValue && !errs.totalValue && x.ceilingValue && x.totalValue && dollars(x.ceilingValue) > 0 && dollars(x.ceilingValue) < dollars(x.totalValue)) errs.ceilingValue = "The ceiling is lower than the estimated total contract value.";
-    if (x.targetPct) {
-      const p = String(x.targetPct).replace(/\s/g, "");
+    for (const k of ["targetPct", "pwin", "pgo"]) {
+      if (!x[k]) continue;
+      const p = String(x[k]).replace(/\s/g, "");
       const n = Number(p.replace(/%$/, ""));
-      if (!PCT.test(p) || !Number.isFinite(n) || n < 0 || n > 100) errs.targetPct = "Enter a percentage from 0 to 100.";
+      if (!PCT.test(p) || !Number.isFinite(n) || n < 0 || n > 100) errs[k] = "Enter a percentage from 0 to 100.";
     }
     return errs;
   };
@@ -1054,7 +1067,7 @@
   // One row per pursuit, linked to its record. The value comes from the server's rule (valuation() in src/pipeline.ts); values are
   // entered by hand here or on the pursuit form. Unvalued (no value / IDIQ / GWAC / unfunded) is labelled as such, never as revenue.
   const unvaluedWord = () => "Unvalued";
-  const FIN_RULE = () => `Prime efforts use the total contract value; sub efforts use our work-share value. A pursuit with no value, or marked IDIQ, GWAC or unfunded, counts as ${unvaluedWord()}, which comes before any ceiling or prime/sub value and is not expected revenue. Target $ is Value used × Target %.`;
+  const FIN_RULE = () => `Prime efforts use the total contract value; sub efforts use our work-share value. A pursuit with no value, or marked IDIQ, GWAC or unfunded, counts as ${unvaluedWord()}, which comes before any ceiling or prime/sub value and is not expected revenue. Target $ is Value used × Target %. Weighted is Value used × Pwin × pGo; an empty Pwin uses the stage default and an empty pGo counts as 100% (0% for a no-bid). Periods follow the expected award date, or the response due date when no award date is set.`;
   const FIN_PERIODS = [["fy", "Fiscal year"], ["year", "Calendar year"], ["quarter", "Quarter"], ["month", "Month"]];
   const finTileMoney = n => {
     const full = A.money(n);
@@ -1106,13 +1119,13 @@
       const periodSeg = `<div class="seg" role="group" aria-label="Breakdown period">${FIN_PERIODS.map(([k, lbl]) => `<button type="button" data-fperiod="${esc(k)}" aria-pressed="${esc(st.period === k)}">${esc(lbl)}</button>`).join("")}</div>`;
       const clientCtl = byClient ? `<div class="fin-head-controls"><label class="fin-client-ctl"><span class="sr-only">Client</span><select id="fin-client-select" aria-label="Client"><option value="">All clients</option>${(A.db.clients || []).map(c => `<option value="${esc(c.id)}"${String(st.clientId) === String(c.id) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="unassigned"${st.clientId === "unassigned" ? " selected" : ""}>Unassigned</option></select></label>${periodSeg}</div>` : periodSeg;
       el.innerHTML = `
-        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>${esc(VL())} and target dollar breakdowns by period (bucketed by response due date), plus per-pursuit values.</p></div>
+        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>${esc(VL())}, target and weighted dollars by period, placed by expected award date (or response due date when no award date is set), plus per-pursuit values.</p></div>
           <div class="actions"><a class="btn ghost" href="#/pipeline">${icon("board")}Pipeline</a></div></div>
         ${readOnlyNote()}
         <div class="tiles fin-tiles" id="fin-tiles"></div>
         <details class="fin-how"><summary class="fin-how-sum">How these numbers work</summary><p class="small muted fin-note">${esc(FIN_RULE())}</p></details>
         <section class="card fin-breakdown" aria-labelledby="fin-brk-h">
-          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">${esc(VL())} &amp; Target $ by period</h2><span class="sub">US Federal FY runs Oct 1 – Sep 30 · bucketed by response due date</span></div>
+          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">${esc(VL())}, Target $ &amp; weighted by period</h2><span class="sub">US Federal FY runs Oct 1 – Sep 30 · placed by expected award date</span></div>
             ${clientCtl}</header>
           <div id="fin-breakdown-body">${A.ui && A.ui.skeleton ? A.ui.skeleton("chart", { label: "Loading financial breakdown…" }) : '<p class="muted small">Loading breakdown…</p>'}</div>
         </section>
@@ -1172,15 +1185,18 @@
       const buckets = Array.isArray(data.buckets) ? data.buckets : [];
       if (!buckets.length) { box.innerHTML = `<p class="muted small">No pursuits in this view yet.</p>`; return; }
       const chartHtml = A.charts ? A.charts.barChart({
-        title: `${VL()} and Target dollars by ${st.period === "fy" ? "fiscal year" : st.period}`,
-        series: [{ label: VL(), cls: "chart-bar-a" }, { label: "Target $", cls: "chart-bar-b" }],
-        buckets: buckets.map(b => ({ label: b.label, values: [b.tcv, b.targetDollars] })),
+        title: `${VL()}, Target and weighted dollars by ${st.period === "fy" ? "fiscal year" : st.period}`,
+        series: [{ label: VL(), cls: "chart-bar-a" }, { label: "Target $", cls: "chart-bar-b" }, { label: "Weighted", cls: "chart-bar-c" }],
+        buckets: buckets.map(b => ({ label: b.label, values: [b.tcv, b.targetDollars, b.weighted || 0] })),
         formatValue: A.fmtMoney
       }) : "";
-      const tot = data.totals || { count: 0, tcv: 0, targetDollars: 0, placeholders: 0 };
-      box.innerHTML = `${chartHtml}<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Unvalued</th></tr></thead><tbody>` +
-        buckets.map(b => `<tr><th scope="row">${esc(b.label)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td></tr>`).join("") +
-        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td></tr></tfoot></table></div>`;
+      const tot = data.totals || { count: 0, tcv: 0, targetDollars: 0, weighted: 0, placeholders: 0, dueFallbacks: 0 };
+      // Pursuits with no expected award date are placed by their response due date; say so, so nobody reads them as award quarters.
+      const fallbackNote = tot.dueFallbacks ? `<p class="small muted fin-fallback-note">${esc(`${A.plural(tot.dueFallbacks, "pursuit")} ${tot.dueFallbacks === 1 ? "has" : "have"} no expected award date yet, so ${tot.dueFallbacks === 1 ? "it is" : "they are"} placed by response due date (marked *).`)}</p>` : "";
+      const star = b => (b.dueFallbacks ? `<span title="${esc(`${A.plural(b.dueFallbacks, "pursuit")} placed by response due date`)}"> *</span>` : "");
+      box.innerHTML = `${chartHtml}${fallbackNote}<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Unvalued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
+        buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>`;
     },
     async loadByClient(el) {
       const host = $("#fin-by-client", el);
@@ -1195,10 +1211,10 @@
       if (!rows.length) { host.innerHTML = ""; return; }
       host.innerHTML = `<section class="card fin-by-client" aria-labelledby="fin-by-client-h">
         <header class="card-head"><div><h2 class="card-title" id="fin-by-client-h">By client</h2></div></header>
-        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Count</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th></tr></thead><tbody>` +
+        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Count</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th></tr></thead><tbody>` +
         rows.map(r => {
           const cid = r.clientId == null ? "unassigned" : String(r.clientId);
-          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${esc(A.fmtMoney(r.tcv))}</td><td class="num">${esc(A.fmtMoney(r.targetDollars))}</td></tr>`;
+          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${esc(A.fmtMoney(r.tcv))}</td><td class="num">${esc(A.fmtMoney(r.targetDollars))}</td><td class="num">${esc(A.fmtMoney(r.weighted || 0))}</td></tr>`;
         }).join("") +
         `</tbody></table></div></section>`;
     },
@@ -1214,6 +1230,7 @@
       el.querySelector("#fin-tiles").innerHTML = [
         { label: `Valued total (${VL()})`, money: finTileMoney(sum(valued)), hint: `${A.plural(valued.length, "pursuit")} with a value` },
         { label: "Target $ total", money: finTileMoney(Math.round(sumTarget(valued) * 100) / 100), hint: `${VL()} × Target %` },
+        { label: "Weighted total", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
         { label: "As prime", money: finTileMoney(sum(valued.filter(p => p.role === "Prime"))), hint: "total contract value" },
         { label: "As sub", money: finTileMoney(sum(valued.filter(p => p.role === "Sub"))), hint: "our work-share value" },
         { label: "Unvalued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
@@ -1225,13 +1242,16 @@
       }).join("");
       const box = el.querySelector("#fin-results");
       if (!list.length) { box.innerHTML = `<div class="card">${A.db.pursuits.length ? empty("filter", "No pursuits match", "Try clearing a filter or the search.") : empty("chart", "No pursuits yet", "Add a pursuit in Pipeline to give it a value.")}</div>`; return; }
-      box.innerHTML = `<div class="table-wrap table-card"><table class="fin-table"><caption class="sr-only">Pursuit values, open pursuits first, highest value first. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Stage</th><th scope="col">Role</th><th scope="col" class="hide-sm">Contract type</th><th scope="col" class="num hide-sm">Total contract value</th><th scope="col" class="num hide-sm">Our work share</th><th scope="col" class="num">Value used</th><th scope="col" class="num hide-sm">Target %</th><th scope="col" class="num">Target $</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+      box.innerHTML = `<div class="table-wrap table-card"><table class="fin-table"><caption class="sr-only">Pursuit values, open pursuits first, highest value first. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Stage</th><th scope="col">Role</th><th scope="col" class="hide-sm">Contract type</th><th scope="col" class="num hide-sm">Total contract value</th><th scope="col" class="num hide-sm">Our work share</th><th scope="col" class="num">Value used</th><th scope="col" class="num hide-sm">Target %</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Pwin</th><th scope="col" class="num">Weighted</th><th scope="col" class="hide-sm">Forecast date</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map(p => `<tr${A.isOpen(p) ? "" : ' class="closed"'} data-id="${esc(p.id)}"><td><a class="rec-link" href="${esc(recordHref("pursuit", p.id))}">${esc(p.title)}</a><div class="line2">${esc(p.agency)}</div></td>
           <td class="hide-sm">${A.ui.stageTag(p.stage)}</td><td>${esc(p.role)}</td><td class="hide-sm">${esc(p.contractType || "Standard")}</td>
           <td class="num hide-sm">${moneyCell(p.totalValue)}</td><td class="num hide-sm">${moneyCell(p.shareValue)}</td>
           <td class="num"><span class="fin-used" title="${esc(p.valuation.reason)}">${p.valuation.placeholder ? A.ui.tag(unvaluedWord(), { tone: "warn", title: p.valuation.reason }) : `<strong>${esc(A.money(p.valuation.value))}</strong>`}</span></td>
           <td class="num hide-sm">${esc(`${p.targetPct || "10"}%`)}</td>
           <td class="num">${p.valuation.placeholder ? '<span class="muted">—</span>' : esc(A.fmtMoney(p.targetDollars || 0))}</td>
+          <td class="num hide-sm"${p.probability && p.probability.pwinSource === "stage" ? ' title="Stage default"' : ""}>${p.probability ? esc(`${p.probability.pwin}%`) + (p.probability.pwinSource === "stage" ? '<span class="muted"> (stage)</span>' : "") : ""}</td>
+          <td class="num">${p.valuation.placeholder ? '<span class="muted">—</span>' : esc(A.fmtMoney(p.weightedValue || 0))}</td>
+          <td class="hide-sm">${p.forecast && p.forecast.date ? esc(A.fmtDate(p.forecast.date)) + (p.forecast.basis === "due" ? ` ${A.ui.tag("Due date", { tone: "warn", title: "No expected award date yet, so the response due date is used" })}` : "") : '<span class="muted">Not set</span>'}</td>
           <td class="act">${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="fin-edit" data-id="${esc(p.id)}" aria-label="Edit values for ${esc(p.title)}" title="Edit values">${icon("edit")}</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>`;
     }
@@ -1245,7 +1265,7 @@
       fields: [{ name: "role", label: "Our role", type: "select", options: A.ROLES }].concat(financialFields().slice(1)),
       validate: moneyErrors,
       onSubmit: x => {
-        const body = { role: x.role, contractType: x.contractType, totalValue: x.totalValue, ceilingValue: x.ceilingValue, shareValue: x.shareValue, targetPct: x.targetPct };
+        const body = { role: x.role, contractType: x.contractType, totalValue: x.totalValue, ceilingValue: x.ceilingValue, shareValue: x.shareValue, targetPct: x.targetPct, pwin: x.pwin, pgo: x.pgo };
         if (x.role !== "Sub") body.prime = "";
         save(A.api("PUT", `/api/pursuits/${encodeURIComponent(id)}`, body), `Values saved for ${p.title}`);
         return false;
@@ -3240,7 +3260,11 @@
       { label: "Ceiling", html: p.ceilingValue ? esc(A.money(p.ceilingValue)) : "" },
       { label: "Our work-share value", html: p.shareValue ? esc(A.money(p.shareValue)) : "" },
       { label: "Target %", html: esc(`${p.targetPct || "10"}%`) },
-      { label: "Target $", html: p.valuation.placeholder ? '<span class="muted">$1 placeholder (not counted)</span>' : esc(A.fmtMoney(p.targetDollars || 0)) }
+      { label: "Target $", html: p.valuation.placeholder ? '<span class="muted">$1 placeholder (not counted)</span>' : esc(A.fmtMoney(p.targetDollars || 0)) },
+      { label: "Pwin", html: esc(pwinText(p)) },
+      { label: "pGo", html: esc(pgoText(p)) },
+      { label: "Weighted value", html: p.valuation.placeholder ? '<span class="muted">$1 placeholder (not counted)</span>' : esc(A.fmtMoney(p.weightedValue || 0)) },
+      { label: "Forecast date", html: esc(forecastText(p)) }
     ], { editable: canEdit }),
     { actionsHtml: `<a class="small" href="#/financial">Financial</a>` });
   const copyValue = (text, what) => {

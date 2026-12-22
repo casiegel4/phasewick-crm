@@ -485,10 +485,10 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const baseRows = kind === "pursuits" && config.clientsEnabled ? enrichPursuitsWithClient(db, list(db, c), req.user!)
       : kind === "contacts" && config.clientsEnabled ? siloContacts(db, list(db, c), req.user!) : list(db, c);
     const extra = exportColumns(db, kind, baseRows, archived);
-    const rows = extra.rows;
+    const rows = kind === "pursuits" ? extra.rows.map((r: any) => ({ ...r, forecastDate: r.forecast?.date ?? "" })) : extra.rows;
     // Set-aside column omitted entirely when SET_ASIDES_ENABLED is off; the field stays on the record and the API unchanged.
     const omitSetAside = kind === "pursuits" && !config.setAsidesEnabled;
-    const keys = ["id", ...c.fields.map(f => f.key).filter(k => !omitSetAside || k !== "setAside"), ...(kind === "pursuits" ? ["targetDollars"] : [])];
+    const keys = ["id", ...c.fields.map(f => f.key).filter(k => !omitSetAside || k !== "setAside"), ...(kind === "pursuits" ? ["targetDollars", "weightedValue", "forecastDate"] : [])];
     const clientHdr = kind === "pursuits" && config.clientsEnabled ? ["Client"] : [];
     const clientKey = kind === "pursuits" && config.clientsEnabled ? ["client_name"] : [];
     logActivity(db, actorOf(req), "export", kind, "", `Exported ${rows.length} ${kind} to CSV${archived ? " (with archived custom fields)" : ""}`, { count: rows.length, ...(archived ? { includeArchived: true } : {}) });

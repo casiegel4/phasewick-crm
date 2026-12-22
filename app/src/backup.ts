@@ -390,8 +390,8 @@ function clearMissingLinks(tables: Record<string, Row[]>) {
   return { tables: out, cleared };
 }
 
-/** Trailing migrations that older backups may omit as a suffix (026..045). Any trailing suffix may be absent. */
-const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql"];
+/** Trailing migrations that older backups may omit as a suffix (026..046). Any trailing suffix may be absent. */
+const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql"];
 
 function migrationsMatch(here: string[], incoming: unknown): boolean {
   if (!Array.isArray(incoming)) return false;

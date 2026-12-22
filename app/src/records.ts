@@ -3,7 +3,7 @@ import type { DB } from "./db.js";
 import { diff, logActivity, type Actor } from "./activity.js";
 import { allows, type Caps } from "./permissions.js";
 import { cleanCustom, customDiff, loadDefs } from "./custom.js";
-import { CLOSED_STAGES, CONTRACT_TYPES, DEFAULT_TARGET_PCT, STAGES, cleanMoney, cleanPct, computeTargetDollars, isHttpUrl, phaseOf, stageEntry, valuation } from "./pipeline.js";
+import { CLOSED_STAGES, CONTRACT_TYPES, DEFAULT_TARGET_PCT, STAGES, cleanMoney, cleanPct, computeTargetDollars, forecastDateOf, isHttpUrl, phaseOf, probabilityOf, stageEntry, valuation, weightedValue } from "./pipeline.js";
 
 export { CLOSED_STAGES, STAGES };
 
@@ -57,7 +57,9 @@ export const COLLECTIONS: Record<Collection["name"], Collection> = {
       // Capture fields (045_capture_fields.sql)
       f("psc", { max: 10, psc: true }), f("office", { max: 160 }), f("placeOfPerformance", { max: 200 }), f("popStart", { date: true }), f("popEnd", { date: true }),
       f("ceilingValue", { max: 20, money: true }), f("recompete", { oneOf: RECOMPETE }), f("incumbentContract", { max: 60 }),
-      f("rfiDate", { date: true }), f("draftRfpDate", { date: true }), f("rfpDate", { date: true }), f("awardDate", { date: true }), f("competitors", { kind: "list" })]
+      f("rfiDate", { date: true }), f("draftRfpDate", { date: true }), f("rfpDate", { date: true }), f("awardDate", { date: true }), f("competitors", { kind: "list" }),
+      // Pwin and pGo, 0 to 100; empty uses the defaults in probabilityOf() (046_pwin_pgo.sql)
+      f("pwin", { max: 10, pct: true }), f("pgo", { max: 10, pct: true })]
   }
 };
 
@@ -82,6 +84,9 @@ export function fromRow(c: Collection, row: any) {
     out.phase = phaseOf(out);
     out.valuation = valuation(out);
     out.targetDollars = computeTargetDollars(out);
+    out.probability = probabilityOf(out);
+    out.weightedValue = weightedValue(out);
+    out.forecast = forecastDateOf(out);
   }
   return out;
 }

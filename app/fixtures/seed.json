@@ -800,6 +800,8 @@
         "Sample Systems Group",
         "Demo Federal Solutions"
       ],
+      "pwin": "40",
+      "pgo": "90",
       "history": [
         {
           "d": "@-6",
@@ -861,6 +863,7 @@
       "competitors": [
         "Illustrative Consulting LLC"
       ],
+      "pwin": "30",
       "history": [
         {
           "d": "@-5",
@@ -969,6 +972,7 @@
         "Example Legacy Corp.",
         "Sample Integrators Inc."
       ],
+      "pwin": "45",
       "history": [
         {
           "d": "@-8",
@@ -1024,6 +1028,8 @@
       "recompete": "New work",
       "rfpDate": "@-21",
       "awardDate": "@60",
+      "pwin": "35",
+      "pgo": "80",
       "history": [
         {
           "d": "@-4",
@@ -1112,6 +1118,7 @@
       "competitors": [
         "Demo Radio Services"
       ],
+      "pwin": "60",
       "history": [
         {
           "d": "@-12",
@@ -1234,6 +1241,7 @@
       "recompete": "New work",
       "rfpDate": "@-35",
       "awardDate": "@30",
+      "pwin": "40",
       "history": [
         {
           "d": "@-4",

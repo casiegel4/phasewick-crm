@@ -1767,6 +1767,8 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .chart-axis, .chart-x, .chart-val { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart-bar-a { fill: var(--c1); }
 .chart-bar-b { fill: var(--orange); }
+/* Third series (Financials weighted value): the mid indigo step, between the indigo and orange bars. */
+.chart-bar-c { fill: var(--funnel-3); }
 .chart-bar-muted { fill: var(--c6); }
 .chart-bar-zero { fill: var(--line); }
 .chart-track { fill: var(--surface-3); }
@@ -1775,6 +1777,7 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .chart-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c1); vertical-align: middle; }
 .chart-swatch.chart-bar-a { background: var(--c1); }
 .chart-swatch.chart-bar-b { background: var(--orange); }
+.chart-swatch.chart-bar-c { background: var(--funnel-3); }
 
 /* ---------- financials breakdown ---------- */
 .fin-breakdown { margin-bottom: var(--sp-4); }
@@ -1842,7 +1845,7 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .rm-card-notes { color: var(--muted); white-space: pre-line; }
 .rm-card-foot { display: flex; gap: var(--sp-2); margin-top: var(--sp-1); padding-top: var(--sp-2); border-top: 1px solid var(--line-2); }
 @media (forced-colors: active) {
-  .chart-bar-a, .chart-bar-b { fill: Highlight; }
+  .chart-bar-a, .chart-bar-b, .chart-bar-c { fill: Highlight; }
   .chart-bar-muted { fill: GrayText; }
   .chart-track { fill: Canvas; stroke: GrayText; }
   .rm-today { background: Highlight; }
@@ -2462,13 +2465,14 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 /* 3. Custom chart hover & focus popovers */
 .chart-tip-target, [data-chart-tip-title] { cursor: pointer; }
 .chart-tip-target:focus-visible, [data-chart-tip-title]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.chart-bar-a.chart-tip-target:hover, .chart-bar-b.chart-tip-target:hover, .chart-bar-muted.chart-tip-target:hover, .funnel-stage-bar:hover { filter: brightness(1.08); }
+.chart-bar-a.chart-tip-target:hover, .chart-bar-b.chart-tip-target:hover, .chart-bar-c.chart-tip-target:hover, .chart-bar-muted.chart-tip-target:hover, .funnel-stage-bar:hover { filter: brightness(1.08); }
 .chart-popover { position: fixed; z-index: 95; pointer-events: none; max-width: 260px; padding: 8px 12px; border-radius: var(--r-2); background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: var(--sh-3); font-size: 12px; line-height: 18px; }
 .chart-popover-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
 .chart-popover-swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--c1); }
 .chart-popover-swatch.chart-bar-a { background: var(--c1); }
 .chart-popover-swatch.funnel-c1 { background: var(--funnel-1); }
 .chart-popover-swatch.chart-bar-b { background: var(--orange); }
+.chart-popover-swatch.chart-bar-c { background: var(--funnel-3); }
 .chart-popover-swatch.chart-bar-muted { background: var(--c6); }
 .chart-popover-swatch.funnel-c2 { background: var(--funnel-2); }
 .chart-popover-swatch.funnel-c3 { background: var(--funnel-3); }

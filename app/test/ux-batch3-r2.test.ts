@@ -112,7 +112,7 @@ test("New pursuit: step 1 is the basics in P6 order (Title, Client, Stage, Owner
   const p = panes(dlg);
   assert.deepEqual(fieldsIn(p[0]), ["title", "client_id", "stage", "owner", "due", "awardDate"], "P6 order on the basics step, with the expected award date last");
   assert.deepEqual(fieldsIn(p[1]), ["role", "route", "vehicle", "prime", "partners", "contacts"]);
-  assert.deepEqual(fieldsIn(p[2]), ["contractType", "totalValue", "ceilingValue", "shareValue", "targetPct"]);
+  assert.deepEqual(fieldsIn(p[2]), ["contractType", "totalValue", "ceilingValue", "shareValue", "targetPct", "pwin", "pgo"]);
   for (const f of ["agency", "solicitation", "naics", "type", "setAside", "qaCutoff", "sharepoint", "priority", "bid", "bidReason", "incumbent", "notes", "custom.region",
     "office", "psc", "placeOfPerformance", "popStart", "popEnd", "recompete", "competitors", "rfiDate", "draftRfpDate", "rfpDate"]) {
     assert.ok(fieldsIn(p[3]).includes(f), `${f} still reachable on More details`);

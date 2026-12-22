@@ -52,7 +52,9 @@ export const TARGETS: Record<ImportKind, ImportTarget[]> = {
     { key: "totalValue", label: "TCV / Total value ($)", synonyms: ["tcv", "total value", "total contract value", "value", "contract value", "est value", "estimated value", "value ($)"] },
     { key: "ceilingValue", label: "Ceiling ($)", synonyms: ["ceiling", "ceiling value", "contract ceiling", "ceiling ($)"] },
     { key: "shareValue", label: "Work-share value ($)", synonyms: ["share value", "work share", "work-share", "our share"] },
-    { key: "targetPct", label: "Target % (0-100)", synonyms: ["target %", "target pct", "target percent", "pwin", "win probability", "probability"] },
+    { key: "targetPct", label: "Target % (0-100)", synonyms: ["target %", "target pct", "target percent"] },
+    { key: "pwin", label: "Pwin % (0-100)", synonyms: ["pwin", "p win", "pwin %", "win probability", "probability of win", "probability"] },
+    { key: "pgo", label: "pGo % (0-100)", synonyms: ["pgo", "p go", "pgo %", "go probability", "probability of go", "bid probability"] },
     { key: "contractType", label: "Contract type (Standard, IDIQ, GWAC, Unfunded)", synonyms: ["contract type", "funding type", "contract / funding type"] },
     { key: "priority", label: "Priority (High, Medium, Low)", synonyms: ["priority"] },
     { key: "owner", label: "Owner (team id or name)", synonyms: ["owner", "capture lead", "bd lead", "lead", "assigned to"] },
@@ -293,6 +295,7 @@ export function buildPreview(
       if (raw.totalValue) raw.totalValue = String(raw.totalValue).replace(/^'/, "");
       if (raw.shareValue) raw.shareValue = String(raw.shareValue).replace(/^'/, "");
       if (raw.targetPct) raw.targetPct = String(raw.targetPct).replace(/^'/, "");
+      for (const k of ["pwin", "pgo"]) if (raw[k]) raw[k] = String(raw[k]).replace(/^'/, "");
       if (raw.owner) raw.owner = resolveOwner(raw.owner);
     }
     const tops = targets.filter(t => t.top);

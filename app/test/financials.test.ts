@@ -69,13 +69,16 @@ test("aggregateFinancials: buckets TCV and targetDollars, excludes closed by def
     { stage: "Identified", role: "Prime", totalValue: "300000", targetPct: "20", due: "" }
   ];
   const openFy = aggregateFinancials(sample, "fy");
-  assert.equal(openFy.dateField, "due");
+  // No expected award dates here, so every dated pursuit falls back to its response due date. Weighted uses the stage Pwin
+  // (Capture 25%, Proposal 35%, Identified 10%) and pGo 100%.
+  assert.equal(openFy.dateField, "awardDate");
+  assert.equal(openFy.fallbackDateField, "due");
   assert.equal(openFy.includeClosed, false);
   assert.deepEqual(openFy.buckets.map(b => b.key), ["FY2026", "FY2027", "undated"]);
-  assert.deepEqual(openFy.buckets[0], { key: "FY2026", label: "FY2026", count: 1, tcv: 1000000, targetDollars: 100000, placeholders: 0 });
-  assert.deepEqual(openFy.buckets[1], { key: "FY2027", label: "FY2027", count: 2, tcv: 2000000, targetDollars: 500000, placeholders: 1 });
-  assert.deepEqual(openFy.buckets[2], { key: "undated", label: "Undated", count: 1, tcv: 300000, targetDollars: 60000, placeholders: 0 });
-  assert.deepEqual(openFy.totals, { count: 4, tcv: 3300000, targetDollars: 660000, placeholders: 1 });
+  assert.deepEqual(openFy.buckets[0], { key: "FY2026", label: "FY2026", count: 1, tcv: 1000000, targetDollars: 100000, weighted: 250000, placeholders: 0, dueFallbacks: 1 });
+  assert.deepEqual(openFy.buckets[1], { key: "FY2027", label: "FY2027", count: 2, tcv: 2000000, targetDollars: 500000, weighted: 700000, placeholders: 1, dueFallbacks: 2 });
+  assert.deepEqual(openFy.buckets[2], { key: "undated", label: "Undated", count: 1, tcv: 300000, targetDollars: 60000, weighted: 30000, placeholders: 0, dueFallbacks: 0 });
+  assert.deepEqual(openFy.totals, { count: 4, tcv: 3300000, targetDollars: 660000, weighted: 980000, placeholders: 1, dueFallbacks: 3 });
 
   const allFy = aggregateFinancials(sample, "fy", { includeClosed: true });
   assert.equal(allFy.totals.count, 5);

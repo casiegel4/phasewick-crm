@@ -201,8 +201,8 @@
           <div class="iq-win-meta">${pill(`${num(won)} won`, "ok")} ${pill(`${num(lost)} lost`, "bad")}</div></div></div>`);
 
       const fy = Array.isArray(d.tcvByFy) ? d.tcvByFy : null;
-      const fyCard = !fy ? "" : card("iq-d-fy", `${valueLabel()} by fiscal year`, "open pursuits, US Federal FY (Oct–Sep)",
-        fy.length ? fyChart(fy) : emptyState("No fiscal-year data yet", `Add pursuits with due dates and values to see ${valueLabel()} by fiscal year.`));
+      const fyCard = !fy ? "" : card("iq-d-fy", `${valueLabel()} by fiscal year`, "open pursuits by expected award date, US Federal FY (Oct–Sep)",
+        fy.length ? fyChart(fy) : emptyState("No fiscal-year data yet", `Add pursuits with award or due dates and values to see ${valueLabel()} by fiscal year.`));
 
       // Recent activity
       const acts = (d.recentActivity && Array.isArray(d.recentActivity.items) ? d.recentActivity.items : []).slice(0, 8);

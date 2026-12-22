@@ -276,6 +276,11 @@ export function buildAssistantContext(
     add("Value", fmtValuation(rec), 80);
     add("Ceiling", rec.ceilingValue ? `$${rec.ceilingValue}` : "", 30);
     add("Target %", rec.targetPct ? `${rec.targetPct}%` : "", 20);
+    if (rec.probability) {
+      add("Pwin", `${rec.probability.pwin}%${rec.probability.pwinSource === "stage" ? " (stage default)" : ""}`, 40);
+      add("pGo", `${rec.probability.pgo}%${rec.probability.pgoSource === "default" ? " (default)" : ""}`, 40);
+    }
+    if (typeof rec.weightedValue === "number" && rec.weightedValue > 0) add("Weighted value", fmtMoney(rec.weightedValue), 30);
     add("Contract type", rec.contractType, 80);
     add("Owner", teamName(rec.owner), 120);
     if (clientsEnabled && enriched.client_name) {
