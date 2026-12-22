@@ -784,6 +784,22 @@
       "created": "@-34",
       "closed": "",
       "stageEntered": "@-6",
+      "psc": "D310",
+      "office": "Office of Example IT Services",
+      "placeOfPerformance": "Washington, DC",
+      "popStart": "@120",
+      "popEnd": "@1945",
+      "ceilingValue": "60000000",
+      "recompete": "Recompete",
+      "incumbentContract": "SAMPLE-SD-0001",
+      "rfiDate": "@-95",
+      "draftRfpDate": "@-60",
+      "rfpDate": "@-30",
+      "awardDate": "@75",
+      "competitors": [
+        "Sample Systems Group",
+        "Demo Federal Solutions"
+      ],
       "history": [
         {
           "d": "@-6",
@@ -831,6 +847,20 @@
       "totalValue": "12500000",
       "created": "@-27",
       "closed": "",
+      "psc": "R408",
+      "office": "Example Acquisition Division",
+      "placeOfPerformance": "Arlington, VA",
+      "popStart": "@150",
+      "popEnd": "@1975",
+      "ceilingValue": "15000000",
+      "recompete": "New work",
+      "rfiDate": "@-40",
+      "draftRfpDate": "@-12",
+      "rfpDate": "@3",
+      "awardDate": "@100",
+      "competitors": [
+        "Illustrative Consulting LLC"
+      ],
       "history": [
         {
           "d": "@-5",
@@ -878,6 +908,12 @@
       "notes": "Large scope. Considering a sub role under a larger prime.",
       "created": "@-21",
       "closed": "",
+      "psc": "D399",
+      "office": "Demo Programs Analytics Branch",
+      "recompete": "Recompete",
+      "incumbentContract": "SAMPLE-DA-0042",
+      "rfiDate": "@-20",
+      "awardDate": "@140",
       "history": [
         {
           "d": "@-9",
@@ -920,6 +956,19 @@
       "notes": "Submitted on time. Clarification questions expected this week.",
       "created": "@-52",
       "closed": "",
+      "psc": "7030",
+      "office": "Placeholder Logistics IT Office",
+      "placeOfPerformance": "Norfolk, VA",
+      "popStart": "@60",
+      "popEnd": "@790",
+      "recompete": "Recompete",
+      "incumbentContract": "SAMPLE-FIT-0007",
+      "rfpDate": "@-45",
+      "awardDate": "@40",
+      "competitors": [
+        "Example Legacy Corp.",
+        "Sample Integrators Inc."
+      ],
       "history": [
         {
           "d": "@-8",
@@ -967,6 +1016,14 @@
       "notes": "Partner brings the instructional design team. Still need final learner counts from the customer.",
       "created": "@-40",
       "closed": "",
+      "psc": "U008",
+      "office": "Illustrative Training Office",
+      "placeOfPerformance": "Remote",
+      "popStart": "@90",
+      "popEnd": "@820",
+      "recompete": "New work",
+      "rfpDate": "@-21",
+      "awardDate": "@60",
       "history": [
         {
           "d": "@-4",
@@ -1044,6 +1101,17 @@
       "notes": "Follow-on to the radio network sustainment task order. Customer wants faster depot turnaround.",
       "created": "@-30",
       "closed": "",
+      "psc": "J058",
+      "office": "Field Communications Sustainment Branch",
+      "placeOfPerformance": "San Diego, CA",
+      "recompete": "Recompete",
+      "incumbentContract": "SAMPLE-BPA-0012-TO3",
+      "draftRfpDate": "@-25",
+      "rfpDate": "@-2",
+      "awardDate": "@120",
+      "competitors": [
+        "Demo Radio Services"
+      ],
       "history": [
         {
           "d": "@-12",
@@ -1160,6 +1228,12 @@
       "notes": "Orals expected if shortlisted.",
       "created": "@-45",
       "closed": "",
+      "psc": "R707",
+      "office": "Example Standards Contracting Office",
+      "placeOfPerformance": "Gaithersburg, MD",
+      "recompete": "New work",
+      "rfpDate": "@-35",
+      "awardDate": "@30",
       "history": [
         {
           "d": "@-4",
@@ -1235,6 +1309,15 @@
       "notes": "Need a partner with grants platform experience.",
       "created": "@-13",
       "closed": "",
+      "psc": "D302",
+      "office": "Grants Systems Division",
+      "recompete": "Recompete",
+      "incumbentContract": "SAMPLE-GM-0099",
+      "rfiDate": "@-10",
+      "awardDate": "@180",
+      "competitors": [
+        "Example Legacy Corp."
+      ],
       "history": [
         {
           "d": "@-13",

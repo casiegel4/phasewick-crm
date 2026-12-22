@@ -47,15 +47,28 @@ export const TARGETS: Record<ImportKind, ImportTarget[]> = {
     { key: "role", label: "Role (Prime or Sub)", synonyms: ["role", "prime/sub", "prime or sub"] },
     { key: "vehicle", label: "Vehicle", synonyms: ["vehicle", "contract vehicle"] },
     { key: "stage", label: "Stage", synonyms: ["stage", "status", "phase", "pipeline stage"] },
-    { key: "due", label: "Due / award date (YYYY-MM-DD)", synonyms: ["due", "due date", "proposal due", "response due", "award date", "expected award", "est award date", "close date"] },
+    { key: "due", label: "Response due date (YYYY-MM-DD)", synonyms: ["due", "due date", "proposal due", "response due", "close date"] },
     { key: "qaCutoff", label: "Q&A cutoff (YYYY-MM-DD)", synonyms: ["qa cutoff", "q&a cutoff", "questions due", "q&a due"] },
-    { key: "totalValue", label: "TCV / Total value ($)", synonyms: ["tcv", "total value", "total contract value", "value", "contract value", "ceiling", "est value", "estimated value", "value ($)"] },
+    { key: "totalValue", label: "TCV / Total value ($)", synonyms: ["tcv", "total value", "total contract value", "value", "contract value", "est value", "estimated value", "value ($)"] },
+    { key: "ceilingValue", label: "Ceiling ($)", synonyms: ["ceiling", "ceiling value", "contract ceiling", "ceiling ($)"] },
     { key: "shareValue", label: "Work-share value ($)", synonyms: ["share value", "work share", "work-share", "our share"] },
     { key: "targetPct", label: "Target % (0-100)", synonyms: ["target %", "target pct", "target percent", "pwin", "win probability", "probability"] },
     { key: "contractType", label: "Contract type (Standard, IDIQ, GWAC, Unfunded)", synonyms: ["contract type", "funding type", "contract / funding type"] },
     { key: "priority", label: "Priority (High, Medium, Low)", synonyms: ["priority"] },
     { key: "owner", label: "Owner (team id or name)", synonyms: ["owner", "capture lead", "bd lead", "lead", "assigned to"] },
     { key: "incumbent", label: "Incumbent", synonyms: ["incumbent"] },
+    { key: "psc", label: "PSC", synonyms: ["psc", "psc code", "product service code", "classification code"] },
+    { key: "office", label: "Office / sub-agency", synonyms: ["office", "sub-agency", "sub agency", "subagency", "contracting office", "buying office"] },
+    { key: "placeOfPerformance", label: "Place of performance", synonyms: ["place of performance", "pop location", "location", "performance location"] },
+    { key: "popStart", label: "Period of performance start (YYYY-MM-DD)", synonyms: ["pop start", "period of performance start", "performance start", "start date"] },
+    { key: "popEnd", label: "Period of performance end (YYYY-MM-DD)", synonyms: ["pop end", "period of performance end", "performance end", "end date"] },
+    { key: "recompete", label: "New work or recompete", synonyms: ["recompete", "new or recompete", "new/recompete", "competition type"] },
+    { key: "incumbentContract", label: "Contract being recompeted", synonyms: ["incumbent contract", "current contract", "contract being replaced", "predecessor contract"] },
+    { key: "rfiDate", label: "RFI date (YYYY-MM-DD)", synonyms: ["rfi date", "rfi release", "sources sought date"] },
+    { key: "draftRfpDate", label: "Draft RFP date (YYYY-MM-DD)", synonyms: ["draft rfp", "draft rfp date", "draft rfp release"] },
+    { key: "rfpDate", label: "Final RFP date (YYYY-MM-DD)", synonyms: ["rfp date", "final rfp", "final rfp date", "rfp release", "rfp release date"] },
+    { key: "awardDate", label: "Expected award date (YYYY-MM-DD)", synonyms: ["award date", "expected award", "expected award date", "est award date", "estimated award date", "anticipated award"] },
+    { key: "competitors", label: "Competitors (separate with ;)", synonyms: ["competitors", "competition", "known competitors"], list: true },
     { key: "notes", label: "Notes", synonyms: ["notes", "note", "comments", "description", "summary"] }
   ]
 };
@@ -274,6 +287,9 @@ export function buildPreview(
       if (raw.priority) raw.priority = matchChoice(["High", "Medium", "Low"], raw.priority);
       if (raw.due) raw.due = normalizeDateCell(raw.due);
       if (raw.qaCutoff) raw.qaCutoff = normalizeDateCell(raw.qaCutoff);
+      for (const k of ["popStart", "popEnd", "rfiDate", "draftRfpDate", "rfpDate", "awardDate"]) if (raw[k]) raw[k] = normalizeDateCell(raw[k]);
+      if (raw.ceilingValue) raw.ceilingValue = String(raw.ceilingValue).replace(/^'/, "");
+      if (raw.recompete) raw.recompete = /^(y|yes|true|recompete)$/i.test(raw.recompete.trim()) ? "Recompete" : /^(n|no|false|new|new work)$/i.test(raw.recompete.trim()) ? "New work" : raw.recompete;
       if (raw.totalValue) raw.totalValue = String(raw.totalValue).replace(/^'/, "");
       if (raw.shareValue) raw.shareValue = String(raw.shareValue).replace(/^'/, "");
       if (raw.targetPct) raw.targetPct = String(raw.targetPct).replace(/^'/, "");

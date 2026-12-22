@@ -6,7 +6,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { activityScope, diff, logActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, cleanInput, insert, newId } from "./records.js";
+import { COLLECTIONS, PSC, can, cleanInput, insert, newId } from "./records.js";
 import type { Helpers } from "./features.js";
 import { localToday } from "./scoring.js";
 
@@ -133,7 +133,16 @@ const ERROR_TEXT: Record<string, string> = {
 };
 export const samErrorText = (code: string) => ERROR_TEXT[code] ?? `SAM.gov returned an error (HTTP ${code.replace(/^http_/, "")}).`;
 
-interface Notice { noticeId: string; title: string; solicitationNumber: string; agency: string; postedDate: string; type: string; setAsideCode: string; setAsideLabel: string; deadline: string; naics: string }
+interface Notice { noticeId: string; title: string; solicitationNumber: string; agency: string; office: string; postedDate: string; type: string; setAsideCode: string; setAsideLabel: string; deadline: string; naics: string; psc: string; place: string }
+
+/** "City, ST" (or "City, Country") from a notice's placeOfPerformance object; empty when SAM.gov gives none. */
+function placeOf(pop: any, scrub: (v: unknown) => string): string {
+  if (!pop || typeof pop !== "object") return "";
+  const part = (o: any) => (o && typeof o === "object" ? scrub(o.name) || scrub(o.code) : scrub(o));
+  const city = part(pop.city), state = pop.state && typeof pop.state === "object" ? scrub(pop.state.code) || scrub(pop.state.name) : scrub(pop.state);
+  const country = pop.country && typeof pop.country === "object" ? scrub(pop.country.code) : scrub(pop.country);
+  return [city, state || (country && country !== "USA" ? country : "")].map(x => x.trim()).filter(Boolean).join(", ");
+}
 
 /** One request to the Opportunities API. Returns the notices (only the fields the app reads, key scrubbed) or an error code. */
 async function fetchNotices(deps: SamDeps, key: string, params: Record<string, string>): Promise<{ notices: Notice[]; total: number } | { code: SamErrorCode }> {
@@ -154,6 +163,7 @@ async function fetchNotices(deps: SamDeps, key: string, params: Record<string, s
     const path = scrub(o.fullParentPathName || o.department).split(".").map(s => s.trim()).filter(Boolean);
     return {
       noticeId: scrub(o.noticeId), title: scrub(o.title), solicitationNumber: scrub(o.solicitationNumber), agency: path.slice(0, 2).join(" / "),
+      office: path.slice(2).join(" / ") || scrub(o.office), psc: scrub(o.classificationCode).trim().toUpperCase(), place: placeOf(o.placeOfPerformance, scrub),
       postedDate: scrub(o.postedDate).slice(0, 10), type: scrub(o.type), setAsideCode: scrub(o.typeOfSetAside), setAsideLabel: scrub(o.typeOfSetAsideDescription),
       deadline: scrub(o.responseDeadLine).slice(0, 10), naics: scrub(o.naicsCode)
     };
@@ -172,7 +182,8 @@ function noticeToPursuit(n: Notice) {
     link,
     input: {
       title: n.title.slice(0, 200) || `SAM.gov notice ${n.noticeId}`, agency: n.agency.slice(0, 160), solicitation: n.solicitationNumber.slice(0, 60),
-      naics: /^\d{6}$/.test(n.naics) ? n.naics : "", type: NOTICE_TYPES[n.type] ?? "", setAside, due: realDate(n.deadline) ? n.deadline : "", notes: notes.slice(0, 4000)
+      naics: /^\d{6}$/.test(n.naics) ? n.naics : "", type: NOTICE_TYPES[n.type] ?? "", setAside, due: realDate(n.deadline) ? n.deadline : "", notes: notes.slice(0, 4000),
+      office: n.office.slice(0, 160), placeOfPerformance: n.place.slice(0, 200), psc: PSC.test(n.psc) ? n.psc : ""
     }
   };
 }

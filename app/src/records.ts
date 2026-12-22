@@ -17,13 +17,17 @@ export const CONTACT_KINDS = ["Government", "Partner"];
 const PRIORITIES = ["High", "Medium", "Low"];
 const BIDS = ["Pending", "Bid", "No-bid"];
 const PURSUIT_ROLES = ["Prime", "Sub"];
+/** Whether a pursuit is new work or a recompete of an existing contract. Empty means not known yet. */
+export const RECOMPETE = ["New work", "Recompete"];
+/** Product Service Code: four letters or digits, e.g. D302, R425, 7030. Stored in capitals. */
+export const PSC = /^[A-Z0-9]{4}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 type Kind = "str" | "list";
 type Ref = "partners" | "contacts" | "team";
 /** `ref` marks a field whose values must be ids of existing rows in that table (checked when cleanInput gets a db).
  * `url` accepts only absolute http(s) links; `money` a non-negative dollar amount, stored as plain number text; `email` an email address. */
-interface Field { key: string; col: string; kind: Kind; max?: number; oneOf?: string[]; required?: boolean; date?: boolean; ref?: Ref; url?: boolean; money?: boolean; pct?: boolean; email?: boolean }
+interface Field { key: string; col: string; kind: Kind; max?: number; oneOf?: string[]; required?: boolean; date?: boolean; ref?: Ref; url?: boolean; money?: boolean; pct?: boolean; email?: boolean; psc?: boolean }
 export interface Collection { name: "partners" | "contacts" | "pursuits"; entity: string; prefix: string; fields: Field[]; label: (r: any) => string }
 
 const f = (key: string, opts: Partial<Field> = {}): Field => ({ key, col: key.replace(/[A-Z]/g, c => "_" + c.toLowerCase()), kind: "str", max: 2000, ...opts });
@@ -49,7 +53,11 @@ export const COLLECTIONS: Record<Collection["name"], Collection> = {
       f("partners", { kind: "list", ref: "partners" }), f("contacts", { kind: "list", ref: "contacts" }), f("stage", { oneOf: STAGES }), f("owner", { max: 20, ref: "team" }), f("priority", { oneOf: PRIORITIES }),
       f("due", { date: true }), f("qaCutoff", { date: true }), f("bid", { oneOf: BIDS }), f("bidReason", { max: 1000 }), f("incumbent", { max: 160 }), f("notes", { max: 4000 }),
       f("sharepoint", { max: 2000, url: true }), f("totalValue", { max: 20, money: true }), f("shareValue", { max: 20, money: true }), f("contractType", { oneOf: CONTRACT_TYPES }), f("targetPct", { max: 10, pct: true }),
-      f("created", { date: true }), f("closed", { date: true }), f("stageEntered", { date: true })]
+      f("created", { date: true }), f("closed", { date: true }), f("stageEntered", { date: true }),
+      // Capture fields (045_capture_fields.sql)
+      f("psc", { max: 10, psc: true }), f("office", { max: 160 }), f("placeOfPerformance", { max: 200 }), f("popStart", { date: true }), f("popEnd", { date: true }),
+      f("ceilingValue", { max: 20, money: true }), f("recompete", { oneOf: RECOMPETE }), f("incumbentContract", { max: 60 }),
+      f("rfiDate", { date: true }), f("draftRfpDate", { date: true }), f("rfpDate", { date: true }), f("awardDate", { date: true }), f("competitors", { kind: "list" })]
   }
 };
 
@@ -111,10 +119,12 @@ export function cleanInput(c: Collection, input: any, partial = false, db?: DB, 
       continue;
     }
     v = v == null ? "" : String(v).trim();
+    if (fd.psc) v = v.toUpperCase();
     if (fd.required && !v) errors[fd.key] = "Required.";
     else if (fd.max && v.length > fd.max) errors[fd.key] = `Keep it under ${fd.max} characters.`;
     else if (v && fd.oneOf && !fd.oneOf.includes(v)) errors[fd.key] = `Must be one of: ${fd.oneOf.join(", ")}.`;
     else if (v && fd.date && !ISO.test(v)) errors[fd.key] = "Use a YYYY-MM-DD date.";
+    else if (v && fd.psc && !PSC.test(v)) errors[fd.key] = "A PSC is four letters or digits, like D302 or 7030.";
     else if (v && fd.url && !isHttpUrl(v)) errors[fd.key] = "Use a full link that starts with https:// or http://.";
     else if (v && fd.money && cleanMoney(v) === null) errors[fd.key] = "Enter a dollar amount, like 1250000 or 1,250,000.50.";
     else if (v && fd.pct && cleanPct(v) === null) errors[fd.key] = "Enter a percentage from 0 to 100.";
@@ -127,12 +137,32 @@ export function cleanInput(c: Collection, input: any, partial = false, db?: DB, 
     Object.assign(errors, custom.errors);
     values.custom = custom.values;
   }
+  if (c.name === "pursuits") Object.assign(errors, pursuitRuleErrors(values, errors));
   if (!partial) {
     if (c.name === "partners") { values.type ||= "Sub"; values.ta ||= "Not started"; values.nda ||= "Not started"; }
     if (c.name === "contacts") values.kind ||= "Government";
     if (c.name === "pursuits") { values.stage ||= "Identified"; values.role ||= "Prime"; values.priority ||= "Medium"; values.bid ||= "Pending"; values.route ||= "Own bid"; values.targetPct ||= DEFAULT_TARGET_PCT; }
   }
   return { values, errors };
+}
+
+/**
+ * Checks between pursuit fields: the period of performance must not end before it starts, and the ceiling must not be
+ * below the estimated total value. Looks only at fields present in `values` (on an edit, pass the merged record and,
+ * as `touched`, the fields the edit sends) and skips a field that already has its own error.
+ */
+export function pursuitRuleErrors(values: Record<string, any>, have: Record<string, string> = {}, touched?: Record<string, any>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const ok = (k: string) => !have[k] && typeof values[k] === "string" && values[k] !== "";
+  const hit = (...keys: string[]) => !touched || keys.some(k => k in touched);
+  if (hit("popStart", "popEnd") && ok("popStart") && ok("popEnd") && ISO.test(values.popStart) && ISO.test(values.popEnd) && values.popEnd < values.popStart) {
+    errors.popEnd = "The period of performance ends before it starts.";
+  }
+  if (hit("ceilingValue", "totalValue") && ok("ceilingValue") && ok("totalValue")) {
+    const ceiling = Number(cleanMoney(values.ceilingValue)), total = Number(cleanMoney(values.totalValue));
+    if (Number.isFinite(ceiling) && Number.isFinite(total) && ceiling > 0 && ceiling < total) errors.ceilingValue = "The ceiling is lower than the estimated total contract value.";
+  }
+  return errors;
 }
 
 export const list = (db: DB, c: Collection) => db.prepare(`SELECT * FROM ${c.name} ORDER BY created_at DESC, rowid DESC`).all().map(r => fromRow(c, r));
@@ -300,6 +330,11 @@ export function applyRecordEdit(db: DB, c: Collection, user: SessionUser, actor:
   const { values, errors } = cleanInput(c, withoutServerFields(c, rawBody), true, db, before.custom);
   if (Object.keys(errors).length) return { status: 400, error: "Please fix the highlighted fields.", fields: errors };
   const merged = { ...before, ...values };
+  if (c.name === "pursuits") {
+    // Only the rules this edit touches, so an older record that breaks a rule can still get unrelated edits.
+    const rules = pursuitRuleErrors(merged, {}, values);
+    if (Object.keys(rules).length) return { status: 400, error: "Please fix the highlighted fields.", fields: rules };
+  }
   if (c.name === "pursuits") stampStageChange(before, values, merged, todayStr);
   const fieldKeys = c.fields.map(f => f.key);
   const changes = { ...diff(before, merged, fieldKeys), ...(values.custom ? customDiff(loadDefs(db, c.name), before.custom, values.custom) : {}) };

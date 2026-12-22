@@ -35,7 +35,7 @@ interface Spec { label: string; table: string; cols: string[]; primary: string; 
 const SPECS: Record<"pursuits" | "partners" | "contacts", Spec> = {
   pursuits: {
     label: "Pursuits", table: "pursuits", primary: "title", select: "id, title, agency, stage, solicitation",
-    cols: ["title", "agency", "solicitation", "naics", "vehicle", "incumbent", "notes"], order: "title",
+    cols: ["title", "agency", "solicitation", "naics", "vehicle", "incumbent", "notes", "office", "psc", "incumbent_contract", "competitors"], order: "title",
     map: r => ({ id: r.id, title: r.title, sub: [r.agency, r.stage].filter(Boolean).join(" · "), href: `#/pursuit/${encodeURIComponent(r.id)}` })
   },
   partners: {
