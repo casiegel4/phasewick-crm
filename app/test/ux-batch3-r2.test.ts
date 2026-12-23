@@ -103,17 +103,18 @@ const stepLabels = (dlg: El) => dlg.querySelectorAll(".form-step-li").filter(li 
 const current = (dlg: El) => panes(dlg).findIndex(p => !p.hidden);
 
 // ---------- stepped New pursuit ----------
-test("New pursuit: step 1 is the basics in P6 order (Title, Client, Stage, Owner, Due); later fields sit on later steps", () => {
+test("New pursuit: step 1 is the basics in P6 order (Title, Client, Stage, Owner, Due, then Expected award); later fields sit on later steps", () => {
   const x = loadApp();
   const pf = loadPursuitForm(x, { custom: true });
   const dlg = pf.open();
   assert.ok(dlg.querySelector("form.form-stepped"));
   assert.deepEqual(stepLabels(dlg), ["Basics", "Partners", "Money", "More details"], "four steps, no OTA step");
   const p = panes(dlg);
-  assert.deepEqual(fieldsIn(p[0]), ["title", "client_id", "stage", "owner", "due"], "P6 order unchanged on the basics step");
+  assert.deepEqual(fieldsIn(p[0]), ["title", "client_id", "stage", "owner", "due", "awardDate"], "P6 order on the basics step, with the expected award date last");
   assert.deepEqual(fieldsIn(p[1]), ["role", "route", "vehicle", "prime", "partners", "contacts"]);
-  assert.deepEqual(fieldsIn(p[2]), ["contractType", "totalValue", "shareValue", "targetPct"]);
-  for (const f of ["agency", "solicitation", "naics", "type", "setAside", "qaCutoff", "sharepoint", "priority", "bid", "bidReason", "incumbent", "notes", "custom.region"]) {
+  assert.deepEqual(fieldsIn(p[2]), ["contractType", "totalValue", "ceilingValue", "shareValue", "targetPct", "pwin", "pgo"]);
+  for (const f of ["agency", "solicitation", "naics", "type", "setAside", "qaCutoff", "sharepoint", "priority", "bid", "bidReason", "incumbent", "notes", "custom.region",
+    "office", "psc", "placeOfPerformance", "popStart", "popEnd", "recompete", "competitors", "rfiDate", "draftRfpDate", "rfpDate"]) {
     assert.ok(fieldsIn(p[3]).includes(f), `${f} still reachable on More details`);
   }
   assert.equal(current(dlg), 0);

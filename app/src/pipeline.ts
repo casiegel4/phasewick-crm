@@ -105,6 +105,48 @@ export function valuation(p: { role?: string; contractType?: string; totalValue?
   return sub ? { value: n, placeholder: false, basis: "share", reason: "Sub effort: our work-share value." } : { value: n, placeholder: false, basis: "total", reason: "Prime effort: total contract value." };
 }
 
+// ---------- Pwin, pGo and the forecast ----------
+/** Pwin used when a pursuit has none set: a rough probability of win for each stage, rising as the pursuit advances. */
+export const STAGE_PWIN: Record<string, number> = {
+  Identified: 10, Qualifying: 15, Capture: 25, Proposal: 35, Submitted: 40, "Pending Award": 50, Won: 100, Lost: 0, "No-bid": 0
+};
+
+export interface Probability { pwin: number; pwinSource: "set" | "stage"; pgo: number; pgoSource: "set" | "default" }
+
+/**
+ * The Pwin and pGo a forecast uses for one pursuit. A Pwin typed on the pursuit wins; otherwise the stage default. A typed
+ * pGo wins; otherwise 100%, or 0% when the bid decision or the stage is No-bid. Won and Lost always count as 100% and 0% Pwin,
+ * because the outcome is known.
+ */
+export function probabilityOf(p: { stage?: string; bid?: string; pwin?: unknown; pgo?: unknown }): Probability {
+  const stage = String(p.stage || "");
+  const typed = (v: unknown) => { const c = cleanPct(String(v ?? "").trim()); return c === null || String(v ?? "").trim() === "" ? null : Number(c); };
+  const setPwin = typed(p.pwin), setPgo = typed(p.pgo);
+  const known = stage === "Won" ? 100 : stage === "Lost" ? 0 : null;
+  const pwin = known ?? setPwin ?? STAGE_PWIN[stage] ?? 0;
+  const pwinSource = known === null && setPwin !== null ? "set" : "stage";
+  const noBid = p.bid === "No-bid" || stage === "No-bid";
+  const pgo = setPgo ?? (noBid ? 0 : 100);
+  return { pwin, pwinSource, pgo, pgoSource: setPgo !== null ? "set" : "default" };
+}
+
+/** Weighted value = value used x Pwin x pGo, rounded to cents. A $1 placeholder always weighs 0. */
+export function weightedValue(p: { stage?: string; bid?: string; pwin?: unknown; pgo?: unknown; role?: string; contractType?: string; totalValue?: unknown; shareValue?: unknown }): number {
+  const v = valuation(p);
+  if (v.placeholder) return 0;
+  const pr = probabilityOf(p);
+  return Math.round(v.value * (pr.pwin / 100) * (pr.pgo / 100) * 100) / 100;
+}
+
+export interface ForecastDate { date: string; basis: "award" | "due" | "none" }
+/** The date revenue is forecast on: the expected award date, else the response due date (a fallback), else none. */
+export function forecastDateOf(p: { awardDate?: unknown; due?: unknown }): ForecastDate {
+  const award = String(p.awardDate ?? "").trim(), due = String(p.due ?? "").trim();
+  if (ISO.test(award)) return { date: award, basis: "award" };
+  if (ISO.test(due)) return { date: due, basis: "due" };
+  return { date: "", basis: "none" };
+}
+
 // ---------- links ----------
 /** Absolute http(s) links only: no javascript:, data:, relative paths or other schemes, and nothing with spaces or control characters. */
 export function isHttpUrl(v: string): boolean {

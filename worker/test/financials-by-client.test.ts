@@ -65,10 +65,10 @@ test("Worker: FINANCIALS_BY_CLIENT_ENABLED on: per-client filtering, unassigned,
 
   const alphaOpen = (await a.get(`/api/financials?period=fy&clientId=${cAlpha.id}`)).json();
   assert.deepEqual(alphaOpen.client, { id: cAlpha.id, name: "Fictional Alpha Corp" });
-  assert.deepEqual(alphaOpen.totals, { count: 2, tcv: 3000000, targetDollars: 600000, placeholders: 1 });
+  assert.deepEqual(alphaOpen.totals, { count: 2, tcv: 3000000, targetDollars: 600000, weighted: 750000, placeholders: 1, dueFallbacks: 2 });
 
   const alphaAll = (await a.get(`/api/financials?period=fy&closed=1&clientId=${cAlpha.id}`)).json();
-  assert.deepEqual(alphaAll.totals, { count: 3, tcv: 4000000, targetDollars: 700000, placeholders: 1 });
+  assert.deepEqual(alphaAll.totals, { count: 3, tcv: 4000000, targetDollars: 700000, weighted: 1750000, placeholders: 1, dueFallbacks: 3 });
 
   const unass = (await a.get("/api/financials?period=fy&clientId=unassigned")).json();
   assert.deepEqual(unass.client, { id: null, name: "Unassigned" });
@@ -82,8 +82,8 @@ test("Worker: FINANCIALS_BY_CLIENT_ENABLED on: per-client filtering, unassigned,
   for (let i = 1; i < rows.length; i++) {
     assert.ok(rows[i - 1].tcv >= rows[i].tcv);
   }
-  assert.deepEqual(rows.find(r => r.clientId === cBeta.id), { clientId: cBeta.id, clientName: "Fictional Beta Labs", count: 1, tcv: 5000000, targetDollars: 500000, placeholders: 0 });
-  assert.deepEqual(rows.find(r => r.clientId === cAlpha.id), { clientId: cAlpha.id, clientName: "Fictional Alpha Corp", count: 2, tcv: 3000000, targetDollars: 600000, placeholders: 1 });
+  assert.deepEqual(rows.find(r => r.clientId === cBeta.id), { clientId: cBeta.id, clientName: "Fictional Beta Labs", count: 1, tcv: 5000000, targetDollars: 500000, weighted: 1250000, placeholders: 0 });
+  assert.deepEqual(rows.find(r => r.clientId === cAlpha.id), { clientId: cAlpha.id, clientName: "Fictional Alpha Corp", count: 2, tcv: 3000000, targetDollars: 600000, weighted: 750000, placeholders: 1 });
 
   // Member isolation & Viewer read
   assert.equal((await m.get(`/api/financials?period=fy&clientId=${cAlpha.id}`)).statusCode, 404);

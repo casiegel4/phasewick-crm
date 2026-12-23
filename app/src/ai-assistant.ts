@@ -262,8 +262,25 @@ export function buildAssistantContext(
     add("Bid decision", rec.bid, 20);
     add("Bid reason", rec.bidReason, 1000);
     add("Incumbent", rec.incumbent, 160);
+    add("New work or recompete", rec.recompete, 20);
+    add("Contract being recompeted", rec.incumbentContract, 60);
+    add("Competitors", Array.isArray(rec.competitors) ? rec.competitors.join("; ") : "", 600);
+    add("Office", rec.office, 160);
+    add("PSC", rec.psc, 10);
+    add("Place of performance", rec.placeOfPerformance, 200);
+    add("Period of performance", rec.popStart || rec.popEnd ? `${rec.popStart || "?"} to ${rec.popEnd || "?"}` : "", 40);
+    add("RFI date", rec.rfiDate, 20);
+    add("Draft RFP date", rec.draftRfpDate, 20);
+    add("Final RFP date", rec.rfpDate, 20);
+    add("Expected award date", rec.awardDate, 20);
     add("Value", fmtValuation(rec), 80);
+    add("Ceiling", rec.ceilingValue ? `$${rec.ceilingValue}` : "", 30);
     add("Target %", rec.targetPct ? `${rec.targetPct}%` : "", 20);
+    if (rec.probability) {
+      add("Pwin", `${rec.probability.pwin}%${rec.probability.pwinSource === "stage" ? " (stage default)" : ""}`, 40);
+      add("pGo", `${rec.probability.pgo}%${rec.probability.pgoSource === "default" ? " (default)" : ""}`, 40);
+    }
+    if (typeof rec.weightedValue === "number" && rec.weightedValue > 0) add("Weighted value", fmtMoney(rec.weightedValue), 30);
     add("Contract type", rec.contractType, 80);
     add("Owner", teamName(rec.owner), 120);
     if (clientsEnabled && enriched.client_name) {

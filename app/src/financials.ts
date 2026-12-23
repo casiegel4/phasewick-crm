@@ -1,11 +1,12 @@
 // Financials bucketing by month, calendar quarter, calendar year, and US federal fiscal year (Oct 1 - Sep 30).
-// Pursuits are bucketed by their `due` date (Response due / expected award/due date); undated pursuits land in "undated".
+// Pursuits are bucketed by their forecast date: the expected award date, or the response due date when no award date is
+// set (counted as `dueFallbacks`); pursuits with neither land in "undated".
 // Shared by app/src/app.ts and worker/src/app.ts.
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import type { Helpers } from "./features.js";
 import { COLLECTIONS, can, canSeePursuit, list } from "./records.js";
-import { OPEN_STAGES, computeTargetDollars, valuation } from "./pipeline.js";
+import { OPEN_STAGES, computeTargetDollars, forecastDateOf, valuation, weightedValue } from "./pipeline.js";
 import { canSeeClient, getClientRow, listVisibleClients } from "./clients.js";
 
 export const FINANCIAL_PERIODS = ["month", "quarter", "year", "fy"] as const;
@@ -73,41 +74,49 @@ export interface FinancialBucket {
   count: number;
   tcv: number;
   targetDollars: number;
+  /** Value used x Pwin x pGo. */
+  weighted: number;
   placeholders: number;
+  /** Pursuits in this bucket that have no expected award date and are placed by their response due date. */
+  dueFallbacks: number;
 }
 
 export interface FinancialSummary {
   period: FinancialPeriod;
-  dateField: "due";
+  dateField: "awardDate";
+  fallbackDateField: "due";
   includeClosed: boolean;
-  totals: { count: number; tcv: number; targetDollars: number; placeholders: number };
+  totals: { count: number; tcv: number; targetDollars: number; weighted: number; placeholders: number; dueFallbacks: number };
   buckets: FinancialBucket[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * Aggregates pursuit TCV (valued under valuation()) and computed target dollars into chronological buckets
- * using the pursuit's `due` date. Undated pursuits are placed last. $1 placeholders are counted in `placeholders`
- * and never added to `tcv` or `targetDollars`.
+ * Aggregates pursuit TCV (valued under valuation()), computed target dollars and weighted value (Pwin x pGo) into
+ * chronological buckets by the pursuit's forecast date: its expected award date, or its response due date when no award
+ * date is set (counted in `dueFallbacks`). Undated pursuits are placed last. $1 placeholders are counted in
+ * `placeholders` and never added to `tcv`, `targetDollars` or `weighted`.
  */
 export function aggregateFinancials(
-  pursuits: Array<{ stage?: string; role?: string; contractType?: string; totalValue?: unknown; shareValue?: unknown; targetPct?: unknown; due?: unknown }>,
+  pursuits: Array<{ stage?: string; bid?: string; role?: string; contractType?: string; totalValue?: unknown; shareValue?: unknown; targetPct?: unknown; pwin?: unknown; pgo?: unknown; due?: unknown; awardDate?: unknown }>,
   period: FinancialPeriod,
   opts: { includeClosed?: boolean } = {}
 ): FinancialSummary {
   const includeClosed = !!opts.includeClosed;
   const map = new Map<string, FinancialBucket>();
-  let totalCount = 0, totalTcv = 0, totalTarget = 0, totalPlaceholders = 0;
+  let totalCount = 0, totalTcv = 0, totalTarget = 0, totalWeighted = 0, totalPlaceholders = 0, totalFallbacks = 0;
 
   for (const p of pursuits) {
     if (!includeClosed && !OPEN_STAGES.includes(String(p.stage || ""))) continue;
-    const b = bucketOf(p.due, period);
+    const when = forecastDateOf(p);
+    const b = bucketOf(when.date, period);
     let row = map.get(b.key);
     if (!row) {
-      row = { key: b.key, label: b.label, count: 0, tcv: 0, targetDollars: 0, placeholders: 0 };
+      row = { key: b.key, label: b.label, count: 0, tcv: 0, targetDollars: 0, weighted: 0, placeholders: 0, dueFallbacks: 0 };
       map.set(b.key, row);
     }
+    if (when.basis === "due") { row.dueFallbacks++; totalFallbacks++; }
     const v = valuation(p);
     const td = computeTargetDollars(p);
     row.count++;
@@ -116,22 +125,26 @@ export function aggregateFinancials(
       row.placeholders++;
       totalPlaceholders++;
     } else {
+      const w = weightedValue(p);
       row.tcv += v.value;
       row.targetDollars += td;
+      row.weighted += w;
       totalTcv += v.value;
       totalTarget += td;
+      totalWeighted += w;
     }
   }
 
   const buckets = [...map.values()]
     .sort((a, b) => (a.key === "undated" ? 1 : b.key === "undated" ? -1 : a.key.localeCompare(b.key)))
-    .map(r => ({ ...r, tcv: round2(r.tcv), targetDollars: round2(r.targetDollars) }));
+    .map(r => ({ ...r, tcv: round2(r.tcv), targetDollars: round2(r.targetDollars), weighted: round2(r.weighted) }));
 
   return {
     period,
-    dateField: "due",
+    dateField: "awardDate",
+    fallbackDateField: "due",
     includeClosed,
-    totals: { count: totalCount, tcv: round2(totalTcv), targetDollars: round2(totalTarget), placeholders: totalPlaceholders },
+    totals: { count: totalCount, tcv: round2(totalTcv), targetDollars: round2(totalTarget), weighted: round2(totalWeighted), placeholders: totalPlaceholders, dueFallbacks: totalFallbacks },
     buckets
   };
 }
@@ -142,6 +155,7 @@ export interface ClientFinancialTotal {
   count: number;
   tcv: number;
   targetDollars: number;
+  weighted: number;
   placeholders: number;
 }
 
@@ -233,6 +247,7 @@ export function registerFinancialsRoutes(
           count: agg.totals.count,
           tcv: agg.totals.tcv,
           targetDollars: agg.totals.targetDollars,
+          weighted: agg.totals.weighted,
           placeholders: agg.totals.placeholders
         });
       }
@@ -245,6 +260,7 @@ export function registerFinancialsRoutes(
             count: agg.totals.count,
             tcv: agg.totals.tcv,
             targetDollars: agg.totals.targetDollars,
+            weighted: agg.totals.weighted,
             placeholders: agg.totals.placeholders
           });
         }
@@ -252,7 +268,8 @@ export function registerFinancialsRoutes(
       rows.sort((a, b) => (b.tcv - a.tcv) || a.clientName.localeCompare(b.clientName));
       return {
         period: rawPeriod as FinancialPeriod,
-        dateField: "due" as const,
+        dateField: "awardDate" as const,
+        fallbackDateField: "due" as const,
         includeClosed,
         clients: rows
       };

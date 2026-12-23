@@ -170,7 +170,7 @@ test("Worker: backup round-trip includes contacts.client_id; old backup without 
 
   // 036_contact_linkedin.sql is newer still, so a backup this old predates it too.
   const oldBackup = JSON.parse(JSON.stringify(backup));
-  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "035_contact_client.sql" && m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql");
+  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "035_contact_client.sql" && m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql" && m !== "045_capture_fields.sql" && m !== "046_pwin_pgo.sql");
   for (const c of oldBackup.tables.contacts) delete c.client_id;
   assert.equal((await a.send("POST", "/api/backup/restore", { backup: oldBackup, confirm: "RESTORE" })).statusCode, 200);
   assert.equal((db.prepare("SELECT client_id FROM contacts WHERE id = ?").get(contact.id) as any).client_id, null);
