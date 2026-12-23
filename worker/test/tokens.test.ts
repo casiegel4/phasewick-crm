@@ -84,7 +84,7 @@ test("spec tokens exist: chrome sizes, radii, controls, shadows, motion and the 
   assert.equal(light["--rail-w"], "64px");
   assert.equal(light["--rail-w-open"], "232px");
   assert.equal(light["--topbar-h"], "52px");
-  assert.equal(light["--primary"], "#33286b");
+  assert.equal(light["--primary"], "#3a2f72", "the IQ Sig action indigo (--iq-indigo-700)");
   assert.equal(light["--orange"], "#ef7b2b");
   assert.equal(light["--orange-ink"], "#a8520a");
   assert.equal(light["--topbar-bg"], "#ffffff", "light bar is white");

@@ -56,7 +56,9 @@ const TEXT: [string, string][] = [
   ["--iq-ok", "--iq-ok-soft"], ["--iq-warn", "--iq-warn-soft"], ["--iq-bad", "--iq-bad-soft"], ["--iq-info", "--iq-info-soft"], ["--iq-neutral", "--iq-neutral-soft"],
   // Destructive buttons: solid red, its hover, and red text on panels and on its soft hover fill.
   ["--iq-on-danger", "--iq-danger"], ["--iq-on-danger", "--iq-danger-hover"],
-  ["--iq-danger-ink", "--iq-surface"], ["--iq-danger-ink", "--iq-surface-2"], ["--iq-danger-ink", "--iq-bg"], ["--iq-danger-ink", "--iq-danger-soft"]
+  ["--iq-danger-ink", "--iq-surface"], ["--iq-danger-ink", "--iq-surface-2"], ["--iq-danger-ink", "--iq-bg"], ["--iq-danger-ink", "--iq-danger-soft"],
+  // Pipeline funnel: the stage count printed on each step of the indigo ramp.
+  ...[1, 2, 3, 4, 5, 6].map(n => [`--iq-on-funnel-${n}`, `--iq-funnel-${n}`] as [string, string])
 ];
 const NON_TEXT: [string, string][] = [
   ["--iq-ring", "--iq-surface"], ["--iq-ring", "--iq-bg"],

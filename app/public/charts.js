@@ -225,7 +225,10 @@
     const maxW = funnelW - 12;
     const centerX = labelW + funnelW / 2;
 
-    const palette = ["funnel-c1", "funnel-c2", "funnel-c3", "funnel-c4", "funnel-c5", "funnel-c8"];
+    // One indigo ramp (the Home dashboard's colors), darkest at the first stage and lighter down the funnel. Up to six
+    // stages each get their own step; a longer funnel is spread across the six steps so it still runs dark to light.
+    const RAMP = 6;
+    const step = (i) => (rows.length <= RAMP ? i : Math.round((i * (RAMP - 1)) / (rows.length - 1))) + 1;
 
     const stageSvg = rows.map((s, i) => {
       const y = padT + i * rowH;
@@ -244,7 +247,7 @@
       const x1 = r1(centerX - w / 2), x2 = r1(centerX + w / 2);
       const bx1 = r1(centerX - botW / 2), bx2 = r1(centerX + botW / 2);
       const y1 = y + barOffY, y2 = y1 + barH;
-      const toneCls = palette[i % palette.length];
+      const toneCls = `funnel-c${step(i)}`;
       const countTxt = `${fmtNum(count)} ${count === 1 ? "pursuit" : "pursuits"}`;
       const valTxt = val > 0 ? formatValue(val) : (ph > 0 ? `${fmtNum(ph)} × $1` : "$0");
       const metaParts = [`${share}% of open`];
@@ -263,7 +266,7 @@
         `<rect class="funnel-track" x="${esc(r1(labelW + 6))}" y="${esc(y1)}" width="${esc(maxW)}" height="${esc(barH)}" rx="5"/>` +
         (count > 0
           ? `<polygon class="${esc(`funnel-stage-bar ${toneCls} chart-tip-target`)}" points="${esc(`${x1},${y1} ${x2},${y1} ${bx2},${y2} ${bx1},${y2}`)}"${tipAttrs}><title>${esc(tipPlain)}</title></polygon>` +
-            (w >= 44 ? `<text class="funnel-bar-num" x="${esc(r1(centerX))}" y="${esc(r1(y1 + barH / 2 + 4))}" text-anchor="middle" aria-hidden="true">${esc(fmtNum(count))}</text>` : "")
+            (w >= 44 ? `<text class="${esc(`funnel-bar-num funnel-on-c${step(i)}`)}" x="${esc(r1(centerX))}" y="${esc(r1(y1 + barH / 2 + 4))}" text-anchor="middle" aria-hidden="true">${esc(fmtNum(count))}</text>` : "")
           : `<rect class="funnel-empty-bar chart-tip-target" x="${esc(r1(centerX - 10))}" y="${esc(r1(y1 + barH / 2 - 1))}" width="20" height="2" rx="1"${tipAttrs}><title>${esc(tipPlain)}</title></rect>`) +
         `<text class="funnel-stage-val" x="${esc(labelW + funnelW + 8)}" y="${esc(r1(y + rowH / 2 + 4))}" text-anchor="start">${esc(metaDisplay)}</text>` +
         `</g>`;
