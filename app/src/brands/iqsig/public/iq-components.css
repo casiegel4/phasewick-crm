@@ -49,6 +49,22 @@ body.iq-app .btn.ghost {
   box-shadow: none;
 }
 body.iq-app .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
+/* Destructive buttons. They sit after the indigo rules and are more specific, so Delete, Discard, Restore backup and
+   Reset MFA read as red, not as a normal primary button. .danger is solid red; .danger-ghost (Delete on preview panels,
+   Turn off MFA) is red text with no box; .ghost.danger is a red outline. Disabled ones keep their color on hover. */
+body.iq-app .btn.danger { background: var(--iq-danger); border-color: var(--iq-danger); color: var(--iq-on-danger); }
+body.iq-app .btn.danger:hover { background: var(--iq-danger-hover); border-color: var(--iq-danger-hover); color: var(--iq-on-danger); }
+body.iq-app .btn.danger:disabled:hover { background: var(--iq-danger); border-color: var(--iq-danger); }
+body.iq-app .btn.danger-ghost { background: transparent; border-color: transparent; color: var(--iq-danger-ink); box-shadow: none; }
+body.iq-app .btn.ghost.danger { background: var(--iq-surface); border-color: var(--iq-danger-ink); color: var(--iq-danger-ink); box-shadow: none; }
+body.iq-app .btn.danger-ghost:hover,
+body.iq-app .btn.ghost.danger:hover { background: var(--iq-danger-soft); color: var(--iq-danger-ink); }
+body.iq-app .btn.danger-ghost:hover { border-color: transparent; }
+body.iq-app .btn.ghost.danger:hover { border-color: var(--iq-danger-ink); }
+body.iq-app .btn.danger-ghost:disabled:hover { background: transparent; }
+body.iq-app .btn.ghost.danger:disabled:hover { background: var(--iq-surface); }
+body.iq-app .icon-btn.danger { color: var(--iq-danger-ink); }
+body.iq-app .icon-btn.danger:hover:not(:disabled) { background: var(--iq-danger-soft); color: var(--iq-danger-ink); }
 body.iq-app .btn:focus-visible,
 body.iq-app .iq-btn:focus-visible { outline: 2px solid var(--iq-ring) !important; outline-offset: 2px !important; box-shadow: none; }
 
@@ -69,6 +85,11 @@ body.iq-app .field textarea {
 body.iq-app input:not([type="checkbox"]):not([type="radio"]):focus-visible,
 body.iq-app select:focus-visible,
 body.iq-app textarea:focus-visible { border-color: var(--iq-ring); }
+/* Fields with an error keep a red border, also while focused, so the problem shows on the field and not only in the
+   small message under it. Covers form fields marked .invalid and inputs that only carry aria-invalid="true" (account
+   and password forms). Sits after the field and focus rules above so it wins over both. */
+body.iq-app .field.invalid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .checks),
+body.iq-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)[aria-invalid="true"] { border-color: var(--iq-danger); }
 
 /* Tables first: sticky header under the top bar, comfortable 48px rows, numbers right-aligned in tabular figures. */
 body.iq-app .table-wrap,

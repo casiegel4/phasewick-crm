@@ -70,6 +70,14 @@ body.iq-app {
   --iq-info: #2765a8; --iq-info-soft: #e3effa;
   --iq-neutral: #5a5f73; --iq-neutral-soft: #eeeff5;
 
+  /* Destructive actions (Delete, Discard, Restore backup, Reset MFA): solid red with white text, or red text on the
+     panel for the quiet version. Invalid fields use the same red for their border. */
+  --iq-danger: #b93434;
+  --iq-danger-hover: #9a2a2a;
+  --iq-on-danger: #ffffff;
+  --iq-danger-ink: #b93434;
+  --iq-danger-soft: #fbe9e9;
+
   /* Charts: one indigo ramp, orange marks the newest or highlighted value */
   --iq-chart-1: #3a2f72;
   --iq-chart-2: #6656c4;
@@ -163,6 +171,12 @@ html[data-theme="dark"] body.iq-app {
   --iq-bad: #f08a8a; --iq-bad-soft: #3d1d20;
   --iq-info: #6db3f2; --iq-info-soft: #16293d;
   --iq-neutral: #a7abc0; --iq-neutral-soft: #262538;
+
+  --iq-danger: #f08a8a;
+  --iq-danger-hover: #f5a5a5;
+  --iq-on-danger: #1b1033;
+  --iq-danger-ink: #f08a8a;
+  --iq-danger-soft: #3d1d20;
 
   --iq-chart-1: #a99cf0;
   --iq-chart-2: #8577dc;

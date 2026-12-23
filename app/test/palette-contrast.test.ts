@@ -53,14 +53,19 @@ const TEXT: [string, string][] = [
   ["--iq-rail-ink", "--iq-rail-bg"], ["--iq-rail-ink", "--iq-rail-hover"], ["--iq-rail-muted", "--iq-rail-bg"],
   ["--iq-rail-active-ink", "--iq-rail-active-bg"], ["--iq-rail-active-ink", "--iq-rail-hover"],
   ["--iq-orange-ink", "--iq-orange-soft"], ["--iq-orange-ink", "--iq-surface"],
-  ["--iq-ok", "--iq-ok-soft"], ["--iq-warn", "--iq-warn-soft"], ["--iq-bad", "--iq-bad-soft"], ["--iq-info", "--iq-info-soft"], ["--iq-neutral", "--iq-neutral-soft"]
+  ["--iq-ok", "--iq-ok-soft"], ["--iq-warn", "--iq-warn-soft"], ["--iq-bad", "--iq-bad-soft"], ["--iq-info", "--iq-info-soft"], ["--iq-neutral", "--iq-neutral-soft"],
+  // Destructive buttons: solid red, its hover, and red text on panels and on its soft hover fill.
+  ["--iq-on-danger", "--iq-danger"], ["--iq-on-danger", "--iq-danger-hover"],
+  ["--iq-danger-ink", "--iq-surface"], ["--iq-danger-ink", "--iq-surface-2"], ["--iq-danger-ink", "--iq-bg"], ["--iq-danger-ink", "--iq-danger-soft"]
 ];
 const NON_TEXT: [string, string][] = [
   ["--iq-ring", "--iq-surface"], ["--iq-ring", "--iq-bg"],
   ["--iq-control-line", "--iq-surface"], ["--iq-control-line", "--iq-bg"], ["--iq-control-line", "--iq-surface-2"],
   ["--iq-rail-ring", "--iq-rail-bg"], ["--iq-rail-ring", "--iq-rail-active-bg"],
   ["--iq-rail-marker", "--iq-rail-active-bg"], ["--iq-rail-marker", "--iq-rail-bg"],
-  ["--iq-cta", "--iq-surface"]
+  ["--iq-cta", "--iq-surface"],
+  // The red border on fields with an error, and the red button edge, against the panels they sit on.
+  ["--iq-danger", "--iq-surface"], ["--iq-danger", "--iq-surface-2"], ["--iq-danger", "--iq-bg"]
 ];
 
 for (const [name, t] of [["light", light], ["dark", dark]] as const) {
