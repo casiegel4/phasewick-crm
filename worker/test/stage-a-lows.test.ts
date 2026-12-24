@@ -59,7 +59,7 @@ function drawer() {
     if (root === rail && sel === "a") return links[0];
     return null;
   };
-  const setDrawer = vm.runInNewContext(`(${m![0].replace("function setDrawer", "function")})`, { $ });
+  const setDrawer = vm.runInNewContext(`(${m![0].replace("function setDrawer", "function")})`, { $, narrow: { matches: true }, filterPages() {} });
   return { setDrawer, rail, toggle, scrim, links, get focused() { return focused; }, setCurrent: (l: any) => { current = l; } };
 }
 
@@ -69,7 +69,7 @@ test("opening the drawer moves focus to the first rail link (or the current page
   assert.ok(d.rail.classes.has("drawer-open"));
   assert.equal(d.scrim.hidden, false);
   assert.equal(d.toggle.attrs["aria-expanded"], "true");
-  assert.equal(d.toggle.attrs["aria-label"], "Close navigation");
+  assert.equal(d.toggle.attrs["aria-label"], "Close all pages");
   assert.equal(d.focused, "first-link");
   d.setDrawer(false, true);
   assert.ok(!d.rail.classes.has("drawer-open"));

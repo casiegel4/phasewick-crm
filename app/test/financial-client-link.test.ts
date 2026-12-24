@@ -77,6 +77,6 @@ test("render() only overwrites the per-client filter when the hash actually carr
   // Regression guard on the exact wiring in A.views.financial.render: `hc` (from readFinHashClient) is applied only
   // when it is not null, so loading #/financial plain (no param) never resets or touches st.clientId.
   assert.match(clientJs, /if \(hc !== null\) st\.clientId = hc;/, "hc is applied only when a clientId param was present");
-  // With no selected client the heading stays exactly "Financial" (not "Financials · ..."), same as before this feature existed.
-  assert.match(clientJs, /const headingText = selectedLabel \? `Financials · \$\{selectedLabel\}` : "Financial";/);
+  // With no selected client the heading stays exactly "Financials" (not "Financials · ..."), same as before this feature existed.
+  assert.match(clientJs, /const headingText = selectedLabel \? `Financials · \$\{selectedLabel\}` : "Financials";/);
 });

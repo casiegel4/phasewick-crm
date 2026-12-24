@@ -136,10 +136,10 @@ test("Recent activity: compact shared timeline, 8 items, no chips, Activity log 
   assert.ok(!nolog.includes('href="#/activity"') && nolog.includes("No recent activity") && nolog.includes("your changes"));
 });
 
-test("follow-ups card keeps its empty state and the more-count, and the old ids and Dashboard-only What's new rule stay", async () => {
+test("follow-ups card keeps its empty state and the more-count, and the old ids and Home-only What's new rule stay", async () => {
   const html = await wire("Admin", DASH({ followupsDue: { items: [], total: 3 } })).render();
   assert.ok(html.includes("You&#39;re all caught up") && html.includes("+ 3 more"));
-  assert.match(client, /box\.hidden = !\(whatsNewReady && A\.route\(\) === "dashboard"\)/);
+  assert.match(client, /box\.hidden = !\(whatsNewReady && A\.route\(\) === "home"\)/);
   assert.ok(!/class="grid g2"|class="tiles">/.test(block), "old two-column grid and tile row are gone");
 });
 
@@ -191,7 +191,7 @@ test("Pipeline by stage: its own full-width card after row A, bars for count and
   assert.ok(order[0] > 0 && order[1] > order[0] && order[2] > order[1]);
   const card = html.slice(order[1], order[2]);
   assert.ok(card.includes("Pipeline by stage") && card.includes("6 open pursuits · $1250000 valued"), "the sub-line totals open stages only");
-  assert.ok(card.includes('<a class="small" href="#/financial">Financial</a>'));
+  assert.ok(card.includes('<a class="small" href="#/financial">Financials</a>'));
   assert.equal((card.match(/<li class="pl-row( is-closed)?">/g) || []).length, 5, "one row per stage, including an empty one");
   assert.ok(card.indexOf("Proposal") < card.indexOf('<li class="pl-sep">Closed</li>') && card.indexOf('<li class="pl-sep">Closed</li>') < card.indexOf(">Won<"), "closed stages come last under a text heading");
   assert.equal((card.match(/<li class="pl-row is-closed">/g) || []).length, 2);
@@ -203,10 +203,10 @@ test("Pipeline by stage: its own full-width card after row A, bars for count and
   assert.deepEqual(fills(rowOf("Proposal")), [], "an empty stage keeps its row with empty tracks");
   assert.deepEqual(fills(rowOf("Won")), [25, 100]);
   assert.ok(rowOf("Won").includes('<svg class="pl-bar is-closed"'));
-  assert.ok(rowOf("Identified").includes('<span class="sr-only">Value: </span>$0<span class="pl-held"') && rowOf("Identified").includes("+ 4 at $1 placeholder"), "placeholders are named beside the dollars, never added to them");
-  assert.ok(rowOf("Capture").includes('<span class="sr-only">Pursuits: </span>2</span>') && rowOf("Capture").includes("$1250000") && rowOf("Capture").includes("+ 1 at $1 placeholder"));
+  assert.ok(rowOf("Identified").includes('<span class="sr-only">Value: </span>$0<span class="pl-held"') && rowOf("Identified").includes("+ 4 not valued"), "placeholders are named beside the dollars, never added to them");
+  assert.ok(rowOf("Capture").includes('<span class="sr-only">Pursuits: </span>2</span>') && rowOf("Capture").includes("$1250000") && rowOf("Capture").includes("+ 1 not valued"));
   assert.ok(!rowOf("Won").includes("pl-held"));
-  assert.ok(card.includes("$1 placeholders are counted but not added to the dollars."));
+  assert.ok(/Pursuits with no value yet a[^<]*not added to the dollars/.test(card));
   assert.ok(!/<script|https?:\/\/|<canvas|NaN/.test(card), "inline SVG only");
   const none = await wire("Admin", DASH({ pipelineByStage: STAGE_ROWS.map(r => ({ ...r, count: 0, value: 0, placeholders: 0 })) })).render();
   assert.ok(none.includes("No pursuits yet") && !none.includes("pl-chart"));

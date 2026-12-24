@@ -399,6 +399,6 @@ test("the match score and the capability rule are explained in the README and th
   assert.match(client, /const scoreInfoTip = \(s, band\) => `Match score \$\{s\.total\} of 100, \$\{band\} fit\. \$\{SCORE_HOW\(\)\} \$\{SCORE_NOTE\}`/, "the score tooltip carries the explanation");
   assert.match(client, /title="\$\{esc\(tip\)\}"/);
   assert.match(client, /\["financial", "Financials", "chart"\]/);
-  assert.match(client, /"\$1 placeholder"/);
+  assert.match(client, /v\.placeholder \? "Not valued" : A\.money\(v\.value\)/);
   assert.match(client, /const CAP_RULE = "Top three capabilities: /);
 });

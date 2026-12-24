@@ -132,7 +132,7 @@ test("Financials page and pursuit page show Pwin, pGo, weighted value and the fo
   assert.match(client, /\{ label: "Forecast date", html:/);
   assert.match(client, /no expected award date yet, so/);
   assert.match(client, /<th scope="col" class="num">Weighted<\/th>/);
-  assert.match(client, /A\.ui\.tag\("Due date", \{ tone: "warn"/);
+  assert.match(client, /\(due date\)/);
   assert.match(client, /pwin: x\.pwin, pgo: x\.pgo/, "the Financials edit dialog saves both");
   assert.match(read("public/styles.css"), /\.chart-bar-c \{ fill: var\(--funnel-3\); \}/);
 });

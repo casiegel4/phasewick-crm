@@ -67,5 +67,5 @@ test("Worker: readFinHashClient resolves ?clientId=<id>, 'unassigned', or clears
 
 test("Worker: render() only overwrites the per-client filter when the hash carries ?clientId=, and the default heading is unchanged", () => {
   assert.match(clientJs, /if \(hc !== null\) st\.clientId = hc;/, "hc is applied only when a clientId param was present");
-  assert.match(clientJs, /const headingText = selectedLabel \? `Financials · \$\{selectedLabel\}` : "Financial";/);
+  assert.match(clientJs, /const headingText = selectedLabel \? `Financials · \$\{selectedLabel\}` : "Financials";/);
 });

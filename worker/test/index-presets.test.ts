@@ -122,7 +122,7 @@ test("every index page uses the shared template: tabs, chips, tabpanel results, 
   for (const id of ["pipe-count", "partner-count", "contact-count"]) assert.ok(client.includes(`id="${id}" aria-live="polite"`), id);
   assert.ok(respond.includes('id="rb-count" aria-live="polite"'));
   assert.ok(client.includes('root.addEventListener("filters-reset", sync)'), "Clear button follows tab changes");
-  assert.ok(/Object\.assign\(A\.ui, \{ indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId,/.test(client));
+  assert.ok(/Object\.assign\(A\.ui, \{ dueCell, matchCell, indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId,/.test(client));
 });
 
 test("filters, search and the clear button stay data-filter driven; every control keeps an accessible name", () => {

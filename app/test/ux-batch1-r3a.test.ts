@@ -15,13 +15,12 @@ test("P4: Pipeline list floors + truncate/ellipsis without a sticky-trapping scr
   assert.doesNotMatch(css, /#pipe-results\s*>\s*\.table-wrap(?:\.ch-x-scroll)?\s*\{[^}]*overflow(-x)?:\s*(auto|scroll)/);
   assert.match(css, /#pipe-results \.list-table \{ table-layout: fixed; width: 100%; \}/);
   assert.match(css, /#pipe-results \.list-table td \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
-  assert.match(css, /td\[data-label="Agency"\] \{ min-width: 140px; \}/);
-  assert.match(css, /td\[data-label="Role and route"\] \{ min-width: 160px; \}/);
+  assert.match(css, /#pipe-results \.list-table th\[data-w="due"\] \{ width: 164px; \}/, "the fixed layout gives the short columns their width, so the title gets the rest");
   const client = read("client.js");
   assert.match(client, /cellTip\("Agency"/);
   assert.match(client, /title="\$\{esc\(p\.title\)\}"/);
   assert.match(client, /data-col="agency">Agency</);
-  assert.match(client, /class="hide-sm">Role and route</);
+  assert.match(client, /class="hide-sm" data-w="role">Role and route</);
   assert.match(client, /data-pipe-cols/);
   assert.match(client, /applyPipeColsAttr/);
   const ch = css;

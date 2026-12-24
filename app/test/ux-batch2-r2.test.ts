@@ -295,13 +295,13 @@ test("P8: at phone width the board or list comes before the filter chrome; deskt
   assert.ok(!/\.pipe-results|table-wrap[^}]*overflow/.test(phoneBlock), "no new scroll container for the list");
 });
 
-test("M2: on a phone the pursuit page shows the title, then the match score and deadlines, before the tabs and the rest of the rail (all kept)", () => {
+test("M2: on a phone the pursuit page shows the title and schedule, then the tabs, then the rail (all kept)", () => {
   const i = css.indexOf("@media screen and (max-width: 900px) {\n  .record-grid[data-kind=\"pursuit\"]");
   assert.ok(i > 0);
   const block = css.slice(i, css.indexOf("\n}\n", i));
   assert.match(block, /\.record-grid\[data-kind="pursuit"\] > \.rec-right \{ display: contents; \}/);
   assert.match(block, /> \.rec-left \{ order: 0; \}/);
-  assert.match(block, /> \.rec-right > #rec-score, \.record-grid\[data-kind="pursuit"\] > \.rec-right > #rec-dates \{ order: 1; \}/);
+  assert.match(client, /\+ recSchedule\(p, canEdit\),/, "the schedule sits under the title, in the left block");
   assert.match(block, /> \.rec-main \{ order: 2; \}/);
   assert.match(block, /> \.rec-right > \* \{ order: 3; \}/);
   // The score card is still rendered on the pursuit page, and Key facts lead the right rail on desktop.

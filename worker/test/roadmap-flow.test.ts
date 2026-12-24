@@ -259,9 +259,8 @@ test("static index.html does not load /roadmap-flow.js (the server injects it on
 
 test("roadmap.js: Timeline/Board stay intact (add-only), Flow mode added, timeline remains the default", () => {
   const roadmap = read("roadmap.js");
-  assert.match(roadmap, /data-rm-mode="timeline"/);
-  assert.match(roadmap, /data-rm-mode="board"/);
-  assert.match(roadmap, /data-rm-mode="flow"/);
+  assert.match(roadmap, /closest\("\[data-rm-mode\]"\)/);
+  for (const m of ["timeline", "board", "flow"]) assert.ok(roadmap.includes(`"${m}"`), m);
   assert.match(roadmap, /function renderTimeline\(/);
   assert.match(roadmap, /function renderBoard\(/);
   assert.match(roadmap, /\.roadmapFlow\.renderFlow/);

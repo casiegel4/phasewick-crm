@@ -2,32 +2,16 @@
    shared styles.css. Every IQ Sig component sheet (iq-shell.css, iq-components.css,
    iq-dashboard.css) reads these --iq-* tokens and nothing from the shared sheets.
 
-   Palette: one deep indigo band across the top of every page (--iq-band), indigo primary buttons (--iq-action), orange
-   only for "now" and the Create button (--iq-cta), on a plain white page (--iq-bg). Titles and figures are IBM Plex Sans
-   Condensed (--iq-font-display), text is IBM Plex Sans on one scale (--iq-fs-*), spacing on an 8px grid (--iq-s-*), panels have a small radius and a subtle shadow.
+   Palette: one slim deep indigo bar across the top (--iq-band), indigo primary buttons (--iq-action), orange only for
+   "now" and the Create button (--iq-cta). The page is a light gray (--iq-bg) and everything on it sits in white panels
+   (--iq-surface) with a thin border, so content starts right under the bar and fills the window. One typeface, Figtree,
+   for titles, text and figures on one scale (--iq-fs-*); spacing on an 8px grid (--iq-s-*).
    Contrast targets (WCAG AA), checked by app/test/palette-contrast.test.ts: text 4.5:1 on the surface it sits on,
    control borders and focus rings 3:1. */
 
-/* Titles and figures: IBM Plex Sans Condensed (same SIL Open Font License as IBM Plex Sans, see
-   /fonts/ibm-plex-sans-LICENSE.txt), self-hosted in this layer's fonts/ folder. */
-@font-face {
-  font-family: "IBM Plex Sans Condensed";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-condensed-medium.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Sans Condensed";
-  font-style: normal;
-  font-weight: 600 700;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-condensed-semibold.woff2") format("woff2");
-}
-
 body.iq-app {
-  /* Band: the deep indigo top of every page (top bar, area pages, page title). Text and controls on it use only these.
-     Orange here means "now": the area you are on, and counts that need attention. */
+  /* Band: the deep indigo top bar. Text and controls on it use only these. Orange here means "now": the page you are on,
+     and counts that need attention. */
   --iq-band: #1f1845;
   --iq-band-2: #2b2260;
   --iq-band-line: #40367f;
@@ -41,16 +25,16 @@ body.iq-app {
   --iq-band-btn-hover: #e4dffa;
   --iq-on-band-btn: #1f1845;
 
-  /* Surfaces: the page under the band is plain white paper */
-  --iq-bg: #ffffff;
-  --iq-bg-tint: #f5f4fa;
+  /* Surfaces: a light gray page, white panels on it */
+  --iq-bg: #f3f3f8;
+  --iq-bg-tint: #ebeaf3;
   --iq-surface: #ffffff;
-  --iq-surface-2: #f8f8fd;
-  --iq-surface-sunk: #f1f1f9;
+  --iq-surface-2: #f9f9fc;
+  --iq-surface-sunk: #f0f0f7;
   --iq-rail: #1f1845;
   --iq-rail-active: #3b3280;
-  --iq-line: #e3e3f0;
-  --iq-line-strong: #cbcbe0;
+  --iq-line: #e2e2ec;
+  --iq-line-strong: #cbcbdc;
   --iq-control-line: #85839f;
 
   /* Text */
@@ -72,7 +56,7 @@ body.iq-app {
   --iq-orange-ink: #a8520a;
   --iq-orange-soft: #fff1e3;
 
-  /* Sidebar: deep indigo with light text; the active item is a lighter indigo with an orange marker */
+  /* Sign-in brand panel: deep indigo with light text and an orange marker */
   --iq-rail-bg: #1f1845;
   --iq-rail-ink: #dcd8f4;
   --iq-rail-muted: #a9a2db;
@@ -144,20 +128,16 @@ body.iq-app {
   --iq-sh-2: 0 1px 2px rgba(27, 21, 64, .05), 0 6px 18px rgba(27, 21, 64, .06);
   --iq-sh-3: 0 12px 32px rgba(27, 21, 64, .14);
 
-  /* Titles and figures */
-  --iq-font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", "Arial Narrow", system-ui, sans-serif;
-  --iq-fs-band: 40px;  --iq-lh-band: 48px;
-  --iq-fs-sec: 22px;   --iq-lh-sec: 28px;
-  /* Type scale (IBM Plex Sans, whole pixels; line heights on the 4px half-step) */
-  --iq-font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  /* Type scale (Figtree, whole pixels; line heights on the 4px half-step) */
+  --iq-font: "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   --iq-fs-hero: 28px;  --iq-lh-hero: 36px;
-  --iq-fs-page: 24px;  --iq-lh-page: 32px;
+  --iq-fs-page: 22px;  --iq-lh-page: 28px;
   --iq-fs-title: 18px; --iq-lh-title: 24px;
   --iq-fs-card: 16px;  --iq-lh-card: 24px;
   --iq-fs-body: 14px;  --iq-lh-body: 20px;
   --iq-fs-small: 13px; --iq-lh-small: 20px;
   --iq-fs-label: 12px; --iq-lh-label: 16px;
-  --iq-fs-kpi: 32px;   --iq-lh-kpi: 36px;
+  --iq-fs-kpi: 26px;   --iq-lh-kpi: 32px;
 
   /* Spacing on an 8px grid (--iq-s-half is the one 4px step, for tight inline gaps) */
   --iq-s-half: 4px;
@@ -170,7 +150,7 @@ body.iq-app {
   --iq-gap: 16px;
   --iq-gap-lg: 24px;
   --iq-pad: 16px;
-  --iq-row-h: 48px;
+  --iq-row-h: 44px;
 }
 
 [data-theme="dark"] body.iq-app,
@@ -179,11 +159,11 @@ html[data-theme="dark"] body.iq-app {
   --iq-band-2: #241d50;
   --iq-band-line: #372e6c;
 
-  --iq-bg: #1b1a2b;
-  --iq-bg-tint: #211c3d;
+  --iq-bg: #12111f;
+  --iq-bg-tint: #1a1830;
   --iq-surface: #1b1a2b;
   --iq-surface-2: #201f33;
-  --iq-surface-sunk: #16152a;
+  --iq-surface-sunk: #252439;
   --iq-rail: #120e2b;
   --iq-rail-active: #2c2658;
 
@@ -290,6 +270,7 @@ html[data-theme="dark"] body.iq-app {
   --on-orange: var(--iq-on-cta);
   /* charts: the first series is the Home dashboard's indigo; the funnel is its ramp */
   --c1: var(--iq-chart-1);
+  --c-plan: var(--iq-chart-4);
   --funnel-1: var(--iq-funnel-1);
   --funnel-2: var(--iq-funnel-2);
   --funnel-3: var(--iq-funnel-3);
@@ -312,7 +293,7 @@ html[data-theme="dark"] body.iq-app {
   --fs-label: var(--iq-fs-label); --lh-label: var(--iq-lh-label);
   --fs-kpi: var(--iq-fs-kpi); --lh-kpi: var(--iq-lh-kpi);
   --rail: var(--iq-rail);
-  --topbar-h: 64px;
+  --topbar-h: 56px;
   --rail-w-open: 280px;
   --r-2: var(--iq-r);
   --radius: var(--iq-r);

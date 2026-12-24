@@ -296,6 +296,9 @@
         }
       }
       showError(data.error || "Sign-in failed. Try again.");
+      // The lockout rule matters once a sign-in has failed, not before.
+      const note = document.getElementById("login-lock-note");
+      if (note) note.hidden = false;
       form.password.value = "";
       form.password.focus();
     } catch (err) {

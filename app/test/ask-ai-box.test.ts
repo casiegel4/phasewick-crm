@@ -185,7 +185,7 @@ test("top-bar button opens the same box for the whole pipeline; Esc closes it an
 
 test("record pages place the box in the right column and the client page at the bottom; old drawer launchers are gone", () => {
   const client = read("client.js"), clients = read("clients.js");
-  assert.match(client, /<aside class="rec-right" aria-label="Key facts">\$\{o\.leftHtml \|\| ""\}\$\{o\.railHtml \|\| ""\}\$\{o\.rightHtml \|\| ""\}\$\{askBox\(o\.kind, o\.id\)\}<\/aside>/, "the Ask AI box ends the right rail");
+  assert.match(client, /<aside class="rec-right" aria-label="Key facts">\$\{o\.leftHtml \|\| ""\}\$\{o\.rightHtml \|\| ""\}\$\{askBox\(o\.kind, o\.id\)\}<\/aside>/, "the Ask AI box ends the right rail");
   assert.match(clients, /client-ask-ai[^\n]*boxHtml\("client", client\.id\)/);
   for (const js of [client, clients]) assert.doesNotMatch(js, /recordButtonHtml|aiAssistant\.open\(|ask-ai-record/);
   assert.doesNotMatch(read("ai-assistant.js"), /history:|convos|ai-bubble|ai-drawer|MAX_HISTORY/);

@@ -43,11 +43,10 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 | File | What it does |
 | --- | --- |
 | `iq-tokens.css` | IQ Sig design tokens: indigo brand scale, orange accent, surfaces, borders, text, status colors, radius, shadow and spacing, each with a light and a dark value. Maps the shared shell's color variables onto these tokens so every shared view picks up the IQ Sig palette. |
-| `iq-shell.css` | IQ Sig app shell and navigation layout: a lavender side rail with a white active item and an orange marker, a wider centered content frame, and the workspace app bar above each page (hidden in print). |
+| `iq-shell.css` | IQ Sig app shell and navigation layout: the one-row top bar with its tabs and wide search, the All pages panel, the full-width page area and the page title line. |
 | `iq-components.css` | IQ Sig component styles: its own card, table, list, button, pill, empty state, meter, legend and chart classes (`iq-*`), plus an IQ Sig restyle of the shared cards, tiles, buttons, badges, tags, list tables and segmented controls. |
-| `iq-dashboard.css` | Layout for IQ Sig's own Dashboard: hero band, four KPI cards, two-column board, stage table, win-rate donut, activity timeline, responsive and print rules. |
-| `iq-shell.js` | Marks the page as the IQ Sig product UI (`data-brand-ui="iqsig"` on `<html>`) and draws the workspace app bar (product pill, page title, today's date), following the route. Makes no data calls. |
-| `iq-dashboard.js` | IQ Sig's own Dashboard view. Replaces the shared Dashboard in the view registry. Hero with what needs attention today, KPI cards with weekly column trends, pipeline by stage, upcoming deadlines, best matches, respond next, follow-ups (Mine or Team), win rate, value by fiscal year and recent activity. Uses the same API and actions as the shared view. |
+| `iq-dashboard.css` | Layout for Home (`home.js`): the strip of numbers, the next six weeks side by side, and three columns that fill the window, with tablet and phone rules. |
+| `iq-shell.js` | Marks the page as the IQ Sig product UI (`data-brand-ui="iqsig"` on `<html>`). Makes no data calls. |
 | `brand/brand-sheet.html` | The Phasewick brand sheet page (logo, colors, type), served at `/brand/brand-sheet.html`. |
 
 ### Worker-only content: `worker/src/brands/iqsig/`

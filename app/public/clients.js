@@ -496,7 +496,7 @@
   // ---------- View 1: Clients list (#/clients) ----------
 
   async function renderClientsList(el) {
-    el.innerHTML = `<div class="page-head"><div><h1>Clients</h1><p>Client portfolios, custom pipelines, and rollup metrics.</p></div>
+    el.innerHTML = `<div class="page-head"><div><h1>Clients</h1><p>Accounts, their pursuits and files</p></div>
         <div class="actions">
           <a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>
           ${A.can("create") ? `<button type="button" class="btn" data-action="new-client">${icon("plus")}New client</button>` : ""}
@@ -944,9 +944,9 @@
 
     const rowHtml = p => `<tr class="row-link" data-id="${esc(p.id)}">
         <td><button type="button" class="title-btn" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button><div class="line2">${esc(p.solicitation || "")}${p.owner ? ` · ${esc(A.member(p.owner).name)}` : ""}</div></td>
-        <td data-label="Stage">${A.ui.stageTag(p.stage)}</td>
+        <td data-label="Stage">${A.ui.stageDot(p.stage)}</td>
         <td class="hide-sm" data-label="Agency">${esc(p.agency || "")}</td>
-        <td class="num" data-label="${esc(A.valueLabel())}">${p.valuation && p.valuation.placeholder ? "$1 placeholder" : esc(A.fmtMoney(p.valuation ? p.valuation.value : 0))}</td>
+        <td class="num" data-label="${esc(A.valueLabel())}">${p.valuation && p.valuation.placeholder ? "Not valued" : esc(A.fmtMoney(p.valuation ? p.valuation.value : 0))}</td>
         <td class="num hide-sm" data-label="Target $">${esc(A.fmtMoney(p.targetDollars || 0))}</td>
         <td data-label="Due">${p.due ? esc(A.fmtDate(p.due)) : '<span class="muted">—</span>'}</td>
       </tr>`;

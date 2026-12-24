@@ -20,5 +20,5 @@ test("D1/P8/M2: the embedded scripts and CSS match app/public and carry the fold
   const css = ASSETS["/styles.css"].text!;
   assert.match(css, /\.pipe-layout > \.pipe-chrome \{ order: 4; display: none; \}/);
   assert.match(css, /\.record-grid\[data-kind="pursuit"\] > \.rec-right \{ display: contents; \}/);
-  assert.match(css, /\.record-grid\[data-kind="pursuit"\] > \.rec-right > #rec-score, \.record-grid\[data-kind="pursuit"\] > \.rec-right > #rec-dates \{ order: 1; \}/);
+  assert.match(css, /\.record-grid\[data-kind="pursuit"\] > \.rec-main \{ order: 2; \}/);
 });

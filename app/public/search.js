@@ -20,6 +20,8 @@
   function bindTopSearch() {
     const input = $("#top-search-q"), box = $("#top-search-list");
     if (!input || !box) return;
+    // The long hint would be cut off on a phone.
+    if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) input.placeholder = "Search";
     $("#top-search .gs-icon").innerHTML = icon("search");
     let items = [], active = -1, seq = 0, timer = 0;
     const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };

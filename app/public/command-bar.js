@@ -17,7 +17,7 @@
   // Extra words so "pursuits", "rfi" or "deadlines" still find the right page.
   const PAGE_WORDS = {
     __proto__: null,
-    home: "welcome today start", dashboard: "overview kpi", proposals: "proposal writing responses", pipeline: "pursuits opportunities board", respond: "respond by rfi sources sought deadlines",
+    home: "welcome today start dashboard overview kpi", proposals: "proposal writing responses", pipeline: "pipeline opportunities board timeline table", respond: "respond by rfi sources sought deadlines",
     followups: "follow ups tasks reminders", calendar: "deadlines dates schedule", clients: "accounts", partners: "teaming companies",
     contacts: "people", activity: "log history", settings: "admin users", account: "password mfa security"
   };

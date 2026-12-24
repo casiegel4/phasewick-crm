@@ -1,5 +1,5 @@
-// Visual capability roadmap view (#/roadmap): timeline (rows grouped by COCOM then platform, bars from start to end,
-// today marker) and board mode (columns per COCOM). Supports Company roadmap vs My roadmap, COCOM & platform filters.
+// Visual capability roadmap view (#/roadmap): timeline (one row per item, grouped by platform, COCOM or status, a bar from
+// start to end) and board mode (columns per COCOM). Supports Company roadmap vs My roadmap, COCOM & platform filters.
 // Loaded after client.js.
 (function () {
   "use strict";
@@ -99,7 +99,13 @@
   // Timeline date window: "recent" (45 days back from today, the default) or "all" (from the earliest start date).
   const rangeMode = () => (A.prefs.rmRange === "all" ? "all" : "recent");
 
-  const RM_LANE_H = 42; // one bar (36px min) plus the gap between stacked bars
+  // How the timeline is grouped: platform (default), COCOM or status. Saved per browser.
+  const GROUPS = { __proto__: null, platform: "Platform", cocom: "COCOM", status: "Status" };
+  const groupMode = () => (GROUPS[A.prefs.rmGroup] ? A.prefs.rmGroup : "platform");
+  const startMs = it => (A.isISO(it.startDate) ? A.utc(it.startDate) : A.utc(A.TODAY));
+  const endMs = it => (A.isISO(it.endDate) ? A.utc(it.endDate) : startMs(it) + 30 * 864e5);
+  // What an item is called: its linked pursuit, or its platform when nothing is linked.
+  const itemName = it => (it.pursuitId ? it.pursuitTitle || "Linked pursuit" : it.platform);
 
   function renderTimeline(items, editable) {
     if (!items.length) {
@@ -107,86 +113,48 @@
         st.cocom || st.platform ? "Try clearing a filter to see more items." : "Add a capability milestone to map platforms across COCOMs.",
         editable ? `<button type="button" class="btn" data-rm-action="new">${icon("plus")}Add roadmap item</button>` : "")}</div>`;
     }
-    const todayMs = A.utc(A.TODAY);
-    const ends = items.map(i => (A.isISO(i.endDate) ? A.utc(i.endDate) : todayMs + 90 * 864e5));
-    const starts = items.map(i => (A.isISO(i.startDate) ? A.utc(i.startDate) : todayMs));
-    const padMs = 15 * 864e5;
+    const todayMs = A.utc(A.TODAY), range = rangeMode(), by = groupMode();
     // "From today" starts the window 45 days back so current work fills the width; bars that began earlier are cut at
     // the left edge and marked. "All dates" starts at the earliest start date so older work shows in full.
-    const range = rangeMode();
     const recentMin = todayMs - 45 * 864e5;
-    const minMs = range === "all" ? Math.min(recentMin, Math.min(...starts) - padMs) : recentMin;
-    const before = items.filter((_, i) => starts[i] < minMs).length;
-    const maxMs = Math.max(todayMs + 180 * 864e5, ...ends) + padMs;
-    const spanMs = Math.max(30 * 864e5, maxMs - minMs);
-    const pct = ms => Math.max(0, Math.min(100, Math.round(((ms - minMs) / spanMs) * 1000) / 10));
+    const minMs = range === "all" ? Math.min(recentMin, Math.min(...items.map(startMs)) - 15 * 864e5) : recentMin;
+    const maxMs = Math.max(todayMs + 180 * 864e5, ...items.map(endMs)) + 15 * 864e5;
+    const scale = A.charts.timeScale(minMs, maxMs);
 
-    // Build quarter/month ticks across the span.
-    const tickCount = 6;
-    const ticks = Array.from({ length: tickCount }, (_, i) => {
-      const ms = minMs + (spanMs * i) / (tickCount - 1);
-      const iso = new Date(ms).toISOString().slice(0, 10);
-      return { left: pct(ms), label: A.fmtDate(iso, { year: "numeric" }) || iso };
+    const order = by === "cocom" ? COCOMS : by === "status" ? STATUSES : null;
+    const names = order ? order.filter(n => items.some(i => i[by] === n)) : A.unique(items.map(i => i.platform));
+    const groups = names.map(name => {
+      const rows = items.filter(i => i[by] === name).sort((a, b) => startMs(a) - startMs(b) || endMs(a) - endMs(b) || itemName(a).localeCompare(itemName(b)));
+      return { name, note: A.plural(rows.length, "item"), rows: rows.map(it => row(it, by, scale, minMs, editable)) };
     });
-    const todayLeft = pct(todayMs);
-
-    // Group rows by COCOM, then platform.
-    const groups = [];
-    for (const c of COCOMS) {
-      const cItems = items.filter(i => i.cocom === c);
-      if (!cItems.length) continue;
-      const platNames = Array.from(new Set(cItems.map(i => i.platform))).sort((a, b) => a.localeCompare(b));
-      groups.push({ cocom: c, platforms: platNames.map(p => ({ platform: p, items: cItems.filter(i => i.platform === p) })) });
-    }
-
-    const rowsHtml = groups.map(g => {
-      const head = `<div class="rm-group-head" role="rowgroup"><span class="rm-cocom-lbl">${esc(g.cocom)}</span><span class="small muted">${esc(A.plural(g.platforms.reduce((n, p) => n + p.items.length, 0), "item"))}</span></div>`;
-      const plats = g.platforms.map(pl => {
-        // Several items on one platform used to sit on top of each other at the same height. Give each bar the
-        // first lane (row inside the track) where it doesn't overlap a bar already placed, by drawn position.
-        const placed = pl.items.map(it => {
-          const sMs = A.isISO(it.startDate) ? A.utc(it.startDate) : todayMs;
-          const eMs = A.isISO(it.endDate) ? A.utc(it.endDate) : sMs + 30 * 864e5;
-          const left = pct(sMs);
-          const width = Math.max(2.5, Math.min(100 - left, pct(eMs) - left));
-          return { it, left, width, clipped: sMs < minMs };
-        }).sort((a, b) => a.left - b.left || b.width - a.width);
-        const laneEnds = [];
-        for (const b of placed) {
-          let lane = laneEnds.findIndex(end => end <= b.left + 0.01);
-          if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
-          laneEnds[lane] = b.left + b.width + 0.6;
-          b.lane = lane;
-        }
-        const lanes = Math.max(1, laneEnds.length);
-        const bars = placed.map(({ it, left, width, lane, clipped }) => {
-          const tone = STATUS_TONE[it.status] || "neutral";
-          const dateRange = `${A.fmtDate(it.startDate) || it.startDate} – ${A.fmtDate(it.endDate) || it.endDate}`;
-          const tip = `${it.platform}${it.pursuitTitle ? ` · ${it.pursuitTitle}` : ""} · ${it.status} · ${dateRange}${clipped ? " · starts before this view" : ""}`;
-          // Bar shows the platform; linked pursuit is a second line so rows (platform) and bars stay clear.
-          const pursuitLine = it.pursuitId
-            ? `<span class="rm-bar-pursuit"><a class="rm-bar-link" href="${esc(`#/pursuit/${encodeURIComponent(it.pursuitId)}`)}">${esc(it.pursuitTitle || "Linked pursuit")}</a></span>`
-            : `<span class="rm-bar-pursuit muted">No linked pursuit</span>`;
-          return `<div class="rm-bar rm-tone-${esc(tone)}${clipped ? " is-clipped" : ""}" style="${esc(`left:${left}%;width:${width}%;top:${4 + lane * RM_LANE_H}px`)}" title="${esc(tip)}" tabindex="0" role="group" aria-label="${esc(tip)}">` +
-            `<span class="rm-bar-lbl"><span class="rm-bar-platform">${esc(it.platform)}</span>${pursuitLine}</span>` +
-            `${editable ? `<span class="rm-bar-acts"><button type="button" class="icon-btn sm bare" data-rm-action="edit" data-id="${esc(it.id)}" aria-label="${esc(`Edit ${it.platform}`)}" title="Edit">${icon("edit")}</button><button type="button" class="icon-btn sm bare" data-rm-action="delete" data-id="${esc(it.id)}" aria-label="${esc(`Delete ${it.platform}`)}" title="Delete">${icon("trash")}</button></span>` : ""}` +
-            `</div>`;
-        }).join("");
-        return `<div class="rm-row"><div class="rm-plat"><span class="rm-plat-k">Platform</span><span class="rm-plat-v">${esc(pl.platform)}</span></div><div class="rm-track" style="${esc(`min-height:${lanes * RM_LANE_H - 2}px`)}"><div class="rm-today" style="${esc(`left:${todayLeft}%`)}" aria-hidden="true"></div>${bars}</div></div>`;
-      }).join("");
-      return `<section class="rm-group" aria-label="${esc(g.cocom)}">${head}${plats}</section>`;
-    }).join("");
 
     const srTable = `<table class="sr-only"><caption>Capability roadmap items</caption><thead><tr><th scope="col">COCOM</th><th scope="col">Platform</th><th scope="col">Pursuit</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead><tbody>` +
       items.map(i => `<tr><td>${esc(i.cocom)}</td><td>${esc(i.platform)}</td><td>${esc(i.pursuitTitle || "None")}</td><td>${esc(`${i.startDate} to ${i.endDate}`)}</td><td>${esc(i.status)}</td></tr>`).join("") +
       `</tbody></table>`;
+    return `<div class="card rm-timeline-card">${A.charts.timeline({ scale, todayMs, label: "Item", meta: "Status", caption: `Roadmap timeline by ${GROUPS[by]}`, groups })}${srTable}</div>`;
+  }
 
-    const legend = `<p class="rm-legend" role="note"><span class="rm-legend-item"><strong>Rows</strong> are platforms</span><span class="rm-legend-item"><strong>Bars</strong> show that platform timeline (linked pursuit on the bar)</span></p>`;
-    const rangeSeg = `<div class="rm-range"><div class="seg seg-sm" role="group" aria-label="Timeline dates">` +
-      [["recent", "From today"], ["all", "All dates"]].map(([k, lbl]) => `<button type="button" data-rm-range="${esc(k)}" aria-pressed="${esc(String(range === k))}">${lbl}</button>`).join("") +
-      `</div>${range === "recent" && before ? `<span class="small muted">${esc(`${A.plural(before, "item")} started earlier and ${before === 1 ? "is" : "are"} cut at the left edge`)}</span>` : ""}</div>`;
-    // Today sits on its own row under the date ticks so it never covers an axis label.
-    return `<div class="card rm-timeline-card"><div class="rm-timeline-scroll">${rangeSeg}${legend}<div class="rm-axis"><div class="rm-axis-lbl">COCOM / Platform</div><div class="rm-axis-track">${ticks.map(t => `<span class="rm-tick" style="${esc(`left:${t.left}%`)}">${esc(t.label)}</span>`).join("")}</div></div><div class="rm-today-row" aria-hidden="true"><div class="rm-axis-lbl"></div><div class="rm-axis-track"><span class="rm-today-lbl" style="${esc(`left:${todayLeft}%`)}">Today</span></div></div>${rowsHtml}</div>${srTable}</div>`;
+  // One item: its name, what the grouping doesn't already say, its status, and a bar with its dates.
+  function row(it, by, scale, minMs, editable) {
+    const tone = STATUS_TONE[it.status] || "neutral", s = startMs(it), e = endMs(it), clipped = s < minMs;
+    const left = scale.pct(s), width = Math.max(0.8, Math.min(100 - left, scale.pct(e) - left));
+    const dates = A.charts.monthRange(s, e);
+    const name = itemName(it);
+    const more = [by !== "platform" && name !== it.platform ? it.platform : "", by !== "cocom" && it.cocom !== "Other" ? it.cocom : ""].filter(Boolean).join(" · ");
+    const tip = `${it.platform}${it.pursuitTitle ? ` · ${it.pursuitTitle}` : ""} · ${it.cocom} · ${it.status} · ${A.fmtDate(it.startDate) || it.startDate} to ${A.fmtDate(it.endDate) || it.endDate}${clipped ? " · starts before this view" : ""}`;
+    // The dates go inside the bar when they fit, otherwise right after it, or before it at the right edge.
+    const where = width >= 14 ? "in" : left + width <= 84 ? "after" : "before";
+    const pos = where === "in" ? "" : ` style="${esc(where === "after" ? `left:${left + width}%` : `right:${100 - left}%`)}"`;
+    const nameHtml = it.pursuitId
+      ? `<a class="gt-link" href="${esc(`#/pursuit/${encodeURIComponent(it.pursuitId)}`)}" title="${esc(name)}">${esc(name)}</a>`
+      : `<span class="gt-link is-plain" title="${esc(name)}">${esc(name)}</span>`;
+    const acts = editable ? `<span class="gt-acts"><button type="button" class="icon-btn sm bare" data-rm-action="edit" data-id="${esc(it.id)}" aria-label="${esc(`Edit ${name}`)}" title="Edit">${icon("edit")}</button><button type="button" class="icon-btn sm bare" data-rm-action="delete" data-id="${esc(it.id)}" aria-label="${esc(`Delete ${name}`)}" title="Delete">${icon("trash")}</button></span>` : "";
+    const lbl = `<span class="${esc(`gt-date is-${where}`)}"${pos}>${esc(dates)}</span>`;
+    return {
+      labelHtml: `<span class="gt-text">${nameHtml}${more ? `<span class="gt-sub">${esc(more)}</span>` : ""}<span class="gt-when">${esc(dates)}</span></span>${acts}`,
+      metaHtml: `<span class="stage-dot rm-${esc(tone)}">${esc(it.status)}</span>`,
+      trackHtml: `<span class="${esc(`gt-bar rm-${tone}${clipped ? " is-clipped" : ""}`)}" style="${esc(`left:${left}%;width:${width}%`)}" title="${esc(tip)}">${where === "in" ? lbl : ""}</span>${where === "in" ? "" : lbl}`
+    };
   }
 
   function renderBoard(items, editable) {
@@ -214,25 +182,19 @@
     title: "Roadmap",
     async render(el) {
       const mode = resolveMode();
+      const seg = (label, attr, now, list) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([k, text, ic]) => `<button type="button" data-rm-${attr}="${esc(k)}" aria-pressed="${esc(String(now === k))}">${ic ? icon(ic) : ""}${esc(text)}</button>`).join("")}</div>`;
       el.innerHTML = `
-        <div class="page-head"><div><h1>Capability Roadmap</h1><p>Track platforms and linked pursuits across combatant commands (COCOMs).</p></div>
+        <div class="page-head"><div><h1>Roadmap</h1><p>Platforms and pursuits across the combatant commands (COCOMs)</p></div>
           <div class="actions" id="rm-head-acts"></div></div>
         ${A.ui.readOnlyNote()}
-        <div class="rm-bar">
-          <div class="seg" role="group" aria-label="Roadmap scope">
-            <button type="button" data-rm-scope="company" aria-pressed="${st.scope === "company"}">Company roadmap</button>
-            <button type="button" data-rm-scope="mine" aria-pressed="${st.scope === "mine"}">My roadmap</button>
-          </div>
-          <div class="seg" role="group" aria-label="Roadmap layout">
-            <button type="button" data-rm-mode="timeline" aria-pressed="${mode === "timeline"}">${icon("clock")}Timeline</button>
-            <button type="button" data-rm-mode="board" aria-pressed="${mode === "board"}">${icon("board")}Board</button>
-            ${flowEnabled() ? `<button type="button" data-rm-mode="flow" aria-pressed="${mode === "flow"}">${icon("roadmap")}Flow</button>` : ""}
-          </div>
-        </div>
-        <div class="toolbar">
-          <div class="search-in">${icon("search")}<input type="search" data-filter="platform" aria-label="Filter by platform" placeholder="Filter by platform (e.g. Platform name)" value="${esc(st.platform)}"></div>
+        <div class="toolbar rm-tools">
+          ${seg("Roadmap scope", "scope", st.scope, [["company", "Company"], ["mine", "Mine"]])}
+          ${seg("Roadmap layout", "mode", mode, [["timeline", "Timeline", "clock"], ["board", "Board", "board"]].concat(flowEnabled() ? [["flow", "Flow", "roadmap"]] : []))}
+          <div class="search-in">${icon("search")}<input type="search" data-filter="platform" aria-label="Filter by platform" placeholder="Filter by platform" value="${esc(st.platform)}"></div>
           ${A.ui.filterChip("cocom", "COCOM", COCOMS, st.cocom, "All COCOMs")}
           <button type="button" class="link-btn small" data-clear hidden>Clear filters</button>
+          <span class="rm-time-tools" data-rm-time${mode === "timeline" ? "" : " hidden"}><label class="fchip"><span class="fchip-lbl">Group by</span><select data-rm-group aria-label="Group the timeline by">${Object.keys(GROUPS).map(k => `<option value="${esc(k)}"${k === groupMode() ? " selected" : ""}>${esc(GROUPS[k])}</option>`).join("")}</select></label>
+          ${seg("Timeline dates", "range", rangeMode(), [["recent", "From today"], ["all", "All dates"]])}</span>
           <span class="result-count" id="rm-count" aria-live="polite"></span>
         </div>
         <div id="rm-results"><div class="card"><p class="muted">Loading…</p></div></div>`;
@@ -240,6 +202,7 @@
       const toolbar = $(".toolbar", el);
       A.ui.bindFilters(toolbar, st, () => this.load(el), { cocom: "", platform: "" });
       A.ui.bindChips(toolbar);
+      toolbar.querySelector("[data-rm-group]").addEventListener("change", e => { A.prefs.rmGroup = e.target.value; A.savePrefs(); this.draw(el); });
 
       el.addEventListener("click", e => {
         const sc = e.target.closest("[data-rm-scope]");
@@ -253,6 +216,7 @@
         if (rg) {
           A.prefs.rmRange = rg.dataset.rmRange === "all" ? "all" : "recent";
           A.savePrefs();
+          $$("[data-rm-range]", el).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rmRange === rangeMode())));
           this.draw(el);
           return;
         }
@@ -262,6 +226,7 @@
           A.savePrefs();
           const activeMode = resolveMode();
           $$("[data-rm-mode]", el).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rmMode === activeMode)));
+          $("[data-rm-time]", el).hidden = activeMode !== "timeline";
           this.draw(el);
           return;
         }
@@ -275,22 +240,6 @@
           } else if (kind === "delete") deleteRoadmapItem(act.dataset.id);
           return;
         }
-        // Touch / click selects a timeline bar so edit/delete stay reachable when icons are hover-only.
-        const bar = e.target.closest(".rm-track .rm-bar");
-        if (bar) {
-          const on = !bar.classList.contains("is-selected");
-          $$(".rm-track .rm-bar.is-selected", el).forEach(b => b.classList.remove("is-selected"));
-          if (on) bar.classList.add("is-selected");
-        }
-      });
-      el.addEventListener("keydown", e => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        const bar = e.target.closest(".rm-track .rm-bar");
-        if (!bar || e.target.closest("[data-rm-action]")) return;
-        e.preventDefault();
-        const on = !bar.classList.contains("is-selected");
-        $$(".rm-track .rm-bar.is-selected", el).forEach(b => b.classList.remove("is-selected"));
-        if (on) bar.classList.add("is-selected");
       });
 
       await this.load(el);

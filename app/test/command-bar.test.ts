@@ -43,7 +43,7 @@ function rig(o: RigOpts = {}) {
     fmtNum: (n: number) => String(n),
     plural: (n: number, w: string, pl?: string) => `${n} ${n === 1 ? w : pl || w + "s"}`,
     can: (perm: string) => perm === "create" ? o.create !== false : false,
-    navDestinations: () => o.nav || [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"], ["pipeline", "Pipeline", "board"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"], ["partners", "Partners", "partners"], ["contacts", "Contacts", "user"], ["settings", "Settings", "sliders"]],
+    navDestinations: () => o.nav || [["home", "Home", "home"], ["pursuits", "Pursuits", "board", "#/pursuits", "pipeline"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"], ["partners", "Partners", "partners"], ["contacts", "Contacts", "user"], ["settings", "Settings", "sliders"]],
     quickCreateItems: () => [["new-pursuit", "New pursuit", "board"], ["new-partner", "New partner", "partners"], ["rb-new", "New Respond-by item", "timer"], ["fu-new", "New follow-up", "checkCircle"]],
     actions: { "new-pursuit": () => ran.push("new-pursuit"), "new-partner": () => ran.push("new-partner"), "rb-new": () => ran.push("rb-new"), "fu-new": () => ran.push("fu-new:" + doc.activeElement.id) },
     api: async (_m: string, url: string) => { calls.push(url); if (fails > 0) { fails--; throw new Error("Network down"); } return o.data || SEARCH_DATA; },
@@ -163,11 +163,11 @@ test("empty query: Go to lists reachable pages (Home first), Create lists the al
   assert.deepEqual(groupLabels(r), ["Go to", "Create"]);
   const titles = optTitles(r);
   assert.equal(titles[0], "Home");
-  for (const t of ["Dashboard", "Pipeline", "Respond-by", "Follow-ups", "Calendar", "Partners", "Contacts", "Settings", "Account security", "New pursuit", "New partner", "New Respond-by item", "New follow-up"]) assert.ok(titles.includes(t), t);
-  // Words beyond the label find a page: "pursuits" → Pipeline, "rfi" → Respond-by.
-  input(r).value = "pursuits";
+  for (const t of ["Pursuits", "Respond-by", "Follow-ups", "Calendar", "Partners", "Contacts", "Settings", "Account security", "New pursuit", "New partner", "New Respond-by item", "New follow-up"]) assert.ok(titles.includes(t), t);
+  // Words beyond the label find a page: "pipeline" → Pursuits, "rfi" → Respond-by.
+  input(r).value = "pipeline";
   dispatch(input(r), new FakeEvent("input"));
-  assert.ok(optTitles(r).includes("Pipeline"));
+  assert.ok(optTitles(r).includes("Pursuits"));
   input(r).value = "rfi";
   dispatch(input(r), new FakeEvent("input"));
   assert.equal(optTitles(r)[0], "Respond-by");

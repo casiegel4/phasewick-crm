@@ -2,75 +2,51 @@
    Two parts:
    1. The shared component classes every page uses (.card, .tile, .btn, .badge, .tag, .list-table, .seg), restyled so
       the whole IQ Sig app reads as one product.
-   2. IQ Sig's own components (.iq-card, .iq-table, .iq-btn, .iq-pill, .iq-chart, ...) used by IQ Sig-only views such
-      as the IQ Sig Dashboard (iq-dashboard.js).
+   2. IQ Sig's own components (.iq-card, .iq-table, .iq-list, .iq-meter) used by Home (home.js).
    Loaded only by the iqsig build. Light and dark both come from the --iq-* tokens. */
 
 /* ===== 1. Shared components, Phasewick look ===== */
-/* Panels off the page (dialogs, the sign-in card, pop-overs): white, a 1px border and a small radius. */
+/* Small headings and labels in normal letters, not spaced capitals. */
+body.iq-app h3 { color: var(--iq-ink-2); font-size: var(--iq-fs-small); line-height: 18px; letter-spacing: 0; text-transform: none; }
+body.iq-app :is(.gs-head, .gresults .kind, .group-label, .status-lbl, .form-sec legend, .pl-head, .pl-sep, .ask-ai-h, .rmf-col-head, .cmdk-head, .cmdk-kind, .why-table thead th) { letter-spacing: 0; text-transform: none; }
+
+/* Panels: white on the light gray page, a thin border and a small radius. Every block of a page sits in one. */
 body.iq-app .card {
   background: var(--iq-surface);
   border: 1px solid var(--iq-line);
   border-radius: var(--iq-r);
-  box-shadow: var(--iq-sh-1);
-  padding: var(--iq-s-3);
+  box-shadow: none;
+  padding: var(--iq-s-2);
 }
-body.iq-app .card-head { margin-bottom: var(--iq-s-2); }
-body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 600; letter-spacing: 0; }
+body.iq-app .card-head { margin-bottom: 12px; }
+body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 700; letter-spacing: 0; }
 body.iq-app .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
-body.iq-app .tile {
-  background: var(--iq-surface);
-  border: 1px solid var(--iq-line);
-  border-radius: var(--iq-r);
-  box-shadow: var(--iq-sh-1);
+body.iq-app .tile { padding: 12px var(--iq-s-2); background: var(--iq-surface); border: 1px solid var(--iq-line); border-radius: var(--iq-r); box-shadow: none; }
+body.iq-app:not(.iq-auth) #view .tile { justify-items: start; text-align: left; }
+body.iq-app .tile .value { font-weight: 700; }
+body.iq-app :is(a, button).tile:hover { border-color: var(--iq-control-line); }
+body.iq-app button.tile[aria-pressed="true"] { border-color: var(--iq-action); box-shadow: inset 0 0 0 1px var(--iq-action); }
+body.iq-app .tile.is-lead { border-color: var(--iq-action); background: var(--iq-action); color: var(--iq-on-action); }
+body.iq-app .tile.is-lead :is(.label, .value, .hint) { color: inherit; }
+/* Panels sit close together: the page is for reading, not for margins. */
+body.iq-app:not(.iq-auth) #view :is(.home-grid, .home-col, .home-side, .home-main, .dash-grid, .set-panel) { gap: 12px; }
+body.iq-app:not(.iq-auth) #view .record-grid { grid-template-areas: "left left" "main rail"; gap: 12px; }
+body.iq-app:not(.iq-auth) #view .record-grid :is(.rec-main, .rec-right, .rec-panel) { gap: 12px; }
+@media (max-width: 900px) {
+  body.iq-app:not(.iq-auth) #view .record-grid { grid-template-areas: "left" "main" "rail"; }
 }
-body.iq-app a.tile:hover { border-color: var(--iq-indigo-200); box-shadow: var(--iq-sh-2); }
-
-/* On the page, sections are ruled, not boxed: a title over a heavy line, then the content on the paper. What stays a
-   box is what you open or drag (client cards, board cards), the Roadmap flow canvas, and the panels that open beside
-   other content. */
-body.iq-app:not(.iq-auth) #view .card:not(.clickable-card, .rmf-wrap, .cal-day-panel, .cr-col-panel, .rec-title) {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-body.iq-app:not(.iq-auth) #view .card-head { margin-bottom: var(--iq-s-2); padding-bottom: var(--iq-s-1); border-bottom: 2px solid var(--iq-ink); }
-body.iq-app:not(.iq-auth) #view :is(.clickable-card, .rmf-wrap, .cal-day-panel, .cr-col-panel) .card-head { border-bottom: 1px solid var(--iq-line-strong); }
-body.iq-app:not(.iq-auth) #view .card-head h2 { font-family: var(--iq-font-display); font-size: var(--iq-fs-sec); line-height: var(--iq-lh-sec); font-weight: 600; }
-/* Figures: a number over its label, under one thin line. */
-body.iq-app:not(.iq-auth) #view .tile {
-  justify-items: start;
-  padding: var(--iq-s-2) var(--iq-s-1) var(--iq-s-1) 0;
-  border: 0;
-  border-top: 1px solid var(--iq-line-strong);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  text-align: left;
-}
-body.iq-app:not(.iq-auth) #view .tile .value { font-family: var(--iq-font-display); font-weight: 600; }
-body.iq-app:not(.iq-auth) #view :is(a, button).tile:hover { border-top-color: var(--iq-action); }
-body.iq-app:not(.iq-auth) #view button.tile[aria-pressed="true"] { border-top: 3px solid var(--iq-action); padding-top: 14px; }
-/* Room between sections, since no box holds them apart. */
-body.iq-app:not(.iq-auth) #view :is(.home-grid, .home-col, .home-side, .dash-grid) { gap: var(--iq-s-5); }
-body.iq-app:not(.iq-auth) #view .record-grid { grid-template-areas: "left left" "main rail"; gap: 0 var(--iq-s-6); }
-body.iq-app:not(.iq-auth) #view .record-grid :is(.rec-main, .rec-right, .rec-panel) { gap: var(--iq-s-4); }
-body.iq-app:not(.iq-auth) #view .set-panel { gap: var(--iq-s-5); }
-body.iq-app:not(.iq-auth) #view :is(.fin-breakdown, .imp-wrap > .card) { margin-top: var(--iq-s-4); margin-bottom: var(--iq-s-4); }
-/* The Today list on Home reads as a section too. Its heading is the button that folds it. */
-body.iq-app:not(.iq-auth) #view .today { padding: 0; border: 0; border-radius: 0; background: transparent; }
-body.iq-app:not(.iq-auth) #view .today-title { font-family: var(--iq-font-display); font-size: var(--iq-fs-sec); line-height: var(--iq-lh-sec); }
-body.iq-app:not(.iq-auth) #view .today-toggle { padding: 0 0 var(--iq-s-1); border-bottom: 2px solid var(--iq-ink); }
+/* A record's title: name, facts and buttons on one panel. */
+body.iq-app:not(.iq-auth) #view .rec-title .rec-name { font-size: var(--iq-fs-page); line-height: var(--iq-lh-page); font-weight: 700; letter-spacing: -.01em; }
+/* The Today list on Home is a panel. Its heading is the button that folds it. */
+body.iq-app:not(.iq-auth) #view .today { padding: var(--iq-s-1); border-color: var(--iq-line); border-radius: var(--iq-r); }
+body.iq-app:not(.iq-auth) #view .today-title { font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 700; }
 body.iq-app:not(.iq-auth) #view .today-list { gap: 0; margin: 0; }
 body.iq-app:not(.iq-auth) #view .today-list > li + li { border-top: 1px solid var(--iq-line); }
-body.iq-app:not(.iq-auth) #view .today-open { min-height: var(--iq-row-h); padding: 10px 0; border-radius: 0; }
-body.iq-app:not(.iq-auth) #view .today-more { margin: var(--iq-s-1) 0 0; }
-@media (max-width: 900px) {
-  body.iq-app:not(.iq-auth) #view .record-grid { grid-template-areas: "left" "main" "rail"; gap: var(--iq-s-4); }
-  body.iq-app:not(.iq-auth) #view .record-grid .rec-title { margin-bottom: 0; }
-}
+body.iq-app:not(.iq-auth) #view .today-open { min-height: 40px; padding: 6px var(--iq-s-1); border-radius: var(--iq-r-xs); }
+
+/* Views and settings sections: tabs that sit on the page with one line under them. */
+body.iq-app :is(.set-tabs, .tabs-row) { margin-bottom: 12px; }
+body.iq-app .set-tabs a { min-height: 40px; }
 
 /* Buttons: one height and radius everywhere. Primary is indigo; .cta (the page's one key action) is orange;
    ghost is the quiet secondary. */
@@ -111,11 +87,14 @@ body.iq-app .btn.danger-ghost:disabled:hover { background: transparent; }
 body.iq-app .btn.ghost.danger:disabled:hover { background: var(--iq-surface); }
 body.iq-app .icon-btn.danger { color: var(--iq-danger-ink); }
 body.iq-app .icon-btn.danger:hover:not(:disabled) { background: var(--iq-danger-soft); color: var(--iq-danger-ink); }
-body.iq-app .btn:focus-visible,
-body.iq-app .iq-btn:focus-visible { outline: 2px solid var(--iq-ring) !important; outline-offset: 2px !important; box-shadow: none; }
+body.iq-app .btn:focus-visible { outline: 2px solid var(--iq-ring) !important; outline-offset: 2px !important; box-shadow: none; }
 
 body.iq-app .badge,
 body.iq-app .tag { border-radius: var(--iq-pill); font-weight: 600; }
+/* In tables, states are words with a dot, and dates are words: no filled pills repeated down a column. */
+body.iq-app .table-wrap :is(.tag, .badge, .due-pill) { padding: 0; border: 0; background: none; box-shadow: none; font-size: inherit; font-weight: 500; }
+body.iq-app .table-wrap :is(.tag, .badge):not(.b-red, .b-amber, .b-green, .ai) { color: var(--iq-ink); }
+body.iq-app .table-wrap .due-pill:is(.due-overdue, .due-urgent) { color: var(--iq-bad); font-weight: 600; }
 
 /* Forms: 40px controls, one border color, an indigo focus ring. */
 body.iq-app .field label,
@@ -137,25 +116,26 @@ body.iq-app textarea:focus-visible { border-color: var(--iq-ring); }
 body.iq-app .field.invalid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .checks),
 body.iq-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)[aria-invalid="true"] { border-color: var(--iq-danger); }
 
-/* Tables first: sticky header under the top bar, comfortable 48px rows, numbers right-aligned in tabular figures. */
+/* Tables: a white panel with a tinted heading row, 44px rows, numbers right-aligned in tabular figures. The heading row
+   sticks under the top bar, so the panel can't clip it; its own corners are rounded instead. */
 body.iq-app .table-wrap,
-body.iq-app .table-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-/* A table on the page lines up with the titles above it: no side padding on its outer cells and no tint in its headings. */
-body.iq-app .table-wrap th { background: var(--iq-bg); }
-body.iq-app:not(.iq-auth) #view .table-wrap:not(.cr-scroll) :is(th, td):first-child { padding-left: 0; }
-body.iq-app:not(.iq-auth) #view .table-wrap:not(.cr-scroll) :is(th, td):last-child { padding-right: 0; }
+body.iq-app .table-card { border: 1px solid var(--iq-line); border-radius: var(--iq-r); background: var(--iq-surface); box-shadow: none; }
+body.iq-app .table-wrap > table { border-collapse: separate; border-spacing: 0; }
+body.iq-app .card .table-wrap { border-radius: var(--iq-r-sm); }
 body.iq-app .table-wrap thead th {
-  height: 40px;
-  padding-top: var(--iq-s-1);
-  padding-bottom: var(--iq-s-1);
-  background: var(--iq-bg);
+  height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  background: var(--iq-surface-2);
   color: var(--iq-ink-2);
-  font-size: var(--iq-fs-small);
-  font-weight: 500;
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
   border-bottom: 1px solid var(--iq-line-strong);
 }
+body.iq-app .table-wrap thead tr:first-child th:first-child { border-top-left-radius: 7px; }
+body.iq-app .table-wrap thead tr:first-child th:last-child { border-top-right-radius: 7px; }
 /* Tablet widths: heading words stay whole, so no column shrinks to a letter or two, and the outer padding goes down. */
 @container view (min-width: 721px) and (max-width: 1100px) {
   body.iq-app .table-wrap:not([class~="rec-table"]) th { overflow-wrap: normal; }
@@ -170,13 +150,9 @@ body.iq-app .table-wrap thead th {
   body.iq-app .table-wrap > :is(.fin-table, .fin-brk-table) thead th { top: 0; white-space: nowrap; }
   body.iq-app .table-wrap > :is(.fin-table, .cr-table) :is(th, td):first-child { min-width: 120px; }
 }
-body.iq-app .list-table td { height: var(--iq-row-h); padding-top: var(--iq-s-1); padding-bottom: var(--iq-s-1); }
-body.iq-app .list-table tbody tr:hover { background: var(--iq-indigo-50); box-shadow: calc(-1 * var(--iq-s-1)) 0 0 var(--iq-indigo-50), var(--iq-s-1) 0 0 var(--iq-indigo-50); }
-@container view (max-width: 720px) {
-  /* Here each row is a card of its own (styles.css), so the row holds the padding and not the cells. */
-  body.iq-app:not(.iq-auth) #view .table-wrap:has(> table.list-table) tr,
-  body.iq-app:not(.iq-auth) #view #user-results tr { padding-right: 0; padding-left: 0; }
-}
+body.iq-app .list-table td { height: var(--iq-row-h); padding-top: 6px; padding-bottom: 6px; border-bottom-color: var(--iq-line); }
+body.iq-app .list-table tbody tr:last-child td { border-bottom: 0; }
+body.iq-app .list-table tbody tr:hover { background: var(--iq-indigo-50); }
 body.iq-app .list-table tbody tr:focus-within { background: var(--iq-indigo-50); }
 body.iq-app th.num, body.iq-app td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -189,10 +165,10 @@ body.iq-app .empty .empty-icon { background: var(--iq-action-soft); color: var(-
 body.iq-app .empty strong { font-size: var(--iq-fs-card); }
 body.iq-app :is(.skel-line, .skel-shimmer) { background: var(--iq-surface-sunk); }
 
-/* Record pages: the side column (the title is on the band, see iq-shell.css). */
-body.iq-app .rec-right .props { grid-template-columns: minmax(0, 1fr); }
+/* Record pages: the side column. */
+body.iq-app .rec-right .prop-list { gap: 10px 16px; }
 
-/* ===== Sign-in and signed-out pages: a deep indigo brand panel beside a white form panel ===== */
+/* ===== Sign-in and signed-out pages: the logo, large, on deep indigo beside the form ===== */
 body.iq-app.iq-auth { background: var(--iq-bg); font-family: var(--iq-font); }
 body.iq-app.iq-auth .auth-page {
   display: grid;
@@ -203,21 +179,20 @@ body.iq-app.iq-auth .auth-page {
   min-height: 100dvh;
 }
 body.iq-app.iq-auth .auth-aside {
+  --wm-a: var(--iq-rail-active-ink);
+  --wm-b: var(--iq-band-now);
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--iq-s-4);
-  padding: var(--iq-s-6) var(--iq-s-6) var(--iq-s-5);
+  align-items: center;
+  justify-content: center;
+  padding: var(--iq-s-6);
   background: var(--iq-rail-bg);
   color: var(--iq-rail-ink);
 }
-body.iq-app.iq-auth .auth-aside-brand { display: flex; align-items: center; gap: 12px; color: var(--iq-rail-active-ink); font-size: var(--iq-fs-title); font-weight: 700; }
-body.iq-app.iq-auth .auth-aside-brand img { width: 40px; height: 40px; border-radius: var(--iq-r); }
-body.iq-app.iq-auth .auth-aside h2 { margin: 0 0 var(--iq-s-2); max-width: 18ch; color: var(--iq-rail-active-ink); font-size: var(--iq-fs-hero); line-height: var(--iq-lh-hero); font-weight: 600; letter-spacing: -.01em; }
-body.iq-app.iq-auth .auth-aside ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: var(--iq-fs-body); line-height: var(--iq-lh-body); }
-body.iq-app.iq-auth .auth-aside li { display: flex; gap: 12px; align-items: baseline; }
-body.iq-app.iq-auth .auth-aside li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--iq-rail-marker); transform: translateY(-1px); }
-body.iq-app.iq-auth .auth-aside-foot { margin: 0; color: var(--iq-rail-muted); font-size: var(--iq-fs-label); }
+body.iq-app.iq-auth .auth-aside-main img { display: block; width: 104px; height: 104px; margin-bottom: var(--iq-s-3); }
+body.iq-app.iq-auth .auth-aside-name { margin: 0; font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -.025em; }
+body.iq-app.iq-auth .auth-aside-name .wm-a { color: var(--wm-a); }
+body.iq-app.iq-auth .auth-aside-name .wm-b { color: var(--wm-b); }
+body.iq-app.iq-auth .auth-aside-line { margin: var(--iq-s-1) 0 0; color: var(--iq-rail-muted); font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); }
 body.iq-app.iq-auth .auth-card {
   align-self: center;
   justify-self: center;
@@ -229,7 +204,7 @@ body.iq-app.iq-auth .auth-card {
   border-color: var(--iq-line);
   box-shadow: var(--iq-sh-2);
 }
-body.iq-app.iq-auth .auth-card h1 { font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); font-weight: 600; text-align: left; }
+body.iq-app.iq-auth .auth-card h1 { font-size: var(--iq-fs-hero); line-height: var(--iq-lh-hero); font-weight: 700; letter-spacing: -.01em; text-align: left; }
 body.iq-app.iq-auth .auth-brand { align-items: flex-start; text-align: left; padding-bottom: var(--iq-s-2); }
 body.iq-app.iq-auth .auth-brand .auth-mark { width: 40px; height: 40px; border-radius: var(--iq-r); margin-bottom: var(--iq-s-1); }
 body.iq-app.iq-auth .auth-brand .brand-name { font-size: var(--iq-fs-title); }
@@ -251,76 +226,31 @@ body.iq-app.iq-auth .auth-submit { height: 40px; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  border: 1px solid var(--iq-line);
+  border-radius: var(--iq-r);
+  background: var(--iq-surface);
 }
 .iq-card-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px;
-  padding: 0 0 var(--iq-s-1);
-  border-bottom: 2px solid var(--iq-ink);
+  padding: 12px var(--iq-pad) var(--iq-s-1);
 }
-.iq-card-title { margin: 0; color: var(--iq-ink); font-family: var(--iq-font-display); font-size: var(--iq-fs-sec); font-weight: 600; line-height: var(--iq-lh-sec); }
-.iq-card-sub { margin: 2px 0 0; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: 16px; }
+.iq-card-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.iq-card-title { margin: 0; color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 700; line-height: var(--iq-lh-card); }
+.iq-card-sub { margin: 0; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: 16px; }
 .iq-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.iq-card-body { padding: var(--iq-s-2) 0 0; min-width: 0; }
+.iq-card-body { padding: 0 var(--iq-pad) var(--iq-pad); min-width: 0; }
 .iq-card-body.flush { padding: 0; }
 .iq-card-foot {
   margin-top: auto;
-  padding: 10px 0;
+  padding: 10px var(--iq-pad);
+  border-top: 1px solid var(--iq-line);
   color: var(--iq-ink-3);
   font-size: var(--iq-fs-label);
 }
 .iq-link { color: var(--iq-link); font-size: var(--iq-fs-small); font-weight: 600; text-decoration: none; }
 .iq-link:hover { text-decoration: underline; }
-
-/* Buttons */
-.iq-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--iq-action);
-  border-radius: var(--iq-r-sm);
-  background: var(--iq-action);
-  color: var(--iq-on-action);
-  font: inherit;
-  font-size: var(--iq-fs-small);
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  box-shadow: var(--iq-sh-1);
-}
-.iq-btn:hover { background: var(--iq-action-hover); border-color: var(--iq-action-hover); }
-.iq-btn.cta { background: var(--iq-cta); border-color: var(--iq-cta); color: var(--iq-on-cta); }
-.iq-btn.cta:hover { background: var(--iq-cta-hover); border-color: var(--iq-cta-hover); }
-.iq-btn.secondary { background: var(--iq-surface); border-color: var(--iq-control-line); color: var(--iq-ink); box-shadow: none; }
-.iq-btn.secondary:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
-.iq-btn.sm { height: 30px; padding: 0 10px; font-size: var(--iq-fs-label); }
-.iq-btn .i { width: 16px; height: 16px; }
-
-/* Pills */
-.iq-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: var(--iq-pill);
-  background: var(--iq-neutral-soft);
-  color: var(--iq-neutral);
-  font-size: var(--iq-fs-label);
-  font-weight: 600;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.iq-pill.brand { background: var(--iq-action-soft); color: var(--iq-action); }
-.iq-pill.ok { background: var(--iq-ok-soft); color: var(--iq-ok); }
-.iq-pill.warn { background: var(--iq-warn-soft); color: var(--iq-warn); }
-.iq-pill.bad { background: var(--iq-bad-soft); color: var(--iq-bad); }
-.iq-pill.info { background: var(--iq-info-soft); color: var(--iq-info); }
-.iq-pill.hi { background: var(--iq-orange-soft); color: var(--iq-orange-ink); }
-.iq-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* Tables */
 .iq-table-wrap { overflow-x: auto; }
@@ -328,23 +258,23 @@ body.iq-app.iq-auth .auth-submit { height: 40px; }
 .iq-table thead th {
   position: sticky;
   top: 0;
-  height: 40px;
-  padding: var(--iq-s-1) 12px;
-  background: var(--iq-bg);
+  height: 32px;
+  padding: 6px 12px;
+  background: var(--iq-surface);
   border-bottom: 1px solid var(--iq-line-strong);
-  color: var(--iq-ink-2);
-  font-size: var(--iq-fs-small);
-  font-weight: 500;
+  color: var(--iq-ink-3);
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
-.iq-table td { height: var(--iq-row-h); padding: var(--iq-s-1) 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); vertical-align: middle; }
-.iq-table tr:last-child td { border-bottom: 0; }
+.iq-table td { height: 40px; padding: 6px 12px; border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); vertical-align: middle; }
+.iq-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .iq-table tbody tr:hover :is(th, td) { background: var(--iq-indigo-50); }
-.iq-table th:first-child, .iq-table td:first-child { padding-left: 0; }
-.iq-table th:last-child, .iq-table td:last-child { padding-right: 0; }
+.iq-table th:first-child, .iq-table td:first-child { padding-left: var(--iq-pad); }
+.iq-table th:last-child, .iq-table td:last-child { padding-right: var(--iq-pad); }
 .iq-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.iq-table tbody th { padding: var(--iq-s-1) 12px; background: var(--iq-bg); border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); font-weight: 500; text-align: left; }
+.iq-table tbody th { padding: 6px 12px; background: var(--iq-surface); border-bottom: 1px solid var(--iq-line); color: var(--iq-ink); font-weight: 500; text-align: left; }
 .iq-table tfoot th, .iq-table tfoot td { position: static; height: 40px; background: transparent; border-top: 1px solid var(--iq-line-strong); border-bottom: 0; color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; }
 .iq-table .muted { color: var(--iq-ink-3); }
 .iq-cell-title {
@@ -364,36 +294,19 @@ body.iq-app.iq-auth .auth-submit { height: 40px; }
 
 /* Lists */
 .iq-list { list-style: none; margin: 0; padding: 0; }
-.iq-list > li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--iq-line); }
+.iq-list > li { display: flex; align-items: center; gap: 12px; padding: 9px var(--iq-pad); border-top: 1px solid var(--iq-line); }
 .iq-list > li:first-child { border-top: 0; }
 .iq-list .grow { flex: 1 1 auto; min-width: 0; }
 
 /* Empty state */
-.iq-empty { padding: var(--iq-s-2) 0 var(--iq-s-3); color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
+.iq-empty { padding: var(--iq-s-1) var(--iq-pad) var(--iq-s-2); color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
 .iq-empty strong { display: block; margin-bottom: 2px; color: var(--iq-ink); font-size: var(--iq-fs-body); }
-
-/* Charts */
-.iq-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.iq-chart .track { fill: var(--iq-chart-track); }
-.iq-chart .bar-1 { fill: var(--iq-chart-1); }
-.iq-chart .bar-2 { fill: var(--iq-chart-2); }
-.iq-chart .bar-3 { fill: var(--iq-chart-3); }
-.iq-chart .bar-hi { fill: var(--iq-chart-hi); }
-.iq-chart .axis { stroke: var(--iq-line); stroke-width: 1; }
-.iq-chart .lbl { fill: var(--iq-ink-3); font-size: 11px; }
-.iq-chart .val { fill: var(--iq-ink); font-size: 12px; font-weight: 600; }
-.iq-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--iq-ink-2); font-size: var(--iq-fs-label); }
-.iq-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.iq-legend .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--iq-chart-1); }
-.iq-legend .sw.s2 { background: var(--iq-chart-3); }
-.iq-legend .sw.hi { background: var(--iq-chart-hi); }
 
 /* Meter (horizontal bar inside a list or table) */
 .iq-meter { position: relative; height: 8px; border-radius: var(--iq-pill); background: var(--iq-chart-track); overflow: hidden; }
 .iq-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--iq-pill); background: var(--iq-chart-1); }
-.iq-meter.alt > span { background: var(--iq-chart-3); }
 
 @media (forced-colors: active) {
-  .iq-pill, .iq-btn { border: 1px solid CanvasText; }
-  .iq-meter > span, .iq-chart .bar-1, .iq-chart .bar-2, .iq-chart .bar-hi { forced-color-adjust: none; }
+  .iq-card { border: 1px solid CanvasText; }
+  .iq-meter > span { forced-color-adjust: none; }
 }

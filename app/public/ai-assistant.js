@@ -166,8 +166,8 @@
       btn.setAttribute("aria-controls", "ask-ai-pop");
       btn.title = "Ask AI";
       btn.innerHTML = `${icon("ai")}<span class="top-ai-lbl">Ask AI</span>`;
-      const themeBtn = document.getElementById("theme-btn");
-      if (themeBtn && themeBtn.parentNode === topRight) topRight.insertBefore(btn, themeBtn);
+      const userWrap = document.getElementById("user-wrap");
+      if (userWrap && userWrap.parentNode === topRight) topRight.insertBefore(btn, userWrap);
       else topRight.appendChild(btn);
     }
   }

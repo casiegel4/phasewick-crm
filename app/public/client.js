@@ -87,13 +87,28 @@
       : "";
     return `<span class="badge score ${esc(scoreToneCls(s))}" title="${esc(tip)}">${miniRing}Match ${esc(s.total)}<span class="sr-only">${esc(sr)}</span><span class="score-info" aria-hidden="true">${icon("info")}</span></span>`;
   };
+  // The same score as a plain number, for table columns headed Match.
+  const matchCell = p => {
+    const s = A.score(p), band = s.band.label.toLowerCase();
+    return `<span class="match-n${s.total < 60 ? " is-low" : ""}" title="${esc(scoreTip(s, band))}">${esc(s.total)}<span class="sr-only">${profileSparse() ? " out of 100, rough guide until your profile is set" : esc(` out of 100, ${band} fit`)}</span></span>`;
+  };
+  // The due date as words, for table columns headed Due: the date, then how long is left. Red only when it is late.
+  const dueCell = p => {
+    if (!A.isISO(p.due)) return `<span class="muted">No date</span>`;
+    // The year only when the date is far enough off to need it.
+    const date = esc(A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {}));
+    if (!countsDown(p)) return `<span class="due-cell" title="${esc(A.fmtLong(p.due))}">${date}</span>`;
+    const n = A.daysFrom(p.due);
+    const rel = n < 0 ? `${A.plural(-n, "day")} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : n <= 45 ? `in ${n} days` : "";
+    return `<span class="due-cell${n < 0 ? " is-late" : n <= 7 ? " is-soon" : ""}" title="${esc(A.fmtLong(p.due))}">${date}${rel ? `, <span class="due-rel">${esc(rel)}</span>` : ""}</span>`;
+  };
   // Time in the current stage, counted by the server from the stage's entry date ("Capture: 12 days").
   const hasPhase = p => !!(p.phase && p.phase.days != null);
   const phaseTitle = p => `In ${p.phase.stage} since ${A.fmtLong(p.phase.since)}`;
   // SharePoint folder links are http(s) only (checked by the server); they open in a new tab.
   const spLink = (url, label = "SharePoint folder") => (A.isHttpUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(label)}</a>` : "");
-  // The server's valuation (src/pipeline.ts): a $1 placeholder is labelled as one, never shown as earned revenue.
-  const valueText = v => (v.placeholder ? "$1 placeholder" : A.money(v.value));
+  // The server's valuation (src/pipeline.ts): a $1 placeholder reads "Not valued", never as money.
+  const valueText = v => (v.placeholder ? "Not valued" : A.money(v.value));
   // Match score on a record: a horizontal meter (0 to 100, with the Fair and Strong lines marked) and a table of the
   // factors that add up to it, each with its points, a small bar and the reason.
   const whyScore = p => {
@@ -505,23 +520,47 @@
     });
   };
 
+  // Timeline layout: one row per pursuit, soonest due first. The bar runs from the final RFP (or today) to the response
+  // date, then a thin line to the expected award.
+  const pursuitTimeline = list => {
+    const today = A.utc(A.TODAY), DAY = 864e5;
+    const dated = list.filter(p => A.isISO(p.due)).sort(A.byDate("due")), undated = list.length - dated.length;
+    if (!dated.length) return `<div class="card">${empty("clock", "No due dates to draw", "Add a response due date to a pursuit and it shows up here.")}</div>`;
+    const starts = dated.map(p => (A.isISO(p.rfpDate) ? Math.min(A.utc(p.rfpDate), A.utc(p.due)) : Math.min(today, A.utc(p.due))));
+    const ends = dated.map(p => Math.max(A.utc(p.due), A.isISO(p.awardDate) ? A.utc(p.awardDate) : 0));
+    const min = Math.max(Math.min(today - 14 * DAY, ...starts), today - 60 * DAY), max = Math.max(today + 90 * DAY, ...ends) + 21 * DAY;
+    const scale = A.charts.timeScale(min, max);
+    const rows = dated.map((p, i) => {
+      const due = A.utc(p.due), a = scale.pct(starts[i]), b = scale.pct(due), late = countsDown(p) && due < today;
+      const award = A.isISO(p.awardDate) && A.utc(p.awardDate) > due ? scale.pct(A.utc(p.awardDate)) : null;
+      const tone = late ? "gt-late" : countsDown(p) ? "rm-warn" : "gt-quiet";
+      return {
+        labelHtml: `<span class="gt-text"><button type="button" class="gt-link" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><span class="gt-sub">${esc(p.agency)}</span></span>`,
+        metaHtml: A.ui.stageDot(p.stage),
+        trackHtml: `<span class="gt-bar gt-thin ${esc(tone)}" style="${esc(`left:${a}%;width:${Math.max(0.4, b - a)}%`)}"></span>${award === null ? "" : `<span class="gt-wait" style="${esc(`left:${b}%;width:${award - b}%`)}"></span><span class="gt-mark is-award gt-quiet" style="${esc(`left:${award}%`)}" title="${esc(`Expected award ${A.fmtLong(p.awardDate)}`)}"></span>`}<span class="gt-mark ${esc(tone)}" style="${esc(`left:${b}%`)}" title="${esc(`Response due ${A.fmtLong(p.due)}`)}"></span>` +
+          `<span class="gt-date ${b > 86 ? "is-before" : "is-after"}" style="${esc(b > 86 ? `right:${Math.round((100 - b) * 100) / 100}%` : `left:${b}%`)}">${esc(`${countsDown(p) ? "Due" : `${p.stage}, due`} ${A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {})}${late ? `, ${A.plural(-A.daysFrom(p.due), "day")} late` : ""}`)}</span>`
+      };
+    });
+    return `<div class="card rm-timeline-card">${A.charts.timeline({ scale, todayMs: today, label: "Pursuit", meta: "Stage", caption: "Pursuits by response due date", groups: [{ rows }] })}</div>${undated ? `<p class="small muted note-gap">${esc(`${A.plural(undated, "pursuit")} with no due date ${undated === 1 ? "is" : "are"} not drawn.`)}</p>` : ""}`;
+  };
+
   A.views.pipeline = {
-    title: "Pipeline",
+    title: "Pursuits",
     render(el) {
       const st = S.pipe;
       cfInitFilters("pursuits", st);
-      const mode = pipeListMode() ? "list" : "board";
-      const onPursuits = rawRoute() === "pursuits";
+      const mode = pipeMode();
       const tabs = { page: "pipeline", label: "Pipeline views", panel: "pipe-results", st, base: { owner: "", role: "", closed: false }, count: s => A.db.pursuits.filter(p => pursuitMatches(p, s)).length,
         presets: [{ key: "all", label: "All open", set: {} }, ...(myTeamId() ? [{ key: "mine", label: "Mine", set: { owner: myTeamId() } }] : []),
           { key: "prime", label: "Prime", set: { role: "Prime" } }, { key: "sub", label: "Sub", set: { role: "Sub" } }, { key: "closed", label: "Show closed", set: { closed: true } }] };
-      const seg = `<div class="seg" role="group" aria-label="Layout">
+      const seg = `<div class="seg pipe-seg" role="group" aria-label="Layout">
+              <button type="button" data-pmode="list" aria-pressed="${mode === "list"}">${icon("list")}Table</button>
               <button type="button" data-pmode="board" aria-pressed="${mode === "board"}">${icon("board")}Board</button>
-              <button type="button" data-pmode="list" aria-pressed="${mode === "list"}">${icon("list")}List</button>
+              <button type="button" data-pmode="timeline" aria-pressed="${mode === "timeline"}">${icon("clock")}Timeline</button>
             </div>`;
       const moreN = pipeMoreActiveCount(st);
       el.innerHTML = `
-        <div class="page-head"><div><h1>${onPursuits ? "Pursuits" : "Pipeline"}</h1><p>${onPursuits ? "Every pursuit in one table, soonest due first." : "Every pursuit from first look to award."}</p></div>
+        <div class="page-head"><div><h1>Pursuits</h1><p data-pipe-sum></p></div>
           <div class="actions">
             ${A.db && A.db.clientsEnabled ? `<a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>` : ""}
             ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export</button>` : ""}
@@ -530,6 +569,7 @@
         ${readOnlyNote()}
         <div class="pipe-layout${pipeFiltersOpen ? " filters-open" : ""}" data-pipe-layout>
         <div class="pipe-filterbar">
+          ${seg}
           <button type="button" class="btn ghost sm pipe-filters-btn" data-pipe-filters aria-expanded="${esc(pipeFiltersOpen)}" aria-controls="pipe-chrome">${icon("filter")}Filters<span class="pipe-more-n pipe-filters-n" hidden></span></button>
           <span class="pipe-filterbar-count small muted" data-pipe-count-sm></span>
         </div>
@@ -578,17 +618,16 @@
         syncPipeMore(toolbar, st);
       });
       bindPipeCols(toolbar);
-      el.querySelector(".seg").addEventListener("click", e => {
+      $$(".pipe-seg", el).forEach(s => s.addEventListener("click", e => {
         const b = e.target.closest("[data-pmode]");
         if (!b) return;
-        A.prefs.pipeMode = b.dataset.pmode; A.savePrefs();
-        // On #/pursuits the List layout is fixed, so Board opens the Pipeline page.
-        if (rawRoute() === "pursuits" && b.dataset.pmode === "board") location.hash = "#/pipeline"; else A.render();
-      });
+        A.prefs.pursuitLayout = b.dataset.pmode; A.savePrefs();
+        A.render();
+      }));
       update();
       bindRowOpen(el.querySelector("#pipe-results"), "open-pursuit");
       if (A.db && A.db.clientsEnabled && mode === "board" && A.clients && A.clients.fetchMainBoardOrder) {
-        A.clients.fetchMainBoardOrder().then(() => { if (el.isConnected && A.route() === "pipeline" && !pipeListMode()) this.results(el); });
+        A.clients.fetchMainBoardOrder().then(() => { if (el.isConnected && A.route() === "pipeline" && pipeMode() === "board") this.results(el); });
       }
     },
     results(el) {
@@ -597,6 +636,8 @@
       const all = A.db.pursuits.filter(p => st.closed || A.isOpen(p));
       const list = A.db.pursuits.filter(p => pursuitMatches(p, st));
       el.querySelector("#pipe-count").textContent = countLabel(list.length, all.length, "pursuit");
+      const sum = el.querySelector("[data-pipe-sum]"), worth = list.reduce((n, p) => n + (p.valuation && !p.valuation.placeholder ? Number(p.valuation.value) || 0 : 0), 0);
+      if (sum) sum.textContent = `${A.fmtNum(list.length)} ${st.closed ? "shown" : "open"}${worth > 0 ? `, ${A.charts && A.charts.compactMoney ? A.charts.compactMoney(worth) : A.money(worth)}` : ""}`;
       const funnelHost = el.querySelector("#pipe-funnel");
       if (funnelHost) {
         if (!list.length || !A.charts || !A.charts.pipelineFunnel) {
@@ -619,7 +660,8 @@
           try { fOpen = !!fKey && localStorage.getItem(fKey) === "1"; } catch (e) { fOpen = false; }
           const openN = fStages.filter(s => s.open).reduce((sum, s) => sum + s.count, 0);
           const openVal = fStages.filter(s => s.open).reduce((sum, s) => sum + s.value, 0);
-          funnelHost.innerHTML = `<details class="card pipe-funnel-card"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum"><span class="pipe-funnel-title">${icon("chart")}Stage funnel</span><span class="small muted">${esc(`${A.plural(openN, "open pursuit")}${openVal > 0 ? ` · ${A.charts.compactMoney(openVal)}` : ""}`)}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
+          const strip = fStages.filter(s => s.open || s.count).map(s => `<li><span class="pipe-strip-k">${esc(s.stage)}</span><span class="pipe-strip-v">${esc(A.fmtNum(s.count))}<small>${esc(s.value > 0 ? A.charts.compactMoney(s.value) : "")}</small></span></li>`).join("");
+          funnelHost.innerHTML = `<details class="card pipe-funnel-card"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum"><ul class="pipe-strip" aria-label="${esc(`Pursuits by stage: ${A.plural(openN, "open pursuit")}${openVal > 0 ? `, ${A.charts.compactMoney(openVal)}` : ""}`)}">${strip}</ul><span class="pipe-funnel-more">Funnel${icon("chevronDown")}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
           const det = funnelHost.querySelector("details");
           if (det && fKey) det.addEventListener("toggle", () => { try { localStorage.setItem(fKey, det.open ? "1" : "0"); } catch (e) { /* private mode */ } });
         }
@@ -628,17 +670,23 @@
         box.innerHTML = `<div class="card">${empty("board", "No pursuits yet", "Add the first opportunity you are tracking.", A.can("create") ? `<button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : "")}</div>`;
         return;
       }
-      if (pipeListMode()) {
+      if (pipeMode() === "timeline") {
+        box.innerHTML = list.length ? pursuitTimeline(list) : `<div class="card">${empty("filter", "No pursuits match", "Try clearing a filter or the search.")}</div>`;
+        return;
+      }
+      if (pipeMode() === "list") {
         if (!list.length) { box.innerHTML = `<div class="card">${empty("filter", "No pursuits match", "Try clearing a filter or the search.")}</div>`; return; }
         const sorted = list.slice().sort((a, b) => (A.isOpen(b) - A.isOpen(a)) || A.byDate("due")(a, b));
         const cellTip = (label, text) => text ? ` title="${esc(`${label}: ${text}`)}"` : "";
-        box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Pursuits, sorted by due date. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col">Match</th><th scope="col">Stage</th><th scope="col" class="hide-sm" data-col="agency">Agency</th><th scope="col" class="hide-sm">Role and route</th>${SA() ? `<th scope="col" class="hide-sm" data-col="setAside">Set-aside</th>` : ""}<th scope="col">Due</th>${cfHeads("pursuits")}</tr></thead><tbody>
+        box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Pursuits, sorted by due date. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm" data-col="agency">Agency</th><th scope="col" data-w="stage">Stage</th><th scope="col" data-w="due">Due</th><th scope="col" class="num" data-w="value">Value</th><th scope="col" class="hide-sm" data-w="role">Role and route</th>${SA() ? `<th scope="col" class="hide-sm" data-col="setAside">Set-aside</th>` : ""}<th scope="col" class="hide-sm" data-w="owner">Owner</th><th scope="col" class="num" data-w="match">Match</th>${cfHeads("pursuits")}</tr></thead><tbody>
           ${sorted.map(p => {
             const roleRoute = `${p.role} · ${p.route}${p.vehicle ? ` · ${p.vehicle}` : ""}`;
-            return `<tr class="row-link" data-id="${esc(p.id)}"><td><button type="button" class="title-btn" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><div class="line2">${esc(p.solicitation)} · ${esc(A.member(p.owner).name)}</div></td>
-            <td data-label="Match">${scoreBadge(p)}</td><td data-label="Stage">${A.ui.stageTag(p.stage)}${hasPhase(p) ? `<div class="line2" title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in stage</div>` : ""}</td><td class="hide-sm" data-col="agency" data-label="Agency"${cellTip("Agency", p.agency)}>${esc(p.agency)}</td>
-            <td class="hide-sm" data-label="Role and route"${cellTip("Role and route", roleRoute)}>${esc(p.role)} · ${esc(p.route)}${p.vehicle ? `<div class="line2">${esc(p.vehicle)}</div>` : ""}</td>
-            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td data-label="Due">${dueHTML(p)}</td>${cfCells("pursuits", p)}</tr>`;
+            return `<tr class="row-link" data-id="${esc(p.id)}"><td><button type="button" class="title-btn" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button></td>
+            <td class="hide-sm" data-col="agency" data-label="Agency"${cellTip("Agency", p.agency)}>${esc(p.agency)}</td>
+            <td data-label="Stage"${hasPhase(p) ? ` title="${esc(`${phaseTitle(p)} (${A.plural(p.phase.days, "day")})`)}"` : ""}>${A.ui.stageDot(p.stage)}</td><td data-label="Due">${dueCell(p)}</td>
+            <td class="num" data-label="${esc(VL())}">${p.valuation && !p.valuation.placeholder ? esc(A.money(p.valuation.value)) : `<span class="muted">Not valued</span>`}</td>
+            <td class="hide-sm" data-label="Role and route"${cellTip("Role and route", roleRoute)}>${esc(roleRoute)}</td>
+            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td class="hide-sm" data-label="Owner">${esc(A.member(p.owner).name)}</td><td class="num" data-label="Match">${matchCell(p)}</td>${cfCells("pursuits", p)}</tr>`;
           }).join("")}
           </tbody></table></div>`;
         applyPipeColsAttr(box, loadPipeCols());
@@ -1066,7 +1114,7 @@
   // ================= financial (Work > Financial) =================
   // One row per pursuit, linked to its record. The value comes from the server's rule (valuation() in src/pipeline.ts); values are
   // entered by hand here or on the pursuit form. Unvalued (no value / IDIQ / GWAC / unfunded) is labelled as such, never as revenue.
-  const unvaluedWord = () => "Unvalued";
+  const unvaluedWord = () => "Not valued";
   const FIN_RULE = () => `Prime efforts use the total contract value; sub efforts use our work-share value. A pursuit with no value, or marked IDIQ, GWAC or unfunded, counts as ${unvaluedWord()}, which comes before any ceiling or prime/sub value and is not expected revenue. Target $ is Value used × Target %. Weighted is Value used × Pwin × pGo; an empty Pwin uses the stage default and an empty pGo counts as 100% (0% for a no-bid). Periods follow the expected award date, or the response due date when no award date is set.`;
   const FIN_PERIODS = [["fy", "Fiscal year"], ["year", "Calendar year"], ["quarter", "Quarter"], ["month", "Month"]];
   const finTileMoney = n => {
@@ -1105,7 +1153,7 @@
     && A.matches(st.q, p.title, p.agency, p.solicitation, p.vehicle);
   const moneyCell = v => (v ? esc(A.money(v)) : '<span class="muted">Not set</span>');
   A.views.financial = {
-    title: "Financial",
+    title: "Financials",
     render(el) {
       const st = S.financial;
       const byClient = finClientOn();
@@ -1115,12 +1163,11 @@
         else if (st.clientId && st.clientId !== "unassigned" && !finClientLabel(st.clientId)) st.clientId = "";
       }
       const selectedLabel = byClient && st.clientId ? finClientLabel(st.clientId) : "";
-      const headingText = selectedLabel ? `Financials · ${selectedLabel}` : "Financial";
+      const headingText = selectedLabel ? `Financials · ${selectedLabel}` : "Financials";
       const periodSeg = `<div class="seg" role="group" aria-label="Breakdown period">${FIN_PERIODS.map(([k, lbl]) => `<button type="button" data-fperiod="${esc(k)}" aria-pressed="${esc(st.period === k)}">${esc(lbl)}</button>`).join("")}</div>`;
       const clientCtl = byClient ? `<div class="fin-head-controls"><label class="fin-client-ctl"><span class="sr-only">Client</span><select id="fin-client-select" aria-label="Client"><option value="">All clients</option>${(A.db.clients || []).map(c => `<option value="${esc(c.id)}"${String(st.clientId) === String(c.id) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="unassigned"${st.clientId === "unassigned" ? " selected" : ""}>Unassigned</option></select></label>${periodSeg}</div>` : periodSeg;
       el.innerHTML = `
-        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>${esc(VL())}, target and weighted dollars by period, placed by expected award date (or response due date when no award date is set), plus per-pursuit values.</p></div>
-          <div class="actions"><a class="btn ghost" href="#/pipeline">${icon("board")}Pipeline</a></div></div>
+        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>Weighted dollars first, then every pursuit's value</p></div></div>
         ${readOnlyNote()}
         <div class="tiles fin-tiles" id="fin-tiles"></div>
         <details class="fin-how"><summary class="fin-how-sum">How these numbers work</summary><p class="small muted fin-note">${esc(FIN_RULE())}</p></details>
@@ -1156,7 +1203,7 @@
           if (sel) sel.value = st.clientId;
           const h1 = $("#fin-heading", el);
           const lbl = st.clientId ? finClientLabel(st.clientId) : "";
-          if (h1) h1.textContent = lbl ? `Financials · ${lbl}` : "Financial";
+          if (h1) h1.textContent = lbl ? `Financials · ${lbl}` : "Financials";
           writeFinHashClient(st.clientId);
           refreshAll();
         };
@@ -1194,9 +1241,9 @@
       // Pursuits with no expected award date are placed by their response due date; say so, so nobody reads them as award quarters.
       const fallbackNote = tot.dueFallbacks ? `<p class="small muted fin-fallback-note">${esc(`${A.plural(tot.dueFallbacks, "pursuit")} ${tot.dueFallbacks === 1 ? "has" : "have"} no expected award date yet, so ${tot.dueFallbacks === 1 ? "it is" : "they are"} placed by response due date (marked *).`)}</p>` : "";
       const star = b => (b.dueFallbacks ? `<span title="${esc(`${A.plural(b.dueFallbacks, "pursuit")} placed by response due date`)}"> *</span>` : "");
-      box.innerHTML = `${chartHtml}${fallbackNote}<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Unvalued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
+      box.innerHTML = `<div class="fin-brk-grid"><div class="fin-brk-chart">${chartHtml}</div><div><div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Not valued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
         buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
-        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>`;
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>${fallbackNote}</div></div>`;
     },
     async loadByClient(el) {
       const host = $("#fin-by-client", el);
@@ -1228,30 +1275,30 @@
       el.querySelector("#fin-count").textContent = countLabel(list.length, all.length, "pursuit");
       // FOR-28 F1: compact large dollars in tiles; full value on title / aria-label.
       el.querySelector("#fin-tiles").innerHTML = [
+        { label: "Weighted total", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
         { label: `Valued total (${VL()})`, money: finTileMoney(sum(valued)), hint: `${A.plural(valued.length, "pursuit")} with a value` },
         { label: "Target $ total", money: finTileMoney(Math.round(sumTarget(valued) * 100) / 100), hint: `${VL()} × Target %` },
-        { label: "Weighted total", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
         { label: "As prime", money: finTileMoney(sum(valued.filter(p => p.role === "Prime"))), hint: "total contract value" },
         { label: "As sub", money: finTileMoney(sum(valued.filter(p => p.role === "Sub"))), hint: "our work-share value" },
-        { label: "Unvalued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
+        { label: "Not valued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
       ].map(t => {
         if (t.money) {
-          return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}">${esc(t.money.short)}</div><div class="hint">${esc(t.hint)}</div></div>`;
+          return `<div class="tile${t.label === "Weighted total" ? " is-lead" : ""}"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}">${esc(t.money.short)}</div><div class="hint">${esc(t.hint)}</div></div>`;
         }
         return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.title || t.label)}">${esc(t.value)}</div><div class="hint">${esc(t.hint)}</div></div>`;
       }).join("");
       const box = el.querySelector("#fin-results");
-      if (!list.length) { box.innerHTML = `<div class="card">${A.db.pursuits.length ? empty("filter", "No pursuits match", "Try clearing a filter or the search.") : empty("chart", "No pursuits yet", "Add a pursuit in Pipeline to give it a value.")}</div>`; return; }
+      if (!list.length) { box.innerHTML = `<div class="card">${A.db.pursuits.length ? empty("filter", "No pursuits match", "Try clearing a filter or the search.") : empty("chart", "No pursuits yet", "Add a pursuit to give it a value.")}</div>`; return; }
       box.innerHTML = `<div class="table-wrap table-card"><table class="fin-table"><caption class="sr-only">Pursuit values, open pursuits first, highest value first. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Stage</th><th scope="col">Role</th><th scope="col" class="hide-sm">Contract type</th><th scope="col" class="num hide-sm">Total contract value</th><th scope="col" class="num hide-sm">Our work share</th><th scope="col" class="num">Value used</th><th scope="col" class="num hide-sm">Target %</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Pwin</th><th scope="col" class="num">Weighted</th><th scope="col" class="hide-sm">Forecast date</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map(p => `<tr${A.isOpen(p) ? "" : ' class="closed"'} data-id="${esc(p.id)}"><td><a class="rec-link" href="${esc(recordHref("pursuit", p.id))}">${esc(p.title)}</a><div class="line2">${esc(p.agency)}</div></td>
-          <td class="hide-sm">${A.ui.stageTag(p.stage)}</td><td>${esc(p.role)}</td><td class="hide-sm">${esc(p.contractType || "Standard")}</td>
+          <td class="hide-sm">${A.ui.stageDot(p.stage)}</td><td>${esc(p.role)}</td><td class="hide-sm">${esc(p.contractType || "Standard")}</td>
           <td class="num hide-sm">${moneyCell(p.totalValue)}</td><td class="num hide-sm">${moneyCell(p.shareValue)}</td>
-          <td class="num"><span class="fin-used" title="${esc(p.valuation.reason)}">${p.valuation.placeholder ? A.ui.tag(unvaluedWord(), { tone: "warn", title: p.valuation.reason }) : `<strong>${esc(A.money(p.valuation.value))}</strong>`}</span></td>
+          <td class="num"><span class="fin-used" title="${esc(p.valuation.reason)}">${p.valuation.placeholder ? `<span class="muted">${esc(unvaluedWord())}</span>` : `<strong>${esc(A.money(p.valuation.value))}</strong>`}</span></td>
           <td class="num hide-sm">${esc(`${p.targetPct || "10"}%`)}</td>
           <td class="num">${p.valuation.placeholder ? '<span class="muted">—</span>' : esc(A.fmtMoney(p.targetDollars || 0))}</td>
           <td class="num hide-sm"${p.probability && p.probability.pwinSource === "stage" ? ' title="Stage default"' : ""}>${p.probability ? esc(`${p.probability.pwin}%`) + (p.probability.pwinSource === "stage" ? '<span class="muted"> (stage)</span>' : "") : ""}</td>
           <td class="num">${p.valuation.placeholder ? '<span class="muted">—</span>' : esc(A.fmtMoney(p.weightedValue || 0))}</td>
-          <td class="hide-sm">${p.forecast && p.forecast.date ? esc(A.fmtDate(p.forecast.date)) + (p.forecast.basis === "due" ? ` ${A.ui.tag("Due date", { tone: "warn", title: "No expected award date yet, so the response due date is used" })}` : "") : '<span class="muted">Not set</span>'}</td>
+          <td class="hide-sm">${p.forecast && p.forecast.date ? esc(A.fmtDate(p.forecast.date)) + (p.forecast.basis === "due" ? ` <span class="muted" title="No expected award date yet, so the response due date is used">(due date)</span>` : "") : '<span class="muted">Not set</span>'}</td>
           <td class="act">${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="fin-edit" data-id="${esc(p.id)}" aria-label="Edit values for ${esc(p.title)}" title="Edit values">${icon("edit")}</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>`;
     }
@@ -1283,7 +1330,7 @@
       const tabs = { page: "partners", label: "Partner views", panel: "partner-results", st, base: { type: "" }, count: s => A.db.partners.filter(p => this.matches(p, s)).length,
         presets: [{ key: "all", label: "All" }, ...A.PARTNER_TYPES.map(t => ({ key: t.toLowerCase(), label: t, set: { type: t } }))].map(p => ({ set: {}, ...p })) };
       el.innerHTML = `
-        <div class="page-head"><div><h1>Partners</h1><p>Primes, subs, mentors and consortia, with teaming and NDA status.</p></div>
+        <div class="page-head"><div><h1>Partners</h1><p>Primes, subs, mentors and consortia</p></div>
           <div class="actions">${listIoMenuBtn("partners")}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-partner">${icon("plus")}New partner</button>` : ""}</div></div>
         ${readOnlyNote()}
@@ -1479,7 +1526,7 @@
         presets: [{ key: "all", label: "All", set: {} }, ...(myTeamId() ? [{ key: "mine", label: "Mine", set: { owner: myTeamId() } }] : []),
           ...A.CONTACT_KINDS.map(k => ({ key: k.toLowerCase(), label: k, set: { kind: k } }))] };
       el.innerHTML = `
-        <div class="page-head"><div><h1>Contacts</h1><p>Agency and partner contacts.</p></div>
+        <div class="page-head"><div><h1>Contacts</h1><p>People at agencies and partners</p></div>
           <div class="actions">${listIoMenuBtn("contacts")}${newContactBtn()}</div></div>
         ${readOnlyNote()}
         ${indexTabs(tabs)}
@@ -2230,7 +2277,7 @@
       const showSignIns = !!A.prefs.actShowSignIns;
       actRows = [];
       const scopeNote = (A.user || {}).isOwner ? "You are the account owner, so you see everyone's activity." : "You see only your own activity. Only the account owner sees everyone's.";
-      el.innerHTML = `<div class="page-head"><div><h1>Activity log</h1><p>Append-only record of who did what and when. Entries cannot be edited or deleted. ${scopeNote}</p></div>
+      el.innerHTML = `<div class="page-head"><div><h1>Activity log</h1><p>Who did what, and when. Entries can't be edited. ${scopeNote}</p></div>
           <div class="actions"><div class="seg" role="group" aria-label="Layout">
             <button type="button" data-amode="timeline" aria-pressed="${mode === "timeline"}">${icon("clock")}Timeline</button>
             <button type="button" data-amode="table" aria-pressed="${mode === "table"}">${icon("list")}Table</button></div></div></div>
@@ -2361,7 +2408,7 @@
         const [, label, , sid] = sections.find(x => x[0] === k);
         return `<section class="card set-sec set-main" id="${esc(sid)}" aria-labelledby="${esc(sid)}-h"><div class="card-head"><div class="set-title"><h2 id="${esc(sid)}-h" tabindex="-1">${esc(label)}</h2><p class="set-help">${SETTINGS_HELP[k]}</p></div>${action[k] || ""}</div>${body[k]}</section>`;
       };
-      el.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>People and roles, what each role can do, the profile behind match scores, AI usage, agreement reminders, backups, sign-in security and integrations. Only Admins see this page.</p></div></div>
+      el.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Only Admins see this page</p></div></div>
         <nav class="set-tabs" aria-label="Settings sections"><ul>${tabs.map(([label, ic, keys]) => `<li><a href="#/settings/${esc(keys[0])}"${keys === tab[2] ? ' aria-current="page"' : ""}>${icon(ic)}<span>${esc(label)}</span></a></li>`).join("")}</ul></nav>
         <div class="set-panel">${tab[2].map(section).join("")}</div>`;
       const load = {
@@ -3036,7 +3083,7 @@
   const pipelineChart = stages => {
     const maxCount = Math.max(0, ...stages.map(s => s.count)), maxValue = Math.max(0, ...stages.map(s => s.value));
     const row = s => {
-      const held = s.placeholders ? `<span class="pl-held" title="No value yet, IDIQ, GWAC or unfunded: counted, not added to the dollars">+ ${esc(A.fmtNum(s.placeholders))} at $1 placeholder</span>` : "";
+      const held = s.placeholders ? `<span class="pl-held" title="No value yet, IDIQ, GWAC or unfunded: counted, not added to the dollars">+ ${esc(A.fmtNum(s.placeholders))} not valued</span>` : "";
       return `<li class="pl-row${s.open ? "" : " is-closed"}"><span class="pl-stage">${esc(s.stage)}</span>` +
         `<span class="pl-m">${plBar(s.count, maxCount, !s.open)}<span class="pl-num"><span class="sr-only">Pursuits: </span>${esc(A.fmtNum(s.count))}</span></span>` +
         `<span class="pl-m">${plBar(s.value, maxValue, !s.open)}<span class="pl-num pl-money"><span class="sr-only">Value: </span>${esc(A.fmtMoney(s.value))}${held}</span></span></li>`;
@@ -3122,9 +3169,9 @@
       const pipelineCard = !stages ? "" : `<div class="dash-a dash-12">${card("d-stages", "Pipeline by stage", `${A.plural(sumOf("count"), "open pursuit")} · ${A.fmtMoney(sumOf("value"))} valued`,
         // One chart per card: the stage table already draws count and value bars, so the separate bar chart that
         // repeated the same counts above it is gone.
-        stages.some(s => s.count) ? pipelineChart(stages) + `<p class="small muted note-gap">Prime efforts count the total contract value and sub efforts our work share. $1 placeholders are counted but not added to the dollars.</p>`
+        stages.some(s => s.count) ? pipelineChart(stages) + `<p class="small muted note-gap">Prime efforts count the total contract value and sub efforts our work share. Pursuits with no value yet are counted but not added to the dollars.</p>`
           : empty("board", "No pursuits yet", "Add a pursuit to see the pipeline by stage.", "", true),
-        { actionsHtml: `<a class="small" href="#/financial">Financial</a>` })}</div>`;
+        { actionsHtml: `<a class="small" href="#/financial">Financials</a>` })}</div>`;
       const fyBuckets = Array.isArray(d.tcvByFy) ? d.tcvByFy : null;
       const fyCard = !fyBuckets ? "" : `<div class="dash-a dash-12">${card("d-fy", `${VL()} by fiscal year`, "open pursuits, US Federal FY (Oct–Sep)",
         fyBuckets.length && A.charts
@@ -3136,7 +3183,7 @@
             formatValue: A.fmtMoney
           })
           : empty("chart", "No fiscal-year data yet", `Add pursuits with due dates and values to see ${VL()} by fiscal year.`, "", true),
-        { actionsHtml: `<a class="small" href="#/financial">Financial</a>` })}</div>`;
+        { actionsHtml: `<a class="small" href="#/financial">Financials</a>` })}</div>`;
       el.innerHTML = `
         <div class="page-head"><div><h1>${greet}, ${esc(A.user.name.split(" ")[0])}</h1><p>${esc(A.fmtLong(A.TODAY))} · ${A.demoMode() ? "numbers below are computed by the server from the sample records." : "numbers below come from your pursuits."}</p></div>
           <div class="actions">${A.can("create") ? `<a class="btn ghost" href="#/respond">${icon("timer")}Respond-by queue</a><button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : ""}</div></div>
@@ -3182,7 +3229,7 @@
     const raw = (location.hash.split("/")[2] || "").split("?")[0];
     try { return decodeURIComponent(raw); } catch (e) { return ""; }
   };
-  const REC_BACK = { __proto__: null, pursuit: ["pipeline", "Pipeline", "board"], partner: ["partners", "Partners", "partners"], contact: ["contacts", "Contacts", "user"] };
+  const REC_BACK = { __proto__: null, pursuit: ["pursuits", "Pursuits", "board"], partner: ["partners", "Partners", "partners"], contact: ["contacts", "Contacts", "user"] };
   const backLink = kind => `<a class="rec-back" href="#/${esc(REC_BACK[kind][0])}">${icon("back")}<span class="sr-only">Back to </span>${esc(REC_BACK[kind][1])}</a>`;
   const recLink = (kind, id, label) => `<a class="rec-link" href="${esc(recordHref(kind, id))}">${esc(label)}</a>`;
   const recAct = (action, id, ic, label) => `<button type="button" class="rec-act" data-action="${esc(action)}" data-id="${esc(id)}"><span class="rec-act-ic" aria-hidden="true">${icon(ic)}</span><span class="rec-act-lbl">${esc(label)}</span></button>`;
@@ -3215,10 +3262,10 @@
   const recTab = {};
   /** Opens a record page on one of its tabs (for example a pursuit's Proposal tab) the next time it renders. */
   A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
-  // o: { kind, id, titleHtml, noteHtml, leftHtml, railHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after
+  // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after
   //      Overview), activityHtml (leave out for no Activity tab), rightHtml }
   // Two columns: the title and the tabbed sections on the left, and a right rail with the key facts (leftHtml), then
-  // railHtml (a pursuit's match score and deadlines), then rightHtml (team, contacts) and the small Ask AI box
+  // rightHtml (team, contacts) and the small Ask AI box
   // (AI_ASSISTANT_ENABLED) at the end.
   const askBox = (kind, id) => (A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? A.aiAssistant.boxHtml(kind, id) : "");
   const recordPage = o => {
@@ -3230,7 +3277,7 @@
     return `<div class="record-grid" data-kind="${esc(o.kind)}">
       <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}</div>
       <div class="rec-main">${tabs}${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
-      <aside class="rec-right" aria-label="Key facts">${o.leftHtml || ""}${o.railHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
+      <aside class="rec-right" aria-label="Key facts">${o.leftHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
   };
   const bindRecord = (el, kind, id, onTab) => {
     A.ui.bindCards(el);
@@ -3244,15 +3291,8 @@
     const more = $("#rec-more-btn", el);
     if (more) bindMenu(more, $("#rec-more-menu", el));
   };
-  // Days left as a tag (text, not only color), for open pursuits whose response is not in yet.
-  const daysLeftTag = p => {
-    if (!A.isISO(p.due) || !A.isOpen(p) || A.RESPONDED.includes(p.stage)) return "";
-    const n = A.daysFrom(p.due);
-    if (n < 0) return A.ui.tag(`Past due by ${A.plural(-n, "day")}`, { tone: "bad" });
-    return A.ui.tag(n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : `${A.fmtNum(n)} days left`, { tone: n < 7 ? "warn" : "neutral" });
-  };
   // Financial values for one pursuit, with the value the Financial tab uses and the rule that picked it.
-  const recFinancial = (p, canEdit) => recCard("rec-fin", "Financial",
+  const recFinancial = (p, canEdit) => recCard("rec-fin", "Value and odds",
     `<div class="fin-value"><strong class="${p.valuation.placeholder ? "fin-ph" : ""}">${esc(valueText(p.valuation))}</strong><span class="small muted">${esc(p.valuation.reason)}</span></div>` +
     A.ui.props([
       { label: "Contract / funding type", html: esc(p.contractType || "Standard") },
@@ -3260,13 +3300,13 @@
       { label: "Ceiling", html: p.ceilingValue ? esc(A.money(p.ceilingValue)) : "" },
       { label: "Our work-share value", html: p.shareValue ? esc(A.money(p.shareValue)) : "" },
       { label: "Target %", html: esc(`${p.targetPct || "10"}%`) },
-      { label: "Target $", html: p.valuation.placeholder ? '<span class="muted">$1 placeholder (not counted)</span>' : esc(A.fmtMoney(p.targetDollars || 0)) },
+      { label: "Target $", html: p.valuation.placeholder ? '<span class="muted">Not counted</span>' : esc(A.fmtMoney(p.targetDollars || 0)) },
       { label: "Pwin", html: esc(pwinText(p)) },
       { label: "pGo", html: esc(pgoText(p)) },
-      { label: "Weighted value", html: p.valuation.placeholder ? '<span class="muted">$1 placeholder (not counted)</span>' : esc(A.fmtMoney(p.weightedValue || 0)) },
+      { label: "Weighted value", html: p.valuation.placeholder ? '<span class="muted">Not counted</span>' : esc(A.fmtMoney(p.weightedValue || 0)) },
       { label: "Forecast date", html: esc(forecastText(p)) }
     ], { editable: canEdit }),
-    { actionsHtml: `<a class="small" href="#/financial">Financial</a>` });
+    { actionsHtml: `<a class="small" href="#/financial">Financials</a>` });
   const copyValue = (text, what) => {
     const ok = () => A.toast(`${what} copied`), no = () => A.toast("This browser blocked copying. Select the text and copy it by hand.");
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, no); else no();
@@ -3292,16 +3332,25 @@
       { label: "Competitors", html: comp }
     ], { editable: canEdit, emptyMode: "toggle", empty: "No capture details yet." }));
   };
-  // The pursuit's milestones in time order: RFI, draft RFP, final RFP, Q&A cutoff, response due and expected award.
-  const keyDatesHTML = p => {
-    const rows = [
-      ["rfiDate", "RFI or sources sought"], ["draftRfpDate", "Draft RFP"], ["rfpDate", "Final RFP"],
-      ["qaCutoff", "Q&amp;A cutoff"], ["due", "Response due"], ["awardDate", "Expected award"]
-    ].filter(([k]) => A.isISO(p[k]));
-    if (!rows.length) return `<p class="muted small">No dates set.</p>`;
-    const extra = k => k === "due" ? (daysLeftTag(p) || dueHTML(p)) : k === "qaCutoff" && A.isOpen(p) ? when(p.qaCutoff) : "";
-    return `<div class="key-dates">${rows.sort((a, b) => (p[a[0]] < p[b[0]] ? -1 : p[a[0]] > p[b[0]] ? 1 : 0))
-      .map(([k, label]) => `<div><span class="kd-lbl">${label}</span><strong>${esc(A.fmtLong(p[k]))}</strong></div>${extra(k)}`).join("")}</div>`;
+  // The schedule from first notice to award, as one track across the top of the record. Past steps are filled, the next
+  // one is marked, and steps with no date stay in place so it is clear what is still unknown.
+  const SCHEDULE = [["rfiDate", "RFI or sources sought"], ["draftRfpDate", "Draft RFP"], ["rfpDate", "Final RFP"], ["qaCutoff", "Q&A cutoff"], ["due", "Response due"], ["awardDate", "Expected award"]];
+  const recSchedule = (p, canEdit) => {
+    const set = SCHEDULE.filter(([k]) => A.isISO(p[k])), open = A.isOpen(p);
+    const next = open ? set.filter(([k]) => A.daysFrom(p[k]) >= 0 && !(k === "due" && !countsDown(p))).sort((a, b) => A.utc(p[a[0]]) - A.utc(p[b[0]]))[0] : null;
+    const steps = SCHEDULE.map(([k, label]) => {
+      if (!A.isISO(p[k])) return `<li class="sch-step is-unset"><span class="sch-dot" aria-hidden="true"></span><span class="sch-k">${esc(label)}</span><span class="sch-d">Not set</span></li>`;
+      const n = A.daysFrom(p[k]), isNext = !!next && next[0] === k, late = k === "due" && n < 0 && countsDown(p);
+      const rel = late ? `${A.plural(-n, "day")} late` : k === "due" && open && !countsDown(p) ? "Response in" : n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 1 ? `In ${A.plural(n, "day")}` : "Done";
+      return `<li class="${esc(`sch-step${n < 0 || (k === "due" && !countsDown(p)) ? " is-done" : ""}${isNext ? " is-next" : ""}${late ? " is-late" : ""}`)}"${isNext ? ' aria-current="step"' : ""}><span class="sch-dot" aria-hidden="true"></span><span class="sch-k">${esc(label)}</span><span class="sch-d" title="${esc(A.fmtLong(p[k]))}">${esc(A.fmtDay(p[k]))}</span><span class="sch-r">${esc(rel)}</span></li>`;
+    }).join("");
+    return `<section class="card rec-schedule" id="rec-dates" aria-labelledby="rec-dates-h"><div class="sch-head"><h2 id="rec-dates-h">Schedule</h2>${canEdit && set.length < SCHEDULE.length ? `<button type="button" class="link-btn small" data-action="edit-pursuit" data-id="${esc(p.id)}">${set.length ? "Add the missing dates" : "Add dates"}</button>` : ""}</div><ol class="sch">${steps}</ol></section>`;
+  };
+  // The four numbers people look for first, beside the title.
+  const recNumbers = p => {
+    const v = p.valuation, held = !v || v.placeholder;
+    const cells = [["Value", v ? valueText(v) : "Not valued"], ["Weighted", held ? "–" : A.fmtMoney(p.weightedValue || 0)], ["Pwin", pwinText(p).split(" ")[0] || "–"], ["Match", `${A.score(p).total}`]];
+    return `<dl class="rec-nums">${cells.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>`;
   };
 
   A.views.pursuit = {
@@ -3313,8 +3362,9 @@
       const canEdit = A.can("edit", p), canDel = A.can("delete", p);
       const team = [p.prime].concat(p.partners).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
       const contacts = (p.contacts || []).map(id => A.get("contact", id) || { id, name: "", removed: true });
-      const titleHtml = `<h1 class="rec-name" id="rec-name">${esc(p.title)}</h1>${p.agency ? `<p class="rec-sub">${esc(p.agency)}</p>` : ""}
-        <div class="badges rec-tags">${A.ui.stageTag(p.stage)}${p.phase && p.phase.days != null ? A.ui.tag(p.phase.label, { plain: true, title: phaseTitle(p) }) : ""}${scoreBadge(p)}${roleBadge(p)}${dueHTML(p)}${p.source === "SAM.gov" ? A.ui.tag("SAM.gov", { tone: "info", title: "Imported from SAM.gov" }) : ""}</div>
+      const primeName = p.role === "Sub" && p.prime ? partnerName(p.prime) : "";
+      const titleHtml = `${recNumbers(p)}<h1 class="rec-name" id="rec-name">${esc(p.title)}</h1>${p.agency ? `<p class="rec-sub">${esc(p.agency)}</p>` : ""}
+        <p class="rec-facts">${A.ui.stageDot(p.stage)}${p.phase && p.phase.days != null ? `<span class="muted" title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}<span>${esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub")}</span><span>${dueCell(p)}</span>${p.source === "SAM.gov" ? `<span class="muted">Imported from SAM.gov</span>` : ""}</p>
         ${p.solicitation ? `<p class="rec-ident"><span class="muted">Solicitation</span> <span class="mono">${esc(p.solicitation)}</span><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(p.solicitation)}" data-what="Solicitation number" aria-label="Copy solicitation number" title="Copy">${icon("copy")}</button></p>` : ""}
         ${p.sharepoint ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint)}</p>` : ""}
         ${recActions("Pursuit actions", [canEdit ? recAct("edit-pursuit", p.id, "edit", "Edit") : "", canEdit ? recAct("move-pursuit", p.id, "move", "Move stage") : "",
@@ -3327,9 +3377,7 @@
       ].concat(SA() ? [{ label: "Set-aside", html: esc(p.setAside) }] : [], [
         { label: "Route", html: esc(p.route) },
         { label: "Vehicle", html: esc(p.vehicle) }, { label: "Owner", html: p.owner ? esc(A.member(p.owner).name) : "" }, { label: "Priority", html: esc(p.priority) },
-        { label: "Bid decision", html: p.bid ? esc(p.bid) + (p.bidReason ? `<span class="prop-more">${esc(p.bidReason)}</span>` : "") : "" },
-        { label: "Due", html: A.isISO(p.due) ? esc(A.fmtLong(p.due)) : "" },
-        { label: "Q&A cutoff", html: A.isISO(p.qaCutoff) ? esc(A.fmtLong(p.qaCutoff)) : "" }
+        { label: "Bid decision", html: p.bid ? esc(p.bid) + (p.bidReason ? `<span class="prop-more">${esc(p.bidReason)}</span>` : "") : "" }
       ], A.db && A.db.clientsEnabled && A.clients ? [{ label: "Client", html: A.clients.pursuitClientControl(p, canEdit) }] : [], (p.source ? [{ label: "Source", html: sourceHTML(p) }] : [])), { editable: canEdit, emptyMode: "toggle" });
       const teamRows = team.length ? `<ul class="rows mini-rows">${team.map(t => {
         const pa = A.get("partner", t);
@@ -3340,13 +3388,11 @@
           ${c.role || c.org ? `<div class="line2">${esc([c.role, c.org].filter(Boolean).join(" · "))}</div>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted small">No contacts linked.</p>`;
       el.innerHTML = recordPage({
         kind: "pursuit", id: p.id, titleHtml,
-        noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role."),
+        noteHtml: (canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role.")) + recSchedule(p, canEdit),
         leftHtml: recCard("rec-about", "Key facts", about) + recCapture(p, canEdit) + cfCard("pursuit", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
-        railHtml: recCard("rec-score", "Match score", whyScore(p)) +
-          recCard("rec-dates", "Deadlines", keyDatesHTML(p)),
-        overviewHtml: `<div class="rec-scores">${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>
+        overviewHtml: `${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}
           ${p.valuation ? recFinancial(p, canEdit) : ""}
-          ${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
+          <div class="rec-scores">${recCard("rec-score", "Match score", whyScore(p))}${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
         tabs: A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : [],
         activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." })),
         rightHtml: recCard("rec-team", "Team", teamRows, { sub: A.plural(team.length, "partner") }) + recCard("rec-contacts", "Contacts", contactRows, { sub: A.plural(contacts.length, "contact") })
@@ -3403,7 +3449,7 @@
       const table = opps.length ? `<div class="table-wrap table-card rec-table"><table><caption class="sr-only">Pursuits with ${esc(p.name)}, open ones first, by due date, with the capability they contributed</caption>
         <thead><tr><th scope="col">Pursuit</th><th scope="col">Their role</th><th scope="col">Capability contributed</th><th scope="col" class="hide-sm rec-ag">Agency</th><th scope="col">Due</th><th scope="col">Match</th><th scope="col">Stage</th></tr></thead><tbody>
         ${opps.map(x => `<tr${A.isOpen(x) ? "" : ' class="closed"'}><td>${recLink("pursuit", x.id, x.title)}<div class="line2 rec-agency">${esc(x.agency)}</div></td><td>${x.prime === p.id ? "They are prime" : "Teaming partner"}</td>
-          <td>${contribCell(x)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueHTML(x)}</td><td>${scoreBadge(x)}</td><td>${A.ui.stageTag(x.stage)}</td></tr>`).join("")}
+          <td>${contribCell(x)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="muted small">This partner is not on any pursuit yet.</p>`;
       const pastPerf = recCard("rec-pp", "Past performance", `<h3 class="pp-sub">Current customers</h3>${p.customers && p.customers.length ? chipList(p.customers)
           : `<p class="muted small">No current customers recorded.${canEdit ? " Add them from Edit to spot future teaming." : ""}</p>`}
@@ -3479,7 +3525,7 @@
       ], { editable: canEdit });
       const table = pursuits.length ? `<div class="table-wrap table-card rec-table"><table><caption class="sr-only">Pursuits linked to ${esc(c.name)}, open ones first, by due date</caption>
         <thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm rec-ag">Agency</th><th scope="col">Due</th><th scope="col">Match</th><th scope="col">Stage</th></tr></thead><tbody>
-        ${pursuits.map(x => `<tr${A.isOpen(x) ? "" : ' class="closed"'}><td>${recLink("pursuit", x.id, x.title)}<div class="line2 rec-agency">${esc(x.agency)}</div></td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueHTML(x)}</td><td>${scoreBadge(x)}</td><td>${A.ui.stageTag(x.stage)}</td></tr>`).join("")}
+        ${pursuits.map(x => `<tr${A.isOpen(x) ? "" : ' class="closed"'}><td>${recLink("pursuit", x.id, x.title)}<div class="line2 rec-agency">${esc(x.agency)}</div></td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="muted small">Not linked to any pursuit yet. Add the contact from a pursuit's edit form.</p>`;
       const partnerRows = partners.length ? `<ul class="rows mini-rows">${partners.map(p => `<li><span class="avatar sq" aria-hidden="true">${esc(A.initials(p.name))}</span><div class="grow">${recLink("partner", p.id, p.name)}</div>${A.ui.tag(p.type, { plain: true })}</li>`).join("")}</ul>`
         : `<p class="muted small">No partner lists this contact.</p>`;
@@ -3605,7 +3651,7 @@
 
   // Shared with respond.js.
   A.actions = actions;
-  Object.assign(A.ui, { indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId, empty, errorCard, filterSelect, bindFilters, save, deleteLater, errorText, teamOpts, countLabel, readOnlyNote, closeTopDialog, fuRows, when, stageBadge });
+  Object.assign(A.ui, { dueCell, matchCell, indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId, empty, errorCard, filterSelect, bindFilters, save, deleteLater, errorText, teamOpts, countLabel, readOnlyNote, closeTopDialog, fuRows, when, stageBadge });
 
   // ================= shell =================
   const APP_NAME = document.querySelector('meta[name="application-name"]')?.content || "Phasewick";
@@ -3613,8 +3659,8 @@
   // not use are left out), href defaults to #/<id> and view (the page it opens) defaults to id. The first group has no
   // heading. Clients joins Relationships when the Clients area is on.
   const NAV_GROUPS = [
-    ["", [["home", "Home", "home"], ["dashboard", "Dashboard", "grid"]]],
-    ["Capture", [["pipeline", "Pipeline", "board"], ["pursuits", "Pursuits", "list", "", "#/pursuits", "pipeline"], ["proposals", "Proposals", "doc"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
+    ["", [["home", "Home", "home"]]],
+    ["Capture", [["pursuits", "Pursuits", "board", "", "#/pursuits", "pipeline"], ["proposals", "Proposals", "doc"], ["respond", "Respond-by", "timer"], ["followups", "Follow-ups", "checkCircle"], ["calendar", "Calendar", "calendar"]]],
     ["Relationships", [["partners", "Partners", "partners"], ["contacts", "Contacts", "user"]]],
     ["Planning", [["roadmap", "Roadmap", "roadmap"], ["financial", "Financials", "chart"]]],
     ["Data", [["import", "Import", "download", "import"], ["integrations", "Integrations", "globe", "manageUsers", "#/settings/integrations", "settings"], ["activity", "Activity log", "log", "viewActivity"]]],
@@ -3637,12 +3683,13 @@
   A.quickCreateItems = quickCreateItems;
   // Old chat links (#/chat/<id>) land on the welcome page.
   // #/pursuits is the Pipeline in its List layout.
-  const ROUTE_ALIASES = { users: "settings", chat: "home", pursuits: "pipeline" };
-  // Record pages keep their list page highlighted in the drawer and in the row of pages.
-  const NAV_ACTIVE = { __proto__: null, pursuit: "pipeline", partner: "partners", contact: "contacts" };
+  // The old Dashboard is part of Home now.
+  const ROUTE_ALIASES = { users: "settings", chat: "home", dashboard: "home", pursuits: "pipeline" };
+  // Record pages keep their list page highlighted in the top bar and in All pages.
+  const NAV_ACTIVE = { __proto__: null, pipeline: "pursuits", pursuit: "pursuits", partner: "partners", contact: "contacts" };
   // An empty hash (#/ or no hash) lands on the welcome page (home.js).
   const rawRoute = () => location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] || "home";
-  A.route = () => { let r = (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute()) && ROUTE_ALIASES[rawRoute()]) || rawRoute(); return Object.prototype.hasOwnProperty.call(A.views, r) ? r : "dashboard"; };
+  A.route = () => { let r = (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, rawRoute()) && ROUTE_ALIASES[rawRoute()]) || rawRoute(); return Object.prototype.hasOwnProperty.call(A.views, r) ? r : "home"; };
   // The sidebar item to mark: Pursuits on #/pursuits, Users or Integrations on their Settings sections.
   const navRoute = () => {
     if (rawRoute() === "pursuits") return "pursuits";
@@ -3654,8 +3701,10 @@
     return Object.prototype.hasOwnProperty.call(NAV_ACTIVE, r) ? NAV_ACTIVE[r] : r;
   };
   A.navRoute = navRoute;
-  // The Pipeline's layout: always List on #/pursuits, else the saved choice.
-  const pipeListMode = () => rawRoute() === "pursuits" || A.prefs.pipeMode === "list";
+  // One Pursuits page, three layouts, and it opens on the one you used last. Until you pick one it is the table, except
+  // that an old #/pipeline link still opens the board.
+  const PIPE_MODES = ["list", "board", "timeline"];
+  const pipeMode = () => (PIPE_MODES.includes(A.prefs.pursuitLayout) ? A.prefs.pursuitLayout : rawRoute() === "pipeline" && A.prefs.pipeMode !== "list" ? "board" : "list");
   // Same visibility as the sidebar DATA > Import item (role + route present).
   const canSeeImportNav = () => {
     if (!(A.can && A.can("import"))) return false;
@@ -3674,6 +3723,11 @@
     if (group === "Relationships" && A.db && A.db.clientsEnabled) shown.unshift(["clients", "Clients", "partners"]);
     return shown;
   }
+  // One line under each page's name in All pages.
+  const NAV_ABOUT = { __proto__: null, home: "What needs you today", pursuits: "Table, board and timeline",
+    proposals: "Pursuits being written", respond: "RFIs and requests to answer", followups: "Calls, emails and tasks", calendar: "Due dates by month", clients: "Accounts, pursuits and files",
+    partners: "Primes, subs and agreements", contacts: "People at agencies and partners", roadmap: "Capabilities on a timeline", financial: "Value by period and pursuit",
+    import: "Add records from a file", integrations: "SAM.gov and other feeds", activity: "Who changed what", users: "People and roles", settings: "Scoring, security and backups" };
   const navHref = n => n[4] || `#/${n[0]}`;
   // Batch 3 command bar: every rail destination this user can reach, as [id, label, icon, href, view], in built-in order.
   A.navDestinations = () => NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items).map(n => [n[0], n[1], n[2], navHref(n), n[5] || n[0]]));
@@ -3687,34 +3741,21 @@
       return `<div class="nav-group${group ? "" : " nav-group-top"}"${head}${shown.map(n => {
         const [id, label, ic] = n;
         const wl = A.watchlistNewByPage ? A.watchlistNewByPage(id) : 0;
-        return `<a href="${esc(navHref(n))}" title="${esc(label)}"${id === r ? ' aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${esc(label)}</span>${id === "respond" && urgent ? `<span class="count" title="Overdue or due within 24 hours">${esc(A.fmtNum(urgent))}<span class="sr-only"> overdue or due within 24 hours</span></span>` : ""}${id === "followups" && late ? `<span class="count" title="Your overdue follow-ups">${esc(A.fmtNum(late))}<span class="sr-only"> of your follow-ups overdue</span></span>` : ""}${wl ? `<span class="count" title="New watchlist matches">${esc(A.fmtNum(wl))}<span class="sr-only"> new watchlist matches</span></span>` : ""}</a>`;
+        return `<a href="${esc(navHref(n))}" title="${esc(label)}"${id === r ? ' aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${esc(label)}${NAV_ABOUT[id] ? `<span class="nav-about">${esc(NAV_ABOUT[id])}</span>` : ""}</span>${id === "respond" && urgent ? `<span class="count" title="Overdue or due within 24 hours">${esc(A.fmtNum(urgent))}<span class="sr-only"> overdue or due within 24 hours</span></span>` : ""}${id === "followups" && late ? `<span class="count" title="Your overdue follow-ups">${esc(A.fmtNum(late))}<span class="sr-only"> of your follow-ups overdue</span></span>` : ""}${wl ? `<span class="count" title="New watchlist matches">${esc(A.fmtNum(wl))}<span class="sr-only"> new watchlist matches</span></span>` : ""}</a>`;
       }).join("")}</div>`;
     }).join("");
     $("#nav").innerHTML = groupsHtml;
-    renderAreas();
+    renderTabs();
   }
   A.renderNav = renderNav;
   // Sidebar keyboard: Up and Down move between the links, Home and End jump to the first and last.
   const navBox = document.getElementById("nav");
   if (navBox) navBox.addEventListener("keydown", e => rowArrowKeys(e, navBox, "a[href]", true));
 
-  // The same destinations across the top on wide screens: five areas in the bar, Data and settings behind one icon, and
-  // the pages of the current area in a row under the bar. Each area is [id, label, page ids]; the pages, their links and
-  // who may open them all come from NAV_GROUPS, so the drawer and the bar never disagree.
-  const NAV_AREAS = [
-    ["home", "Home", ["home", "dashboard", "respond", "followups", "calendar"]],
-    ["pursuits", "Pursuits", ["pursuits", "pipeline"]],
-    ["proposals", "Proposals", ["proposals"]],
-    ["relationships", "Relationships", ["clients", "partners", "contacts"]],
-    ["planning", "Planning", ["financial", "roadmap"]],
-    ["admin", "Data and settings", ["settings", "users", "integrations", "import", "activity"]]
-  ];
-  /** The areas this user can open: [id, label, pages], each page a NAV_GROUPS item. Areas with no page are left out. */
-  function navAreas() {
-    const open = new Map(NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items)).map(n => [n[0], n]));
-    return NAV_AREAS.map(([id, label, ids]) => [id, label, ids.filter(p => open.has(p)).map(p => open.get(p))]).filter(a => a[2].length);
-  }
-  A.navAreas = navAreas;
+  // The tabs in the top bar: the pages people open most, as one flat row. Everything else is one click away in All pages
+  // (the button at the left end of the bar). A page that isn't one of these gets a tab of its own while it is open, so
+  // the bar always shows where you are. The pages, their links and who may open them all come from NAV_GROUPS.
+  const NAV_TABS = ["home", "pursuits", "proposals", "partners", "contacts", "roadmap", "financial"];
   /** What needs attention on one page: { n, title, text } for its count, or null. */
   function navCount(id) {
     const urgent = id === "respond" && A.respondUrgent ? A.respondUrgent() : 0, late = id === "followups" && A.fuLateMine ? A.fuLateMine() : 0;
@@ -3724,27 +3765,38 @@
     return wl ? { n: wl, title: "New watchlist matches", text: "new watchlist matches" } : null;
   }
   const navCountHtml = c => (c ? `<span class="count" title="${esc(c.title)}">${esc(A.fmtNum(c.n))}<span class="sr-only"> ${esc(c.text)}</span></span>` : "");
-  function renderAreas() {
-    const bar = $("#areas"), admin = $("#area-admin"), sub = $("#subnav");
-    if (!bar || !admin || !sub) return;
-    const r = navRoute(), areas = navAreas();
-    const current = areas.find(a => a[2].some(n => n[0] === r));
-    const mark = a => (a === current ? ' aria-current="true"' : "");
-    bar.innerHTML = areas.filter(a => a[0] !== "admin").map(a => {
-      // The area's own count, so late work shows from every page.
-      const n = a[2].reduce((sum, p) => sum + ((navCount(p[0]) || {}).n || 0), 0);
-      return `<a href="${esc(navHref(a[2][0]))}"${mark(a)}>${esc(a[1])}${navCountHtml(n ? { n, title: "Needs attention", text: "need attention" } : null)}</a>`;
+  function renderTabs() {
+    const bar = $("#top-tabs");
+    if (!bar) return;
+    const open = new Map(NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items)).map(n => [n[0], n]));
+    const r = navRoute();
+    // Users and Integrations are sections of Settings, so its tab stands for them.
+    const here = (r === "users" || r === "integrations") && open.has("settings") ? "settings" : r;
+    const ids = NAV_TABS.filter(id => open.has(id)).concat(open.has(here) && !NAV_TABS.includes(here) ? [here] : []);
+    // Home carries the count of what is late or due today, because its list is where that work is.
+    const due = ["respond", "followups"].reduce((sum, id) => sum + ((navCount(id) || {}).n || 0), 0);
+    bar.innerHTML = ids.map(id => {
+      const n = open.get(id), c = id === "home" ? (due ? { n: due, title: "Needs attention", text: "need attention" } : null) : navCount(id);
+      return `<a href="${esc(navHref(n))}" data-tab="${esc(id)}"${id === here ? ' aria-current="page"' : ""}>${esc(n[1])}${navCountHtml(c)}</a>`;
     }).join("");
-    const adm = areas.find(a => a[0] === "admin");
-    admin.innerHTML = adm ? `<a class="top-btn" href="${esc(navHref(adm[2][0]))}" title="${esc(adm[1])}" aria-label="${esc(adm[1])}"${mark(adm)}>${icon("sliders")}</a>` : "";
-    const pages = current ? current[2] : [];
-    sub.hidden = pages.length < 2;
-    sub.innerHTML = sub.hidden ? "" : pages.map(n => `<a href="${esc(navHref(n))}"${n[0] === r ? ' aria-current="page"' : ""}>${esc(n[0] === "home" ? "Today" : n[1])}${navCountHtml(navCount(n[0]))}</a>`).join("");
-    // On a phone the row scrolls sideways: bring the page you are on into view.
-    const on = sub.hidden ? null : $('[aria-current="page"]', sub);
-    if (on) sub.scrollLeft = Math.max(0, on.offsetLeft - sub.offsetLeft - (sub.clientWidth - on.offsetWidth) / 2);
   }
-  A.renderAreas = renderAreas;
+  A.renderTabs = renderTabs;
+
+  // All pages, find a page: keeps the pages whose name or description holds every word typed; Enter opens the first.
+  function filterPages(q) {
+    const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    $$(".nav-group", $("#nav")).forEach(g => {
+      let any = false;
+      $$("a", g).forEach(a => {
+        const hit = words.every(w => a.textContent.toLowerCase().includes(w));
+        a.hidden = !hit;
+        if (hit) { any = true; shown++; }
+      });
+      g.hidden = !any;
+    });
+    $("#rail-none").hidden = shown > 0;
+  }
 
   // ----- menus (Quick Create, account): button + role="menu"; arrows, Home/End, Esc returns focus to the button -----
   const menus = [];
@@ -3788,22 +3840,24 @@
     menus.forEach(m => { if (!m.menu.hidden && !m.menu.contains(e.target) && !m.btn.contains(e.target)) m.close(false); });
   });
 
-  // ----- rail: the navigation drawer at 1100px and under; wider screens use the areas in the top bar. -----
+  // ----- All pages: the button at the left end of the bar opens every page in one panel. At 1100px and under the tabs fold into it. -----
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 1100px)") : { matches: false };
   function setDrawer(open, returnFocus) {
-    const rail = $("#rail"), toggle = $("#rail-toggle");
+    const rail = $("#rail"), toggle = $("#rail-toggle"), find = $("#rail-find");
     rail.classList.toggle("drawer-open", open);
     $("#scrim").hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
-    const label = open ? "Close navigation" : "Open navigation";
+    const label = open ? "Close all pages" : "All pages";
     toggle.setAttribute("aria-label", label);
     toggle.title = label;
-    if (open) ($('a[aria-current="page"]', rail) || $("a", rail) || toggle).focus();
+    if (find && find.value) { find.value = ""; filterPages(""); }
+    // On a phone, focusing the search box would bring up the keyboard over the list.
+    if (open) ((!narrow.matches && find) || $('a[aria-current="page"]', rail) || $("a", rail) || toggle).focus();
     else if (returnFocus) toggle.focus();
   }
   // while the drawer is open Tab and Shift+Tab cycle inside the rail (hidden controls such as the pin button at 900px and under are skipped); focus that sits outside it (the opener) re-enters at the nearest end
   function trapDrawerTab(e, rail) {
-    const items = Array.from(rail.querySelectorAll("a[href], button:not([disabled])")).filter(el => el.getClientRects().length > 0);
+    const items = Array.from(rail.querySelectorAll("a[href], button:not([disabled]), input:not([disabled])")).filter(el => el.getClientRects().length > 0);
     if (!items.length) return;
     const first = items[0], last = items[items.length - 1], at = document.activeElement;
     if (!rail.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
@@ -3811,7 +3865,7 @@
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
   }
   function initShell() {
-    $("#rail-toggle").innerHTML = icon("menu");
+    $("#rail-toggle").innerHTML = icon("apps");
     bindMenu($("#qc-btn"), $("#qc-menu"));
     bindMenu($("#user-btn"), $("#user-menu"));
     $("#rail-toggle").addEventListener("click", () => setDrawer(!$("#rail").classList.contains("drawer-open"), true));
@@ -3824,7 +3878,14 @@
       if (e.key === "Escape") { e.preventDefault(); setDrawer(false, true); }
       else if (e.key === "Tab") trapDrawerTab(e, rail);
     });
-    if (narrow.addEventListener) narrow.addEventListener("change", () => { if (!narrow.matches) setDrawer(false, false); });
+    const find = $("#rail-find");
+    find.addEventListener("input", () => filterPages(find.value));
+    find.addEventListener("keydown", e => {
+      const first = $$("a", $("#nav")).find(a => !a.hidden);
+      if (!first) return;
+      if (e.key === "Enter") { e.preventDefault(); first.click(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); first.focus(); }
+    });
     // Quick Create items are not data-action buttons: the same create handlers run, but focus first goes back to the Create button so dialogs restore focus to a visible control
     $("#qc-menu").addEventListener("click", e => {
       const el = e.target.closest("[data-qc]");
@@ -3856,6 +3917,14 @@
     if (acct) acct.innerHTML = `${icon("lock")}Account security`;
     const about = $("[data-about-link]", $("#user-menu"));
     if (about) about.innerHTML = `${icon("doc")}About and privacy`;
+    // Settings and Users used to be a second button in the bar; they live here now, for roles that can open them.
+    const admin = $("#user-admin");
+    if (admin) {
+      const link = (id, label, ic) => `<a class="menu-item" role="menuitem" tabindex="-1" href="#/settings/${esc(id)}">${icon(ic)}${esc(label)}</a>`;
+      admin.innerHTML = A.can("manageUsers") ? link("profile", "Settings", "sliders") + link("users", "Users", "user") : "";
+    }
+    const manual = $('a[href="/manual"]', $("#user-menu"));
+    if (manual) manual.innerHTML = `${icon("list")}User manual`;
     syncImportMenuItems();
   }
   // Account + Create "Import data" entries: same gate as sidebar Import; idempotent after every refresh.
@@ -3922,7 +3991,7 @@
   let whatsNewItems = [];
   function syncWhatsNew() {
     const box = $("#whats-new");
-    if (box) box.hidden = !(whatsNewReady && A.route() === "dashboard");
+    if (box) box.hidden = !(whatsNewReady && A.route() === "home");
   }
   const wnDate = d => A.fmtDay(d) || d;
   const wnItem = (i, more) => `<li${more ? " hidden data-more" : ""}><time datetime="${esc(i.date)}">${esc(wnDate(i.date))}</time>${esc(i.text)}</li>`;
