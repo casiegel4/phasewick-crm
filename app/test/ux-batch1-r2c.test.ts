@@ -53,6 +53,10 @@ test("M1: at phone width, Roadmap / Activity / Dashboard contain sideways overfl
   // Roadmap: the timeline fits any width. On a phone the name sits above its track, so nothing scrolls sideways.
   assert.match(css, /\.gt \{[^}]*min-width: 0; \}/);
   assert.match(css, /@container view \(max-width: 720px\) \{\s*\.gt \{[^}]*\}[\s\S]*?\.gt-row \{ display: block;/);
+  // The phone row keeps its parts apart: text on the panel's own color (no gridlines through it), room on the right for the
+  // status, and Edit and Delete under the status instead of beside the name.
+  assert.match(css, /\.gt-name \{ position: relative; z-index: 1; [^}]*padding: 8px 116px 4px[^}]*background: var\(--surface\); \}/);
+  assert.match(css, /\.gt-acts \{ position: absolute; top: 20px; right: 2px;/);
   // Activity table + timeline (table scroll stays in the existing @container view rule; we constrain + wrap).
   assert.match(css, /\.table-wrap:has\(> table\.act-table\) \{ max-width: 100%; min-width: 0; \}/);
   assert.match(css, /\.act-timeline \{ max-width: 100%; min-width: 0; overflow-x: auto/);

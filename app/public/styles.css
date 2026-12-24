@@ -598,7 +598,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .bar-row { display: grid; grid-template-columns: minmax(90px, 140px) 1fr 34px; gap: var(--sp-3); align-items: center; font-size: 13px; }
 .bar-row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 500; }
 .bar-track { height: 8px; background: var(--surface-3); border-radius: var(--pill); overflow: hidden; }
-.bar-fill { height: 100%; width: var(--w); background: var(--bar, var(--c1)); border-radius: var(--pill); min-width: 2px; }
+.bar-fill { display: block; height: 100%; width: var(--w); background: var(--bar, var(--c1)); border-radius: var(--pill); min-width: 2px; }
 .bar-row .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stack { display: flex; height: 10px; border-radius: var(--pill); overflow: hidden; background: var(--surface-3); gap: 2px; }
 .stack span { width: var(--w); background: var(--bar); }
@@ -1890,21 +1890,26 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
 .rm-time-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .rm-time-tools[hidden] { display: none; }
 @container view (max-width: 1000px) { .gt-tick:is(.is-odd, .is-pre):not(.is-year) { display: none; } }
-/* On a phone the name goes on its own line and the track gets the full width under it. */
+/* On a phone each row stacks: name and dates on the left, status over Edit and Delete on the right, then the track on its own
+   strip across the full width. The text sits on the panel's own color, so gridlines and Today show only behind the tracks. */
 @container view (max-width: 720px) {
   .gt { --gt-off: var(--sp-3); }
   .gt-head { display: block; }
   .gt-h { display: none; }
-  .gt-ticks { position: absolute; top: 0; right: var(--sp-4); bottom: 0; left: var(--sp-3); margin: 0; }
+  .gt-ticks { display: block; height: 100%; margin: 0 var(--sp-4) 0 var(--sp-3); }
+  .gt-tick.is-year + .gt-tick { display: none; }
   .gt-today-lbl { display: none; }
-  .gt-row { display: block; padding: 8px 0 2px; }
+  .gt-group-h { position: relative; z-index: 1; background: var(--surface); }
+  .gt-row { display: block; }
   .gt-row + .gt-row { border-top: 1px solid var(--line-2); }
-  .gt-name { position: relative; z-index: 1; padding-right: 116px; }
+  .gt-name { position: relative; z-index: 1; align-items: flex-start; padding: 8px 116px 4px var(--sp-3); background: var(--surface); }
+  .gt-name:has(.gt-acts) { min-height: 58px; }
   .gt-text { flex-direction: column; gap: 0; }
   .gt-link, .gt-sub { max-width: 100%; }
   .gt-link { white-space: normal; }
-  .gt-meta { position: absolute; z-index: 1; top: 8px; right: var(--sp-4); padding: 0; line-height: 20px; }
-  .gt-acts { opacity: 1; }
+  .gt-meta { position: absolute; z-index: 2; top: 8px; right: var(--sp-4); padding: 0; line-height: 20px; }
+  .gt-acts { position: absolute; top: 20px; right: 2px; gap: 0; opacity: 1; }
+  .gt-acts .icon-btn { width: 44px; height: 44px; margin: 0; }
   .gt-when { display: block; }
   .gt-row:has(.gt-when) .gt-date { display: none; }
   .gt-row:has(.gt-when) .gt-track { min-height: 26px; }
@@ -2488,7 +2493,7 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .why-seg-ok { background: var(--ok); }
 .why-seg-warn { background: var(--warn-dot); }
 .why-seg-muted { background: var(--neutral); }
-.why-lbl { display: inline-flex; align-items: center; gap: 6px; }
+.why-lbl { display: flex; align-items: center; gap: 6px; }
 .why-factor-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--neutral); }
 .why-factor-dot.is-ok { background: var(--ok); }
 .why-factor-dot.is-warn { background: var(--warn-dot); }
@@ -2510,6 +2515,7 @@ dialog.cmdk { border: 0; padding: 0; background: transparent; color: var(--text)
 .why-table { width: 100%; margin-top: var(--sp-3); border-collapse: collapse; font-size: var(--fs-table); line-height: var(--lh-table); }
 .why-table th, .why-table td { padding: var(--sp-2) 0; border-top: 1px solid var(--line-2); vertical-align: top; text-align: left; }
 .why-table thead th { border-top: 0; padding-top: 0; color: var(--muted); font-size: var(--fs-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.why-table :is(tbody, tfoot) th { background: none; color: var(--text); white-space: normal; }
 .why-table tbody th { font-weight: 400; padding-right: var(--sp-2); }
 .why-table tbody th .why-reason { display: block; }
 .why-table .num { text-align: right; white-space: nowrap; }
