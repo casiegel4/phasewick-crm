@@ -27,15 +27,15 @@
 <body>
   <a class="skip" href="#view">Skip to content</a>
   <header class="topbar">
-    <button type="button" class="top-btn rail-toggle" id="rail-toggle" aria-label="Open navigation" title="Open navigation" aria-controls="rail" aria-expanded="false"></button>
+    <button type="button" class="top-btn rail-toggle" id="rail-toggle" aria-label="All pages" title="All pages" aria-controls="rail" aria-expanded="false"></button>
     <a class="brand" href="#/" aria-label="{{APP_NAME}} home">
       <img class="logo" src="/brand/phasewick-mark.svg" alt="" width="32" height="32">
       <div class="brand-name">{{APP_WORDMARK}}</div>
     </a>
-    <nav class="areas" id="areas" aria-label="Main areas"></nav>
+    <nav class="tabs-top" id="top-tabs" aria-label="Main pages"></nav>
     <form class="gsearch top-search" id="top-search" role="search" autocomplete="off">
       <span class="gs-icon" aria-hidden="true"></span>
-      <input id="top-search-q" type="search" maxlength="80" placeholder="Search partners, contacts, pursuits" aria-label="Search records and activity"
+      <input id="top-search-q" type="search" maxlength="80" placeholder="Search pursuits, partners, contacts and activity" aria-label="Search records and activity"
         role="combobox" aria-autocomplete="list" aria-controls="top-search-list" aria-expanded="false" aria-keyshortcuts="/">
       <kbd class="gs-key" aria-hidden="true">/</kbd>
       <div id="top-search-list" class="gresults" role="listbox" aria-label="Search results" hidden></div>
@@ -45,16 +45,15 @@
         <button type="button" class="top-create" id="qc-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="qc-menu" aria-label="Create" title="Create"></button>
         <div class="menu" id="qc-menu" role="menu" aria-label="Create" hidden></div>
       </div>
-      {{SAMPLE_BADGE}}
-      <span class="area-admin" id="area-admin"></span>
-      <button type="button" class="top-btn" id="theme-btn" aria-label="Switch theme"></button>
       <div class="menu-wrap" id="user-wrap">
         <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Account menu"><span class="who" id="who"></span></button>
         <div class="menu menu-end" id="user-menu" role="menu" aria-label="Account" hidden>
-          <div class="menu-head"><span class="menu-name" id="user-name"></span><span class="menu-role" id="user-role"></span></div>
+          <div class="menu-head"><span class="menu-name" id="user-name"></span><span class="menu-role" id="user-role"></span>{{SAMPLE_BADGE}}</div>
+          <span id="user-admin" class="menu-slot"></span>
           <a class="menu-item" role="menuitem" tabindex="-1" href="#/account" data-account-link>Account security</a>
           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="about-privacy" data-about-link>About and privacy</button>
           <a class="menu-item" role="menuitem" tabindex="-1" href="/manual">User manual</a>
+          <button type="button" class="menu-item" role="menuitem" tabindex="-1" id="theme-btn">Switch theme</button>
           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="logout">Sign out</button>
         </div>
       </div>
@@ -63,13 +62,14 @@
 
   <div class="shell" id="shell">
     <aside class="rail" id="rail">
-      <nav id="nav" aria-label="Main"></nav>
+      <div class="rail-head"><h2 class="rail-title">All pages</h2><input type="search" class="rail-find" id="rail-find" placeholder="Find a page" aria-label="Find a page" autocomplete="off"></div>
+      <nav id="nav" aria-label="All pages"></nav>
+      <p class="rail-none" id="rail-none" role="status" hidden>No page matches.</p>
     </aside>
 
     <div class="main">
-      <nav class="subnav" id="subnav" aria-label="Pages in this area" hidden></nav>
-      <section id="whats-new" class="whats-new" aria-label="What's new" hidden></section>
       <main id="view" tabindex="-1"></main>
+      <section id="whats-new" class="whats-new" aria-label="What's new" hidden></section>
       <div class="page-foot">
         {{SAMPLE_FOOTNOTE}}
         <footer class="footer">{{APP_NAME}}{{FOOTER_DATA_NOTE}} <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy</button></footer>

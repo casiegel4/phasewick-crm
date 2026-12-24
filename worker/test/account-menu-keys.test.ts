@@ -64,11 +64,12 @@ function load(navCustomizeEnabled: boolean, showImport = false) {
   return { ...d, key };
 }
 
-test("index.html no longer carries a hidden Customize menu item; the account menu is Account security, About and privacy, User manual, Sign out", () => {
+test("index.html no longer carries a hidden Customize menu item; the account menu is Account security, About and privacy, User manual, the theme switch, Sign out", () => {
   assert.doesNotMatch(html, /data-customize-nav/);
   const menu = /<div class="menu menu-end" id="user-menu"[\s\S]*?<\/div>\s*<\/div>/.exec(html)![0];
   // FOR-28 G2 adds "About and privacy" (opens the privacy text that used to fill the footer).
-  assert.deepEqual([...menu.matchAll(/role="menuitem"/g)].length, 4);
+  assert.deepEqual([...menu.matchAll(/role="menuitem"/g)].length, 5);
+  assert.match(menu, /<button type="button" class="menu-item" role="menuitem" tabindex="-1" id="theme-btn">/);
   assert.match(menu, /<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="about-privacy" data-about-link>About and privacy<\/button>/);
   assert.match(menu, /<a class="menu-item" role="menuitem" tabindex="-1" href="\/manual">User manual<\/a>/);
 });

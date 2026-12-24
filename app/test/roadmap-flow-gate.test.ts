@@ -119,7 +119,7 @@ test("roadmap.js uses a generic platform placeholder; SWATIS is gone", () => {
   const roadmap = readPublic("roadmap.js");
   assert.ok(!roadmap.includes("SWATIS"));
   assert.match(roadmap, /placeholder:\s*"e\.g\. Platform name"/);
-  assert.match(roadmap, /placeholder="Filter by platform \(e\.g\. Platform name\)"/);
+  assert.match(roadmap, /placeholder="Filter by platform"/);
 });
 
 function renderRoadmapPage(opts: { roadmapFlow?: boolean; moduleLoaded?: boolean; rmMode?: string }) {
@@ -128,7 +128,7 @@ function renderRoadmapPage(opts: { roadmapFlow?: boolean; moduleLoaded?: boolean
     isConnected: true,
     addEventListener() {},
     querySelector() {
-      return { isConnected: true, innerHTML: "", textContent: "", setAttribute() {}, querySelectorAll() { return []; } };
+      return { isConnected: true, innerHTML: "", textContent: "", setAttribute() {}, addEventListener() {}, querySelector() { return { addEventListener() {} }; }, querySelectorAll() { return []; } };
     },
     querySelectorAll() { return []; }
   };
@@ -173,7 +173,7 @@ test("Flow toggle appears when bootstrap.roadmapFlow is on; flag off stays on Ti
   assert.ok(flagOff.el.innerHTML.includes('data-rm-mode="board"'));
   assert.ok(!flagOff.el.innerHTML.includes('data-rm-mode="flow"'), "flag off must not show the Flow toggle");
   assert.ok(!flagOff.el.innerHTML.includes("SWATIS"), "rendered roadmap HTML has no SWATIS placeholder");
-  assert.match(flagOff.el.innerHTML, /Platform name/);
+  assert.match(flagOff.el.innerHTML, /placeholder="Filter by platform"/);
 
   const savedFlow = renderRoadmapPage({ roadmapFlow: false, moduleLoaded: true, rmMode: "flow" });
   await savedFlow.view.render(savedFlow.el);

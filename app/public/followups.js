@@ -150,7 +150,7 @@
           ${tile("due7", "Due in the next 7 days", due7N, "not overdue yet", false)}
         </div>`;
       el.innerHTML = `
-        <div class="page-head"><div><h1>Follow-ups</h1><p>Calls, emails, meetings and tasks tied to a partner, contact or pursuit, soonest due first.</p></div>
+        <div class="page-head"><div><h1>Follow-ups</h1><p>Calls, emails, meetings and tasks, soonest due first</p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="fu-new">${icon("plus")}New follow-up</button>` : ""}</div></div>
         ${readOnlyNote()}
         ${presetTiles}

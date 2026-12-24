@@ -23,11 +23,11 @@ test("top bar and rail show the logo and the name only, with no tagline; the sig
   assert.match(login, /<p class="auth-tagline">Your next follow-up, first\.<\/p>/);
 });
 
-test("What's new is shown on the Dashboard only, and its dismiss button is kept", () => {
+test("What's new is shown on Home only, and its dismiss button is kept", () => {
   const sync = /function syncWhatsNew\(\) \{([\s\S]*?)\n  \}/.exec(client)?.[1] ?? "";
-  assert.match(sync, /A\.route\(\) === "dashboard"/);
+  assert.match(sync, /A\.route\(\) === "home"/);
   assert.match(sync, /box\.hidden = !\(whatsNewReady && /);
-  // every page render re-evaluates it, so leaving the Dashboard hides it and coming back shows it again
+  // every page render re-evaluates it, so leaving Home hides it and coming back shows it again
   const render = /A\.render = \(\) => \{([\s\S]*?)\n  \};/.exec(client)?.[1] ?? "";
   assert.match(render, /syncWhatsNew\(\)/);
   // loading and dismissing go through the same gate; nothing else un-hides the panel

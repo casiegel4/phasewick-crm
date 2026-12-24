@@ -60,7 +60,7 @@ test("contacts table rows open the record; the name is a real button and row con
 test("Users in the rail opens the Settings Users section, and #/users redirects to Settings", () => {
   assert.ok(client.includes('["settings", "Settings", "sliders", "manageUsers", "#/settings/profile"]'));
   assert.ok(client.slice(client.indexOf("const NAV_GROUPS"), client.indexOf("const ROUTE_ALIASES")).includes('["users", "Users", "user", "manageUsers", "#/settings/users", "settings"]'), "the Users item links into Settings, not a separate page");
-  assert.ok(client.includes('const ROUTE_ALIASES = { users: "settings", chat: "home", pursuits: "pipeline" }'));
+  assert.ok(client.includes('const ROUTE_ALIASES = { users: "settings", chat: "home", dashboard: "home", pursuits: "pipeline" }'));
   assert.ok(client.includes('A.api("GET", "/api/permissions")'), "matrix comes from the server");
 });
 

@@ -287,7 +287,7 @@
       const next = t === "dark" ? "light" : "dark";
       b.setAttribute("aria-label", `Switch to ${next} mode`);
       b.title = `Switch to ${next} mode`;
-      b.innerHTML = App.icon(t === "dark" ? "sun" : "moon");
+      b.innerHTML = `${App.icon(t === "dark" ? "sun" : "moon")}<span>${next === "dark" ? "Dark" : "Light"} mode</span>`;
     }
   };
 
@@ -309,6 +309,7 @@
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     move: '<path d="M5 12h14M15 8l4 4-4 4M9 8l-4 4 4 4"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    apps: '<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3.8" stroke-linecap="round"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     more: '<circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',

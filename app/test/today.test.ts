@@ -186,7 +186,7 @@ test("empty state is calm and keeps Add a follow-up / Respond-by for people who 
 });
 
 // ---------- Welcome page: greeting, Today and the quick links; no chat box ----------
-test("welcome page: greets by first name, mounts Today, links Pipeline / Clients / Proposals / Roadmap, has no chat box", () => {
+test("welcome page: greets by first name, mounts Today, links the calendar, pursuits and financials, has no chat box", () => {
   const r = rig({ db: A => ({ ...sample(A), clientsEnabled: true }) });
   r.A.user = { id: 1, name: `Pat ${HOSTILE} Example`, role: "Admin" };
   r.run("home.js");
@@ -195,15 +195,9 @@ test("welcome page: greets by first name, mounts Today, links Pipeline / Clients
   const h1 = view.querySelector("h1")!;
   assert.match(h1.textContent, /^Good (morning|afternoon|evening), Pat$/);
   assert.ok(view.querySelector("#home-main .today"), "Today is on the page");
-  const links = view.querySelectorAll(".home-link").map(a => a.getAttribute("href"));
-  assert.deepEqual(links, ["#/pipeline", "#/clients", "#/proposals", "#/roadmap"]);
+  for (const href of ["#/calendar", "#/pursuits", "#/financial"]) assert.ok(view.querySelector(`a.iq-link[href="${href}"]`), href);
   assert.equal(view.querySelector("textarea"), null, "no chat composer");
   assert.doesNotMatch(view.innerHTML, /<img/);
-  // Clients only when the Clients area is on.
-  const off = rig({ db: A => sample(A) });
-  off.run("home.js");
-  off.A.views.home.render(off.$("#view"));
-  assert.deepEqual(off.$("#view").querySelectorAll(".home-link").map(a => a.getAttribute("href")), ["#/pipeline", "#/proposals", "#/roadmap"]);
 });
 
 test("static: today.js and home.js load on every install before command-bar.js; Today styles use tokens", () => {

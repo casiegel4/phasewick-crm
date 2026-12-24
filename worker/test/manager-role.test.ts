@@ -115,18 +115,17 @@ test("Manager gets 403 forbidden on every Settings API (users, passwords, permis
 function railFor(me: any) {
   const client = shipped("client.js"), core = shipped("core.js");
   const src = [/  const CAP_KEYS = [\s\S]*?\n  \};\n/.exec(core)?.[0], /  const NAV_GROUPS = \[[\s\S]*?\n  \];\n/.exec(client)?.[0], /  function navGroupItems\(group, items\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0], /  const navHref = .*\n/.exec(client)?.[0], /  function renderNav\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0],
-    /  const NAV_AREAS = \[[\s\S]*?\n  function renderAreas\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0]];
+    /  const NAV_ABOUT = \{[\s\S]*?\};\n/.exec(client)?.[0], /  const NAV_TABS = \[[\s\S]*?\n  function renderTabs\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0]];
   assert.ok(src.every(Boolean), "rail and can() source found");
   const els: Record<string, any> = {};
   const $ = (sel: string) => (sel.startsWith("#") ? (els[sel] ??= { innerHTML: "", hidden: false }) : null);
   const App = { user: me.user, caps: me.capabilities, perms: me.permissions };
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  vm.runInContext(`${src.join("\n")}\nrenderNav();`, vm.createContext({ App, A: App, $, esc, icon: () => "", navRoute: () => "dashboard" }));
+  vm.runInContext(`${src.join("\n")}\nrenderNav();`, vm.createContext({ App, A: App, $, esc, icon: () => "", navRoute: () => "home" }));
   const nav = els["#nav"];
-  // The bar across the top is built from the same list: an area shows only when this role can open a page in it.
-  const areas = [...els["#areas"].innerHTML.matchAll(/<a [^>]*>([^<]+)/g)].map(x => x[1]);
-  assert.deepEqual(areas, ["Home", "Pursuits", "Proposals", "Relationships", "Planning"]);
-  assert.equal(els["#area-admin"].innerHTML !== "", me.capabilities.viewActivity || me.capabilities.import || me.capabilities.manageUsers, "Data and settings shows only for roles with a page in it");
+  // The tabs across the top are built from the same list.
+  const tabs = [...els["#top-tabs"].innerHTML.matchAll(/<a [^>]*>([^<]+)/g)].map(x => x[1]);
+  assert.deepEqual(tabs, ["Home", "Pursuits", "Proposals", "Partners", "Contacts", "Roadmap", "Financials"]);
   return [...nav.innerHTML.matchAll(/href="#\/([a-z/]+)"/g)].map(x => x[1]);
 }
 
@@ -138,12 +137,12 @@ test("/api/auth/me gives Manager every data capability and no Settings ones; the
   assert.deepEqual(me.permissions, { create: true, export: true, import: true, editProfile: false, viewActivity: true, manageUsers: false, useAi: false });
 
   const rail = railFor(me);
-  assert.deepEqual(rail, ["home", "dashboard", "pipeline", "pursuits", "proposals", "respond", "followups", "calendar", "partners", "contacts", "roadmap", "financial", "import", "activity"]);
+  assert.deepEqual(rail, ["home", "pursuits", "proposals", "respond", "followups", "calendar", "partners", "contacts", "roadmap", "financial", "import", "activity"]);
   assert.ok(!rail.some(r => r.startsWith("settings")));
   const adminRail = railFor((await a.get("/api/auth/me")).json());
   assert.ok(adminRail.includes("settings/profile") && adminRail.includes("settings/users") && adminRail.includes("settings/integrations"), "Admins still see Settings, Users and Integrations");
   await addUser(db, "viewer@example.com", "Viewer");
-  assert.deepEqual(railFor((await (await login(app, "viewer@example.com")).get("/api/auth/me")).json()), ["home", "dashboard", "pipeline", "pursuits", "proposals", "respond", "followups", "calendar", "partners", "contacts", "roadmap", "financial"], "Viewer still has no Import, Activity log or Settings");
+  assert.deepEqual(railFor((await (await login(app, "viewer@example.com")).get("/api/auth/me")).json()), ["home", "pursuits", "proposals", "respond", "followups", "calendar", "partners", "contacts", "roadmap", "financial"], "Viewer still has no Import, Activity log or Settings");
   const client = shipped("client.js");
   assert.match(client, /A\.views\.settings = \{\s+title: "Settings",\s+async render\(el\) \{\s+if \(!A\.can\("manageUsers"\)\)/);
   assert.match(client, /actions\["edit-profile"\] = \(\) => \{[\s\S]{0,120}if \(!A\.can\("editProfile"\)\)/);

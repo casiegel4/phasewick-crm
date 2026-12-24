@@ -63,6 +63,7 @@ const prelude = [
   grab(/^  const partnerQuick = [\s\S]*?: ""\);$/m, "partnerQuick"), grab(/^  const lower = .*$/m, "lower"),
   grab(/^  const contactPartners = [\s\S]*?\.sort\(\(a, b\) => a\.name\.localeCompare\(b\.name\)\);$/m, "contactPartners"), grab(/^  const contactPursuits = .*$/m, "contactPursuits"),
   grab(/^  const when = iso => \{[\s\S]*?\n  \};$/m, "when"), grab(/^  const fuRows = [\s\S]*?\}\)\.join\(""\)\}<\/ul>` : "";$/m, "fuRows"),
+  grab(/^  const countsDown = .*$/m, "countsDown"), grab(/^  const dueCell = [\s\S]*?\n  \};$/m, "dueCell"), grab(/^  const valueText = .*$/m, "valueText"), grab(/^  const pwinText = .*$/m, "pwinText"),
   grab(/^  const spLink = .*$/m, "spLink"), grab(/^  \/\/ ---------- partner helpers[\s\S]*?\n  const mainContact = [\s\S]*?\n  \};$/m, "partner helpers"),
 ].join("\n");
 
@@ -76,7 +77,7 @@ function wire(role: Role, records: Record<string, Rec[]>, hash = "#/pursuit/p1",
     can: (perm: string, rec?: Rec) => (role === "Viewer" ? false : role === "Member" ? !!rec && rec.createdBy === user.id : true) && perm !== "never",
     get: (kind: string, id: string) => (id ? (records[kind] || []).find(r => r.id === id) : undefined),
     member: (id: string) => ({ JM: { name: "Jordan Mills" } } as Record<string, any>)[id] || { name: id },
-    isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s || ""), fmtLong: (s: string) => `Long ${s}`, isOpen: (p: Rec) => !["Won", "Lost", "No-bid"].includes(p.stage), RESPONDED: ["Submitted", "Pending Award"],
+    isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s || ""), fmtLong: (s: string) => `Long ${s}`, fmtDay: (s: string) => `Day ${s}`, utc: (s: string) => Date.parse(`${s}T00:00:00Z`), score: () => ({ total: 71 }), money: (n: number) => `$${n}`, fmtMoney: (n: number) => `$${n}`, isOpen: (p: Rec) => !["Won", "Lost", "No-bid"].includes(p.stage), RESPONDED: ["Submitted", "Pending Award"],
     daysFrom: () => 3, plural: (n: number, w: string) => `${n} ${n === 1 ? w : w + "s"}`, initials: (s: string) => String(s).slice(0, 2).toUpperCase(),
     toast: (m: string) => toasts.push(m), db: { pursuits: records.pursuit || [], partners: records.partner || [], contacts: records.contact || [] },
     byDate: (k: string) => (a: Rec, b: Rec) => String(a[k] || "~").localeCompare(String(b[k] || "~")),
@@ -92,7 +93,7 @@ function wire(role: Role, records: Record<string, Rec[]>, hash = "#/pursuit/p1",
   const deps = {
     A, esc, $, $$, icon: A.icon, actions, location, document: h.doc, APP_NAME: "Phasewick",
     empty: (ic: string, title: string, text: string, btn = "") => `<div class="empty" data-ic="${ic}"><strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`,
-    scoreBadge: () => "<i>score</i>", roleBadge: () => "<i>role</i>", dueHTML: () => "<i>due</i>",
+    scoreBadge: () => "<i>score</i>", matchCell: () => "<i>score</i>", roleBadge: () => "<i>role</i>", dueHTML: () => "<i>due</i>",
     whyScore: (p: Rec) => `<div class="why" data-why="${esc(p.id)}"></div>`, aiSuggestion: (p: Rec) => `<div class="why ai-sugg" data-ai="${esc(p.id)}"></div>`,
     canAiScore: () => !!opts.ai && (role === "Admin" || role === "Editor"),
     fmtStamp: (s: string) => (s ? `Stamp ${s}` : ""),
@@ -145,12 +146,12 @@ test("route table: record routes resolve to their own view and keep the list pag
   const navBlock = /^  const navRoute = \(\) => \{[\s\S]*?\n  \};$/m.exec(client)?.[0];
   assert.ok(navBlock, "navRoute");
   lines.push(navBlock!);
-  const A: any = { views: { dashboard: {}, pipeline: {}, partners: {}, contacts: {}, settings: {}, pursuit: {}, partner: {}, contact: {} } };
+  const A: any = { views: { home: {}, pipeline: {}, partners: {}, contacts: {}, settings: {}, pursuit: {}, partner: {}, contact: {} } };
   const location = { hash: "" };
   const run = vm.runInContext(`(function (A, location) { ${lines.join("\n")}; return { navRoute }; })`, vm.createContext({ Object }));
   const { navRoute } = run(A, location);
-  for (const [hash, route, nav] of [["#/pursuit/p1", "pursuit", "pipeline"], ["#/partner/pa1", "partner", "partners"], ["#/contact/c1?x", "contact", "contacts"], ["#/pipeline", "pipeline", "pipeline"],
-    ["#/users", "settings", "settings"], ["#/nope/p1", "dashboard", "dashboard"], ["", "dashboard", "dashboard"], ["#/constructor", "dashboard", "dashboard"],
+  for (const [hash, route, nav] of [["#/pursuit/p1", "pursuit", "pursuits"], ["#/partner/pa1", "partner", "partners"], ["#/contact/c1?x", "contact", "contacts"], ["#/pipeline", "pipeline", "pursuits"],
+    ["#/users", "settings", "settings"], ["#/nope/p1", "home", "home"], ["", "home", "home"], ["#/constructor", "home", "home"], ["#/dashboard", "home", "home"],
     ["#/pursuits", "pipeline", "pursuits"]]) {
     location.hash = hash;
     assert.equal(A.route(), route, hash); assert.equal(navRoute(), nav, `${hash} highlights ${nav}`);
@@ -171,8 +172,8 @@ test("pursuit view is registered and renders the two-column layout (title and ta
   const w = wire("Admin", DATA());
   const html = w.render();
   assert.equal(w.A.views.pursuit.title, "Pursuit");
-  assert.match(html, /^<div class="record-grid" data-kind="pursuit">\s*<div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name"><a class="rec-back" href="#\/pipeline">/);
-  assert.ok(html.includes('<span class="sr-only">Back to </span>Pipeline</a>'));
+  assert.match(html, /^<div class="record-grid" data-kind="pursuit">\s*<div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name"><a class="rec-back" href="#\/pursuits">/);
+  assert.ok(html.includes('<span class="sr-only">Back to </span>Pursuits</a>'));
   assert.ok(html.includes('<h1 class="rec-name" id="rec-name">Fictional &lt;img src=x onerror=alert(1)&gt; Support</h1>'));
   assert.ok(!/<img|<script|<b>/.test(html), "no raw markup from record data");
   assert.equal(w.doc.title, `${PURSUIT.title} · Phasewick`, "document title names the record (text, not markup)");
@@ -198,7 +199,7 @@ test("permission gating: a Viewer sees no Edit, Move, AI or Delete and gets the 
   assert.ok(!MUTATE.test(v), "Viewer: no mutating controls");
   assert.ok(!v.includes("rec-actions") && !v.includes("rec-more"), "the whole action row is left out");
   assert.match(v, /<p class="rec-note small muted"><svg data-i="lock"><\/svg><span>Read-only for your role\.<\/span><\/p>/);
-  assert.ok(!v.includes("Not set"), "read-only roles do not see empty properties");
+  assert.ok(!v.slice(v.indexOf('class="rec-main"')).includes("Not set"), "read-only roles do not see empty properties");
   const other = wire("Member", DATA(), "#/pursuit/p2").render();
   assert.ok(!MUTATE.test(other) && other.includes("Members can edit only pursuits they added."));
   const own = wire("Member", DATA(), "#/pursuit/p1").render();
@@ -212,7 +213,7 @@ test("about card: filled rows shown; empty rows behind Show empty fields; notes 
   const about = html.slice(html.indexOf('id="rec-about"'), html.indexOf('id="rec-notes"'));
   assert.match(about, /aria-expanded="true" aria-controls="rec-about-body"[^>]*><svg data-i="chevronDown"><\/svg><span>Key facts<\/span>/);
   const mainLabels = [...about.split("Show empty fields")[0].matchAll(/<dt>([^<]+)<\/dt>/g)].map(m => m[1]);
-  assert.deepEqual(mainLabels, ["Agency", "Solicitation", "Notice type", "Route", "Owner", "Priority", "Bid decision", "Due"]);
+  assert.deepEqual(mainLabels, ["Agency", "Solicitation", "Notice type", "Route", "Owner", "Priority", "Bid decision"]);
   assert.match(about, /Show empty fields \(\d+\)/);
   assert.ok(about.includes("<dd><span class=\"prop-v\">Jordan Mills</span></dd>"), "owner shown by name");
   assert.ok(about.includes('<span class="not-set">Not set</span>'), "empty values still reachable when disclosure opens");
@@ -220,17 +221,39 @@ test("about card: filled rows shown; empty rows behind Show empty fields; notes 
   assert.ok(!wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, notes: "" }] }).render().includes('id="rec-notes"'));
 });
 
-test("right rail: Key facts, Match score from whyScore and Deadlines; overview: a separate AI card titled exactly 'AI suggestion (not the official score)' with its host", () => {
+test("right rail: Key facts; overview: Match score from whyScore beside a separate AI card titled exactly 'AI suggestion (not the official score)' with its host", () => {
   const html = wire("Admin", DATA()).render();
   const ov = html.slice(html.indexOf('id="rec-overview"'), html.indexOf('id="rec-activity"'));
   const rail = html.slice(html.indexOf('<aside class="rec-right" aria-label="Key facts">'));
-  assert.ok(rail.indexOf('id="rec-about"') >= 0 && rail.indexOf('id="rec-about"') < rail.indexOf('id="rec-score"') && rail.indexOf('id="rec-score"') < rail.indexOf('id="rec-dates"'), "Key facts, then Match score, then Deadlines");
-  assert.match(rail, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
-  assert.match(rail, /<span>Deadlines<\/span>/);
+  assert.ok(rail.includes('id="rec-about"') && !rail.includes('id="rec-score"'));
+  assert.ok(ov.indexOf('id="rec-score"') > 0 && ov.indexOf('id="rec-score"') < ov.indexOf('id="rec-ai"'), "the official score comes before the AI one");
+  assert.match(ov, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
   assert.match(ov, /<span>AI suggestion \(not the official score\)<\/span><\/button><\/h2><div class="card-actions"><span class="tag ai" title="Suggested by AI">AI<\/span><\/div>/);
   assert.match(ov, /<div class="ai-sugg-host" data-id="p1"><div class="why ai-sugg" data-ai="p1"><\/div><\/div>/, "ai-score updates this host");
-  assert.ok(!ov.includes("<span>Match score</span>"), "the official score sits in the rail, the AI card in the overview");
-  assert.match(rail, /<span class="kd-lbl">Response due<\/span><strong>Long 2026-11-02<\/strong><\/div><span class="tag warn">3 days left<\/span>/);
+});
+
+test("schedule: six steps in order under the title, the next one marked, late and missing dates said in words", () => {
+  const SCHED = { rfiDate: "2026-06-01", rfpDate: "2026-10-01", qaCutoff: "2026-10-20" };
+  const days: Record<string, number> = { "2026-06-01": -90, "2026-10-01": -5, "2026-10-20": 4, "2026-11-02": 17 };
+  const at = (rec: Rec, d = days) => { const w = wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, ...rec }] }); w.A.daysFrom = (k: string) => d[k]; return w.render(); };
+  const html = at(SCHED);
+  const sch = /<section class="card rec-schedule" id="rec-dates"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+  assert.ok(html.indexOf('id="rec-dates"') < html.indexOf('class="rec-main"'), "above the tabs");
+  assert.deepEqual([...sch.matchAll(/class="sch-k">([^<]+)</g)].map(m => m[1]), ["RFI or sources sought", "Draft RFP", "Final RFP", "Q&amp;A cutoff", "Response due", "Expected award"]);
+  assert.equal((sch.match(/aria-current="step"/g) || []).length, 1);
+  assert.match(sch, /is-next" aria-current="step">[\s\S]*?Q&amp;A cutoff[\s\S]*?In 4 days/, "the next date is the marked step");
+  assert.equal((sch.match(/Not set/g) || []).length, 2, "missing steps keep their place");
+  assert.match(sch, /data-action="edit-pursuit" data-id="p1">Add the missing dates</);
+  assert.match(at({}, { "2026-11-02": -2 }), /is-late"[\s\S]*?2 days late/);
+  const done = at({ ...SCHED, stage: "Won" });
+  assert.ok(!done.includes('aria-current="step"'), "a closed pursuit has no next step");
+  assert.ok(!wire("Viewer", DATA()).render().includes("Add the missing dates"));
+});
+
+test("title numbers: value, weighted, Pwin and match, and an unvalued pursuit says so instead of showing $1", () => {
+  const nums = (rec: Rec) => /<dl class="rec-nums">[\s\S]*?<\/dl>/.exec(wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, ...rec }] }).render())?.[0] ?? "";
+  const cells = (h: string) => [...h.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(cells(nums({})), [["Value", "Not valued"], ["Weighted", "–"], ["Pwin", "–"], ["Match", "71"]]);
 });
 
 test("tabs: Overview and Activity with tab roles and per-tab panels; Activity holds the month-grouped history with Expand all", () => {
@@ -292,9 +315,9 @@ test("right column: Team and Contacts cards with counts; removed records read as
 test("not found: an unknown or missing id shows a friendly empty state with a back link, and no record actions", () => {
   for (const hash of ["#/pursuit/nope", "#/pursuit", "#/pursuit/%E0%A4%A"]) {
     const html = wire("Admin", DATA(), hash).render();
-    assert.match(html, /<a class="rec-back" href="#\/pipeline">/, hash);
+    assert.match(html, /<a class="rec-back" href="#\/pursuits">/, hash);
     assert.ok(html.includes("<h1>Pursuit not found</h1>") && html.includes("We could not find that pursuit"));
-    assert.ok(html.includes('<a class="btn ghost" href="#/pipeline"><svg data-i="back"></svg>Back to Pipeline</a>'));
+    assert.ok(html.includes('<a class="btn ghost" href="#/pursuits"><svg data-i="back"></svg>Back to Pursuits</a>'));
     assert.ok(!html.includes("record-grid") && !MUTATE.test(html));
   }
 });
@@ -358,7 +381,7 @@ test("partner overview: Opportunities table with the old modal's columns, open p
   const rows = ov.split("<tr").slice(2);
   assert.equal(rows.length, 2, "p4 is not with this partner");
   assert.match(rows[0], /^><td><a class="rec-link" href="#\/pursuit\/p1">Range &lt;b&gt;Support&lt;\/b&gt;<\/a><div class="line2 rec-agency">Dept\. of Examples<\/div><\/td><td>They are prime<\/td>/);
-  assert.match(rows[0], /<td><i>score<\/i><\/td><td><span class="tag info">Capture<\/span><\/td>/);
+  assert.match(rows[0], /<td><i>score<\/i><\/td>/);
   assert.match(rows[1], /^ class="closed"><td><a class="rec-link" href="#\/pursuit\/p3">Closed bid<\/a><div class="line2 rec-agency">Dept\. of Examples<\/div><\/td><td>Teaming partner<\/td>/);
   assert.ok(!ov.includes('class="row-link"'), "rows are not preview targets; the name is the link");
   const none = wire("Admin", PDATA(), "#/partner/pa2").render("partner");

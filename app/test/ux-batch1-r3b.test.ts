@@ -63,15 +63,15 @@ test("F2: chart legend swatches match bar series colors", () => {
   assert.ok(css.indexOf(".chart-swatch.chart-bar-b {") > css.indexOf(".chart-swatch {"));
 });
 
-test("F3: How these numbers work disclosure; Unvalued; no computed server-side", () => {
+test("F3: How these numbers work disclosure; Not valued; no computed server-side", () => {
   const client = read("client.js");
   assert.match(client, /How these numbers work/);
   assert.match(client, /details class="fin-how"/);
-  assert.match(client, /unvaluedWord|counts as \$\{unvaluedWord\(\)\}|Unvalued/);
+  assert.match(client, /unvaluedWord|counts as \$\{unvaluedWord\(\)\}/);
   assert.doesNotMatch(client, /computed server-side/);
   assert.doesNotMatch(client, /A\.legacy\(/);
   assert.match(client, /unvaluedWord\(\)/);
-  assert.match(client, /"Unvalued"/);
+  assert.match(client, /const unvaluedWord = \(\) => "Not valued";/);
 });
 
 test("FU2: follow-up form Link to one of these section + helper + validation", () => {

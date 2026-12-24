@@ -10,9 +10,8 @@ const js = (file: string) => `<script src="/${file}"></script>`;
 /** IQ Sig stylesheets on the signed-in app, in load order, after the shared styles.css: the IQ Sig design system
  *  and layouts. */
 export const IQSIG_APP_STYLES = ["iq-tokens.css", "iq-shell.css", "iq-components.css", "iq-dashboard.css"] as const;
-/** IQ Sig scripts on the signed-in app. iq-shell.js marks the shell and adds the workspace header; iq-dashboard.js is
- *  IQ Sig's own Dashboard view (it replaces the shared one in the view registry). */
-export const IQSIG_APP_SCRIPTS = ["iq-shell.js", "iq-dashboard.js"] as const;
+/** IQ Sig scripts on the signed-in app. iq-shell.js marks the page as the Phasewick product UI. */
+export const IQSIG_APP_SCRIPTS = ["iq-shell.js"] as const;
 /** IQ Sig stylesheets on the sign-in and signed-out pages. */
 export const IQSIG_AUTH_STYLES = ["iq-tokens.css", "iq-components.css"] as const;
 

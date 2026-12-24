@@ -29,6 +29,11 @@
     Discovery: { tone: "neutral" }, "White Paper": { tone: "neutral" }, "Pitch/Demo": { tone: "info" }, "Solution Brief/RFP": { tone: "info" },
     Negotiation: { tone: "warn" }, "Prototype Award": { tone: "ok" }, "Follow-on Production": { tone: "ok" },
   };
+  // The stage as a dot and its name, for tables and lists where a filled pill on every row would be noise. Open stages
+  // darken step by step toward submission, so the column reads as progress; closed ones keep their outcome's color.
+  ui.STAGE_STEP = { __proto__: null, Identified: 1, Qualifying: 2, Capture: 3, Proposal: 4, Submitted: 5, "Pending Award": 5,
+    Discovery: 1, "White Paper": 2, "Pitch/Demo": 3, "Solution Brief/RFP": 4, Negotiation: 5 };
+  ui.stageDot = stage => `<span class="${esc(`stage-dot ${ui.STAGE_STEP[stage] ? `st-${ui.STAGE_STEP[stage]}` : (ui.STAGE_TONE[stage] || { tone: "neutral" }).tone}`)}">${esc(stage)}</span>`;
   ui.stageTag = stage => ui.tag(stage, ui.STAGE_TONE[stage] || { tone: "neutral" });
 
   /* ---------- tabs (4.2): role=tablist, roving tabindex, arrows/Home/End ---------- */

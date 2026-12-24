@@ -1,5 +1,5 @@
 // IQ Sig layer (app/src/brands/iqsig): the shared page and bootstrap code only reach IQ Sig through the brand-layer
-// interface, and IQ Sig gets its own sheets, shell and Dashboard.
+// interface, and IQ Sig gets its own sheets and shell.
 // Mirrored in worker/test/iqsig-layer.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -72,27 +72,37 @@ test("the Node app serves each IQ Sig UI file from the IQ Sig layer", async () =
   }
 });
 
-test("iq-dashboard.js replaces the shared Dashboard view and draws it from the real dashboard data", async () => {
+test("Home draws its numbers, next six weeks and panels from the records and the real dashboard data, all escaped", async () => {
   const { app } = await setup({ demoMode: true });
   const c = await login(app, ADMIN);
   const dash = (await c.get("/api/dashboard")).json();
-  const shared = { title: "Dashboard", render() { throw new Error("shared view must not run"); } };
+  dash.bestMatches = [{ id: "p1", title: "<img src=x>", agency: "Dept", stage: "Capture", score: { total: 88 } }];
+  const DAY = 864e5, TODAY = "2026-12-11", ms = (s: string) => Date.parse(`${s}T00:00:00Z`);
+  const plus = (n: number) => new Date(ms(TODAY) + n * DAY).toISOString().slice(0, 10);
+  const pursuit = (id: string, n: number, over: Record<string, unknown> = {}) => ({ id, title: `Bid ${id} <b>`, stage: "Capture", due: plus(n), ...over });
   const A: any = {
-    views: { dashboard: shared }, TODAY: "2026-12-11", user: { id: 1, name: "Ada Admin" }, db: {},
+    views: {}, TODAY, user: { id: 1, name: "Ada Admin" }, RESPONDED: ["Submitted", "Pending Award"],
+    db: { pursuits: [pursuit("a", 0), pursuit("b", 8), ...[15, 16, 17, 18, 19].map(n => pursuit(`w${n}`, n)), pursuit("late", -3), pursuit("far", 60), pursuit("sent", 5, { stage: "Submitted" })] },
     esc: (s: unknown) => String(s ?? "").replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`), icon: () => "",
-    fmtNum: (n: number) => String(n), fmtMoney: (n: number) => `$${n}`, fmtLong: (s: string) => s, fmtDate: (s: string) => s,
-    plural: (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`, can: () => true, get: () => null, member: () => ({ name: "Someone" }),
-    route: () => "dashboard", render() {}, demoMode: () => true, valueLabel: () => "Value",
+    fmtNum: (n: number) => String(n), fmtMoney: (n: number) => `$${n}`, fmtLong: (s: string) => s, fmtDate: (s: string) => s, isISO: () => true, isOpen: () => true,
+    daysFrom: (s: string) => Math.round((ms(s) - ms(TODAY)) / DAY), addDays: (_s: string, n: number) => plus(n),
+    can: () => true, route: () => "home", valueLabel: () => "TCV",
     api: async (method: string, url: string) => { assert.equal(`${method} ${url}`, "GET /api/dashboard"); return dash; }
   };
-  const store = new Map<string, string>();
-  const ctx = vm.createContext({ window: { App: A }, document: { querySelector: () => null }, localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) }, Date, Math, Number, String, Array, Object, JSON, Set, Map, console });
-  vm.runInContext(fs.readFileSync(path.join(IQSIG_PUBLIC, "iq-dashboard.js"), "utf8"), ctx);
-  assert.notEqual(A.views.dashboard, shared);
-  assert.equal(A.views.dashboard.title, "Dashboard");
-  const el = { innerHTML: "", querySelector: () => null };
-  await A.views.dashboard.render(el);
-  for (const cls of ["iq-dash", "iq-hero", "iq-kpis", "iq-board", "iq-card"]) assert.ok(el.innerHTML.includes(`class="${cls}`), cls);
-  assert.ok(!el.innerHTML.includes("kpi-strip"), "not the shared layout");
+  const ctx = vm.createContext({ window: { App: A }, document: { querySelector: () => null }, Date, Math, Number, String, Array, Object, JSON, Set, Map, console });
+  vm.runInContext(fs.readFileSync(path.join(IQSIG_PUBLIC, "..", "..", "..", "..", "public", "home.js"), "utf8"), ctx);
+  const parts: Record<string, any> = {};
+  const el = { innerHTML: "", isConnected: true, querySelector: (sel: string) => (parts[sel] ??= { innerHTML: "", textContent: "" }) };
+  await A.views.home.render(el);
   assert.ok(el.innerHTML.includes("Ada"), "greets the signed-in user");
+  assert.match(el.innerHTML, /This week<span class="home-week-n">1</);
+  assert.match(el.innerHTML, /Next week<span class="home-week-n">1</);
+  assert.match(el.innerHTML, /home-week-n">5<[\s\S]*?>1 more</, "a busy week shows four and says how many more");
+  assert.doesNotMatch(el.innerHTML, /Bid (late|far|sent)/, "late, far-off and already submitted ones are not upcoming deadlines");
+  assert.equal((parts["#home-kpis"].innerHTML.match(/class="home-kpi( is-late)?"/g) || []).length, 6);
+  assert.match(parts["#home-kpis"].innerHTML, /Open pursuits<\/span><span class="home-kpi-v">\d+</);
+  assert.match(parts["#home-stages [data-home-body]"].innerHTML, /<th scope="row">Total<\/th>/);
+  assert.match(parts["#home-best [data-home-body]"].innerHTML, /&#60;img src=x&#62;[\s\S]*?88/);
+  const all = el.innerHTML + Object.values(parts).map((p: any) => p.innerHTML).join("");
+  assert.doesNotMatch(all, /<img|<b>|NaN|undefined/);
 });

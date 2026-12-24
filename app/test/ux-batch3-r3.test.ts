@@ -117,7 +117,7 @@ test("B3-LIST: every filter chip stays reachable inside Filters panels; P8 phone
 
   // P8: phone Filters still wraps chrome; cards first via CSS order
   assert.match(client, /data-pipe-filters aria-expanded=/);
-  assert.match(css, /\.pipe-layout > #pipe-results \{ order: 3; \}/);
+  assert.match(css, /\.pipe-layout > #pipe-results \{ order: 3;/);
   assert.match(css, /\.pipe-layout > \.pipe-chrome \{ order: 4; display: none; \}/);
   assert.equal((css.match(/@media \(prefers-reduced-motion: reduce\)/g) || []).length, 1);
 });

@@ -24,43 +24,39 @@ test("RB1: Respond-by Owner picker uses bootstrap assignees (real users), keeps 
   assert.match(core, /App\.member = id =>/);
 });
 
-test("R1: roadmap edit/delete icons show on hover, focus-within, selection, and coarse pointers", () => {
+test("R1: roadmap edit/delete icons show on hover, focus-within and coarse pointers", () => {
   const css = stripComments(read("styles.css"));
-  assert.match(css, /\.rm-track \.rm-bar \.rm-bar-acts \{ opacity: 0; \}/);
-  assert.match(css, /\.rm-track \.rm-bar:hover \.rm-bar-acts/);
-  assert.match(css, /\.rm-track \.rm-bar:focus-within \.rm-bar-acts/);
-  assert.match(css, /\.rm-track \.rm-bar\.is-selected \.rm-bar-acts/);
+  assert.match(css, /\.gt-acts \{[^}]*opacity: 0; \}/);
+  assert.match(css, /\.gt-row:is\(:hover, :focus-within\) \.gt-acts \{ opacity: 1; \}/);
   // Coarse-pointer visibility lives in the one shared @media (pointer: coarse) block (dark-print-motion).
-  assert.match(css, /@media \(pointer: coarse\) \{[\s\S]*?\.rm-track \.rm-bar \.rm-bar-acts \{ opacity: 1; \}/);
+  assert.match(css, /@media \(pointer: coarse\) \{[\s\S]*?\.gt-acts \{ opacity: 1; \}/);
   const rm = read("roadmap.js");
-  assert.match(rm, /classList\.add\("is-selected"\)/);
-  assert.match(rm, /tabindex="0"/);
-  assert.match(rm, /e\.key !== "Enter" && e\.key !== " "/);
+  // They are ordinary buttons beside the name, so the keyboard reaches them without a selection step.
+  assert.match(rm, /class="gt-acts"><button type="button"[^`]*data-rm-action="edit"[^`]*aria-label=/);
 });
 
-test("R2: roadmap bars named by platform with pursuit as a second line; Today off the axis ticks; view starts near today; legend kept", () => {
+test("R2: a roadmap row has its name, status and dates in words; Today is marked; the view starts near today", () => {
   const rm = read("roadmap.js");
-  assert.match(rm, /rm-bar-platform/);
-  assert.match(rm, /rm-bar-pursuit/);
-  assert.match(rm, /No linked pursuit/);
-  assert.match(rm, /rm-legend/);
-  assert.match(rm, /Rows<\/strong> are platforms/);
-  assert.match(rm, /Bars<\/strong> show that platform timeline/);
-  assert.match(rm, /rm-today-row/);
+  assert.match(rm, /labelHtml: `<span class="gt-text">/);
+  assert.match(rm, /metaHtml: `<span class="stage-dot rm-/, "the status is a word beside the row, so there is no legend to decode");
+  assert.match(rm, /A\.charts\.monthRange\(s, e\)/);
+  assert.match(read("charts.js"), /class="gt-today"/);
   assert.match(rm, /recentMin = todayMs - 45 \* 864e5/);
   // "All dates" widens the window to the earliest start; "From today" stays the default.
   assert.match(rm, /A\.prefs\.rmRange === "all" \? "all" : "recent"/);
   // Pursuit link remains reachable on the bar (add-only).
   assert.match(rm, /#\/pursuit\/\$\{encodeURIComponent\(it\.pursuitId\)\}/);
-  // Row still names the platform.
-  assert.match(rm, /rm-plat-v/);
 });
 
 test("M1: at phone width, Roadmap / Activity / Dashboard contain sideways overflow (no page-wide min-width > 100%)", () => {
   const css = stripComments(read("styles.css"));
-  // Roadmap: scroll on the timeline card, never the page; inner track can be wider.
-  assert.match(css, /\.rm-timeline-card \{[^}]*overflow-x:\s*auto;[^}]*max-width:\s*100%;[^}]*min-width:\s*0/);
-  assert.match(css, /\.rm-timeline-scroll \{ min-width: max\(100%, 560px\); \}/);
+  // Roadmap: the timeline fits any width. On a phone the name sits above its track, so nothing scrolls sideways.
+  assert.match(css, /\.gt \{[^}]*min-width: 0; \}/);
+  assert.match(css, /@container view \(max-width: 720px\) \{\s*\.gt \{[^}]*\}[\s\S]*?\.gt-row \{ display: block;/);
+  // The phone row keeps its parts apart: text on the panel's own color (no gridlines through it), room on the right for the
+  // status, and Edit and Delete under the status instead of beside the name.
+  assert.match(css, /\.gt-name \{ position: relative; z-index: 1; [^}]*padding: 8px 116px 4px[^}]*background: var\(--surface\); \}/);
+  assert.match(css, /\.gt-acts \{ position: absolute; top: 20px; right: 2px;/);
   // Activity table + timeline (table scroll stays in the existing @container view rule; we constrain + wrap).
   assert.match(css, /\.table-wrap:has\(> table\.act-table\) \{ max-width: 100%; min-width: 0; \}/);
   assert.match(css, /\.act-timeline \{ max-width: 100%; min-width: 0; overflow-x: auto/);

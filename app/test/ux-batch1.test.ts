@@ -334,14 +334,14 @@ test("G6: read state uses the existing per-user key; dismiss marks read and coll
 test("G10: coarse pointers get 40-44px targets (with an invisible hit area for text buttons) and small labels are at least 12px", () => {
   const css = read("styles.css");
   const tail = css.slice(css.indexOf("/* ---------- FOR-28 G10"));
-  assert.match(tail, /\.kpi-cap, \.pl-head, \.pl-held, \.pl-sep, \.cols-labels, \.donut b small, \.why-total small, \.perm-note, \.ai-tag, \.col-maps-to,\s*\.gs-head, \.gresults \.kind, \.rm-tick, \.nav-eyebrow \{ font-size: 12px; \}/);
+  assert.match(tail, /\.kpi-cap, \.pl-head, \.pl-held, \.pl-sep, \.cols-labels, \.donut b small, \.why-total small, \.perm-note, \.ai-tag, \.col-maps-to,\s*\.gs-head, \.gresults \.kind, \.nav-eyebrow \{ font-size: 12px; \}/);
   // touch sizes join the one consolidated coarse-pointer block (dark-print-motion.test.ts keeps it to one)
   const coarse = /@media \(pointer: coarse\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
   assert.match(coarse, /\.link-btn \{ position: relative; \}\s*\.link-btn::after \{ content: ""; position: absolute; inset: -12px -6px; \}/);
   assert.match(coarse, /\.dnd-handle \{ min-width: 44px; min-height: 44px; \}/);
   assert.match(coarse, /\.whats-new \.wn-line \{ min-height: 44px; \}/);
   // the existing 44px rules for buttons, check circles and chip x's stay
-  assert.match(css, /@media \(pointer: coarse\) \{\s*\/\* every tap target is at least 44px \*\/[\s\S]*?\.icon-btn, \.check-btn, \.fchip-x, \.perm-toggle, \.toast-x, \.rec-act-ic \{ width: 44px; height: 44px; \}/);
+  assert.match(css, /@media \(pointer: coarse\) \{\s*\/\* every tap target is at least 44px \*\/[\s\S]*?\.icon-btn, \.check-btn, \.fchip-x, \.perm-toggle, \.toast-x \{ width: 44px; height: 44px; \}/);
   // only coarse pointers change size; nothing under 12px is introduced
   assert.doesNotMatch(tail, /font-size: (?:[0-9]|1[01])(?:\.\d+)?px/);
 });

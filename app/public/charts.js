@@ -252,7 +252,7 @@
       const valTxt = val > 0 ? formatValue(val) : (ph > 0 ? `${fmtNum(ph)} × $1` : "$0");
       const metaParts = [`${share}% of open`];
       if (convPct !== null) metaParts.push(`${convPct}% of ${rows[i - 1].stage}`);
-      if (ph > 0) metaParts.push(`${fmtNum(ph)} at $1 placeholder`);
+      if (ph > 0) metaParts.push(`${fmtNum(ph)} not valued`);
       const tipValue = `${countTxt} · ${valTxt}`;
       const tipMeta = metaParts.join(" · ");
       const tipPlain = `${s.stage}: ${tipValue} (${tipMeta})`;
@@ -455,7 +455,51 @@
 
   if (typeof document !== "undefined") bindPopovers(document, typeof window !== "undefined" ? window : undefined);
 
-  const api = { barChart, horizontalBarChart, scoreRing, pipelineFunnel, funnelOtherStages, compactMoney, bindPopovers, hidePopover };
+  /* ---------- timelines (Roadmap, the Pursuits timeline): one scale, one row per item ---------- */
+  const DAY = 864e5, MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  /**
+   * A time scale from minMs to maxMs (UTC). Ticks fall on the first of a month, quarter, half year or year, whichever
+   * gives a readable number of them; January carries the year and the first tick always does.
+   * @returns {{ pct: (ms: number) => number, ticks: { left: number, label: string, year: boolean }[], minMs: number, maxMs: number }}
+   */
+  function timeScale(minMs, maxMs) {
+    const span = Math.max(30 * DAY, maxMs - minMs), end = minMs + span, months = span / (30.44 * DAY);
+    const pct = ms => Math.max(0, Math.min(100, Math.round(((ms - minMs) / span) * 10000) / 100));
+    const step = months <= 14 ? 1 : months <= 48 ? 3 : months <= 96 ? 6 : 12;
+    const from = new Date(minMs), ticks = [];
+    let y = from.getUTCFullYear(), m = Math.ceil((from.getUTCMonth() + (from.getUTCDate() > 1 ? 1 : 0)) / step) * step;
+    for (let ms = Date.UTC(y, m, 1); ms < end; m += step, ms = Date.UTC(y, m, 1)) {
+      const d = new Date(ms), jan = d.getUTCMonth() === 0;
+      ticks.push({ left: pct(ms), label: jan ? String(d.getUTCFullYear()) : ticks.length ? MONTHS[d.getUTCMonth()] : `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`, year: jan });
+    }
+    // The first label is long; drop it when the next one starts too close to it.
+    if (ticks.length > 1 && ticks[1].left - ticks[0].left < 5 && !ticks[0].year) ticks[0].label = ticks[0].label.slice(0, 3);
+    return { pct, ticks, minMs, maxMs: end };
+  }
+  /** "Dec 2026 to Mar 2027", or "Dec 2 to Dec 30" when both days are in one year and close together. */
+  function monthRange(aMs, bMs) {
+    const a = new Date(aMs), b = new Date(bMs), sameYear = a.getUTCFullYear() === b.getUTCFullYear();
+    if (sameYear && bMs - aMs < 60 * DAY) return `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()} to ${MONTHS[b.getUTCMonth()]} ${b.getUTCDate()}`;
+    return `${MONTHS[a.getUTCMonth()]}${sameYear ? "" : ` ${a.getUTCFullYear()}`} to ${MONTHS[b.getUTCMonth()]} ${b.getUTCFullYear()}`;
+  }
+  /**
+   * The timeline's frame: a heading row with the ticks and Today, gridlines behind every row, then the groups. Each row
+   * is a name on the left, one short fact, and its own track. Callers escape labelHtml, metaHtml and trackHtml.
+   * @param {{ scale: object, todayMs: number, label: string, meta: string, caption: string,
+   *   groups: { name?: string, note?: string, rows: { labelHtml: string, metaHtml?: string, trackHtml: string, cls?: string }[] }[] }} o
+   */
+  function timeline(o) {
+    const today = o.todayMs >= o.scale.minMs && o.todayMs <= o.scale.maxMs ? o.scale.pct(o.todayMs) : null;
+    const line = t => `<span class="${esc(`gt-line${t.year ? " is-year" : ""}`)}" style="left:${esc(t.left)}%"></span>`;
+    const head = `<div class="gt-head" aria-hidden="true"><span class="gt-h">${esc(o.label)}</span><span class="gt-h gt-h-meta">${esc(o.meta || "")}</span><span class="gt-ticks">${
+      o.scale.ticks.map((t, i) => `<span class="${esc(`gt-tick${t.year ? " is-year" : ""}${i % 2 ? " is-odd" : ""}${!t.year && o.scale.ticks[i + 1] && o.scale.ticks[i + 1].year ? " is-pre" : ""}${t.left > 97 ? " is-end" : ""}`)}" style="left:${esc(t.left)}%">${esc(t.label)}</span>`).join("")}</span></div>`;
+    const groups = o.groups.map(g => `<section class="gt-group"${g.name ? ` aria-label="${esc(g.name)}"` : ""}>${g.name ? `<h3 class="gt-group-h">${esc(g.name)}<span class="gt-group-n">${esc(g.note || "")}</span></h3>` : ""}${
+      g.rows.map(x => `<div class="${esc(`gt-row${x.cls ? ` ${x.cls}` : ""}`)}"><div class="gt-name">${x.labelHtml}</div><div class="gt-meta">${x.metaHtml || ""}</div><div class="gt-track">${x.trackHtml}</div></div>`).join("")}</section>`).join("");
+    return `<div class="gt" role="group" aria-label="${esc(o.caption)}">${head}<div class="gt-body"><div class="gt-grid" aria-hidden="true">${o.scale.ticks.map(line).join("")}${
+      today === null ? "" : `<span class="gt-today" style="left:${esc(today)}%"><span class="gt-today-lbl">Today</span></span>`}</div>${groups}</div></div>`;
+  }
+
+  const api = { timeScale, monthRange, timeline, barChart, horizontalBarChart, scoreRing, pipelineFunnel, funnelOtherStages, compactMoney, bindPopovers, hidePopover };
   if (typeof window !== "undefined" && window.App) window.App.charts = api;
   if (typeof globalThis !== "undefined") globalThis.__phasewickCharts = api;
 })();

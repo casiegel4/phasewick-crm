@@ -15,27 +15,27 @@ const rail = /<aside class="rail" id="rail">[\s\S]*?<\/aside>/.exec(index)?.[0] 
 
 test("shell markup: top bar first, then rail + page, with every id the scripts and tests rely on", () => {
   assert.ok(index.indexOf('<header class="topbar">') < index.indexOf('<div class="shell" id="shell">'));
-  for (const id of ["nav", "view", "toasts", "announcer", "who", "theme-btn", "whats-new", "rail", "rail-toggle", "qc-btn", "qc-menu", "user-btn", "user-menu", "scrim"]) {
+  for (const id of ["nav", "view", "toasts", "announcer", "who", "theme-btn", "whats-new", "rail", "rail-toggle", "rail-find", "top-tabs", "qc-btn", "qc-menu", "user-btn", "user-menu", "scrim"]) {
     assert.equal((index.match(new RegExp(`id="${id}"`, "g")) || []).length, 1, `#${id} appears once`);
   }
   assert.equal((index.match(/id="rail-pin"/g) || []).length, 0, "rail pin control removed");
-  assert.match(rail, /<nav id="nav" aria-label="Main"><\/nav>/);
+  assert.match(rail, /<nav id="nav" aria-label="All pages"><\/nav>/);
   assert.match(index, /<main id="view" tabindex="-1"><\/main>/);
   assert.match(index, /<a class="skip" href="#view">/);
   assert.match(topbar, /<a class="brand" href="#\/"/);
   assert.match(index, /<div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true">/);
 });
 
-test("top bar has Create, the Sample data badge, theme toggle, account menu and Sign out; icon-only buttons are labelled", () => {
+test("top bar has Create, the Sample data badge, account menu with the theme switch and Sign out; icon-only buttons are labelled", () => {
   assert.match(topbar, /id="qc-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="qc-menu" aria-label="Create" title="Create"/);
   assert.match(topbar, /id="qc-menu" role="menu"/);
   // The badge itself is a renderPage placeholder (see pr8-lows.test.ts) so it only shows up on the demo instance.
   assert.match(topbar, /\{\{SAMPLE_BADGE\}\}/);
-  assert.match(topbar, /id="theme-btn" aria-label="Switch theme"/);
+  assert.match(topbar, /role="menuitem" tabindex="-1" id="theme-btn">Switch theme</);
   assert.match(topbar, /id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu"/);
   assert.match(topbar, /id="user-menu" role="menu"/);
   assert.match(topbar, /role="menuitem" tabindex="-1" data-action="logout">Sign out</);
-  assert.match(topbar, /id="rail-toggle" aria-label="Open navigation" title="Open navigation" aria-controls="rail" aria-expanded="false"/);
+  assert.match(topbar, /id="rail-toggle" aria-label="All pages" title="All pages" aria-controls="rail" aria-expanded="false"/);
   assert.doesNotMatch(rail, /rail-pin|Keep navigation/);
   assert.doesNotMatch(index, /rail-foot/);
   assert.doesNotMatch(topbar, /<\/header>[\s\S]+whats-new/, "What's new is not in the bar");
@@ -55,8 +55,8 @@ test("rail groups are Capture, Relationships, Planning, Data and Admin with the 
   const groups = /const NAV_GROUPS = \[([\s\S]*?)\n  \];/.exec(client)?.[1] ?? "";
   const order = ["", "Capture", "Relationships", "Planning", "Data", "Admin"].map(g => groups.indexOf(`["${g}", [`));
   assert.ok(order.every(i => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), "groups in order");
-  assert.match(groups, /\["", \[\["home", "Home", "home"\], \["dashboard", "Dashboard", "grid"\]\]\]/);
-  assert.match(groups, /\["Capture", \[\["pipeline", "Pipeline", "board"\], \["pursuits", "Pursuits", "list", "", "#\/pursuits", "pipeline"\], \["proposals", "Proposals", "doc"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
+  assert.match(groups, /\["", \[\["home", "Home", "home"\]\]\]/);
+  assert.match(groups, /\["Capture", \[\["pursuits", "Pursuits", "board", "", "#\/pursuits", "pipeline"\], \["proposals", "Proposals", "doc"\], \["respond", "Respond-by", "timer"\], \["followups", "Follow-ups", "checkCircle"\], \["calendar", "Calendar", "calendar"\]\]\]/);
   assert.match(groups, /\["Relationships", \[\["partners", "Partners", "partners"\], \["contacts", "Contacts", "user"\]\]\]/);
   assert.match(groups, /\["Planning", \[\["roadmap", "Roadmap", "roadmap"\], \["financial", "Financials", "chart"\]\]\]/);
   assert.match(groups, /\["import", "Import", "download", "import"\], \["integrations", "Integrations", "globe", "manageUsers", "#\/settings\/integrations", "settings"\], \["activity", "Activity log", "log", "viewActivity"\]/);

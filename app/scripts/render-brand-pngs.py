@@ -56,7 +56,7 @@ def render_square(svg_name: str, tmp: Path, bg: str = "transparent") -> Image.Im
 
 
 OG_CSS = """
-body { font-family: Manrope, "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #f4f1ff;
+body { font-family: Manrope, "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #f4f1ff;
   background: radial-gradient(1100px 560px at 12% 0%, #43367f 0%, #2b2250 48%, #1d173a 100%); }
 .card { position: relative; width: 1200px; height: 630px; display: flex; flex-direction: column; justify-content: center; padding: 0 110px 40px; box-sizing: border-box; }
 .logo svg { display: block; width: 640px; height: auto; position: relative; }

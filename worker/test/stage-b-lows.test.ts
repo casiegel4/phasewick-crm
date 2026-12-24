@@ -119,7 +119,7 @@ test("a hidden control (the pin button at 900px and under) is not the last stop:
   t.state.active = t.opener;
   t.press(true);
   assert.equal(t.state.active, t.b, "re-entering from the opener with Shift+Tab also skips the hidden pin");
-  assert.match(client, /querySelectorAll\("a\[href\], button:not\(\[disabled\]\)"\)\)\.filter\(el => el\.getClientRects\(\)\.length > 0\)/, "the filter is on layout, not on a hard-coded id");
+  assert.match(client, /querySelectorAll\("a\[href\], button:not\(\[disabled\]\), input:not\(\[disabled\]\)"\)\)\.filter\(el => el\.getClientRects\(\)\.length > 0\)/, "the filter is on layout, not on a hard-coded id");
 });
 
 test("Tab from outside the rail (the opener) re-enters the drawer", () => {

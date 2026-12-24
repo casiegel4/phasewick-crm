@@ -312,7 +312,7 @@
         presets: [{ key: "open", label: "Open", set: {} }, ...(mineOwner ? [{ key: "mine", label: "Mine", set: { owner: mineOwner } }] : []),
           { key: "ready", label: "Ready for review", set: { status: "Ready for review" } }, { key: "sent", label: "Sent", set: { status: "Sent" } }, { key: "skipped", label: "Skipped", set: { status: "Skipped" } }] };
       el.innerHTML = `
-        <div class="page-head"><div><h1>Respond-by</h1><p>RFIs, market surveys, sources-sought notices, solicitations and partner requests, soonest due first. The first to respond often wins.
+        <div class="page-head"><div><h1>Respond-by</h1><p>RFIs, notices and partner requests, soonest due first
           <button type="button" class="icon-btn sm bare rb-info" title="${esc(disclaimer)}" aria-label="${esc(disclaimer)}">${icon("info")}</button></p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="rb-new">${icon("plus")}New item</button>` : ""}</div></div>
         ${readOnlyNote()}

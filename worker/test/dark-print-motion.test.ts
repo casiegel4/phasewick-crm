@@ -84,7 +84,7 @@ test("breakpoints 1180, 900, 560 and 400 exist, and the redesigned components ha
 test("pointer: coarse raises every tap target to 44px", () => {
   const coarse = mediaBlocks(/pointer: coarse/).join("\n");
   assert.equal(mediaBlocks(/pointer: coarse/).length, 1, "one consolidated coarse-pointer block");
-  for (const sel of [".btn", ".btn.sm", ".icon-btn", ".seg button", ".fchip", ".check-btn", ".fchip-x", ".perm-toggle", ".toast-x", ".rec-act-ic", ".rail a", ".menu-item", ".card-toggle", '.view-tabs [role="tab"]', ".top-btn"]) {
+  for (const sel of [".btn", ".btn.sm", ".icon-btn", ".seg button", ".fchip", ".check-btn", ".fchip-x", ".perm-toggle", ".toast-x", ".rec-act", ".rail a", ".menu-item", ".card-toggle", '.view-tabs [role="tab"]', ".top-btn"]) {
     assert.ok(coarse.includes(sel), `${sel} is in the coarse block`);
   }
   assert.doesNotMatch(coarse, /(?:height|width): (?:[0-3]\d|4[0-3])px/, "no coarse-pointer size under 44px");

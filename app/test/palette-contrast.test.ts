@@ -97,21 +97,21 @@ for (const [name, t] of [["light", light], ["dark", dark]] as const) {
   });
 }
 
-test("palette: the band and the drawer are deep indigo and the page is white", () => {
-  assert.equal(light["--iq-band"], light["--iq-rail-bg"], "the band and the drawer are one color");
+test("palette: the bar is deep indigo, panels are white and the page behind them is a light grey", () => {
+  assert.equal(light["--iq-band"], light["--iq-rail-bg"], "the bar and the sign-in panel are one color");
   assert.ok(lum(light["--iq-rail-bg"]) < 0.03, "the band is dark");
   const n = parseInt(light["--iq-rail-bg"].slice(1), 16);
   assert.ok((n & 255) > ((n >> 16) & 255) && (n & 255) > ((n >> 8) & 255), "the band is blue-violet (indigo)");
   assert.equal(light["--iq-surface"], "#ffffff");
-  assert.equal(light["--iq-bg"], "#ffffff");
+  assert.ok(lum(light["--iq-bg"]) > 0.85 && lum(light["--iq-bg"]) < 1, "the page is a light grey, so white panels stand out");
   assert.ok(lum(light["--iq-action"]) < 0.05, "primary buttons are deep indigo");
 });
 
-test("palette: the rules use the tokens (drawer, primary and CTA buttons, Create, inputs)", () => {
+test("palette: the rules use the tokens (All pages, primary and CTA buttons, Create, inputs)", () => {
   const shell = read("iq-shell.css"), comps = read("iq-components.css");
-  assert.match(shell, /#rail \{[^}]*background: var\(--iq-rail-bg\);/);
-  assert.match(shell, /#rail a\[aria-current="page"\] \{[^}]*background: var\(--iq-rail-active-bg\);[^}]*color: var\(--iq-rail-active-ink\);/);
-  assert.match(shell, /#rail a:focus-visible \{ outline: 2px solid var\(--iq-rail-ring\);/);
+  assert.match(shell, /#rail:is\(:hover, :focus-within\) \{[^}]*background: var\(--iq-surface\);/);
+  assert.match(shell, /#rail a\[aria-current="page"\] \{[^}]*background: var\(--iq-action-soft\);[^}]*color: var\(--iq-action\);/);
+  assert.match(shell, /#rail a:focus-visible \{ outline: 2px solid var\(--iq-ring\);/);
   assert.match(shell, /\.top-create \{[^}]*background: var\(--iq-cta\);[^}]*color: var\(--iq-on-cta\);/);
   assert.match(comps, /body\.iq-app \.btn \{[^}]*background: var\(--iq-action\);[^}]*color: var\(--iq-on-action\);/);
   assert.match(comps, /body\.iq-app \.btn\.cta \{ background: var\(--iq-cta\);[^}]*color: var\(--iq-on-cta\); \}/);
