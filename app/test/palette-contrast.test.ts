@@ -1,7 +1,7 @@
 // Phasewick redesign palette: WCAG 2.1 AA contrast for every text and control pair in the IQ Sig tokens
 // (app/src/brands/iqsig/public/iq-tokens.css), light and dark. Text needs 4.5:1 on the surface it sits on; focus rings,
 // control borders and the active-page marker need 3:1 against what is next to them. The rules that use the palette
-// are checked too, so the sidebar, buttons and Create keep reading these tokens.
+// are checked too, so the band, drawer, buttons and Create keep reading these tokens.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -54,6 +54,10 @@ const TEXT: [string, string][] = [
   ["--iq-rail-active-ink", "--iq-rail-active-bg"], ["--iq-rail-active-ink", "--iq-rail-hover"],
   ["--iq-orange-ink", "--iq-orange-soft"], ["--iq-orange-ink", "--iq-surface"],
   ["--iq-ok", "--iq-ok-soft"], ["--iq-warn", "--iq-warn-soft"], ["--iq-bad", "--iq-bad-soft"], ["--iq-info", "--iq-info-soft"], ["--iq-neutral", "--iq-neutral-soft"],
+  // The band across the top: titles, quiet text, the orange "now" and red "late" labels, and its buttons.
+  ["--iq-band-ink", "--iq-band"], ["--iq-band-ink", "--iq-band-2"], ["--iq-band-muted", "--iq-band"], ["--iq-band-muted", "--iq-band-2"],
+  ["--iq-band-now", "--iq-band"], ["--iq-band-bad", "--iq-band"], ["--iq-band-bad", "--iq-band-2"],
+  ["--iq-on-band-btn", "--iq-band-btn"], ["--iq-on-band-btn", "--iq-band-btn-hover"],
   // Destructive buttons: solid red, its hover, and red text on panels and on its soft hover fill.
   ["--iq-on-danger", "--iq-danger"], ["--iq-on-danger", "--iq-danger-hover"],
   ["--iq-danger-ink", "--iq-surface"], ["--iq-danger-ink", "--iq-surface-2"], ["--iq-danger-ink", "--iq-bg"], ["--iq-danger-ink", "--iq-danger-soft"],
@@ -66,6 +70,8 @@ const NON_TEXT: [string, string][] = [
   ["--iq-rail-ring", "--iq-rail-bg"], ["--iq-rail-ring", "--iq-rail-active-bg"],
   ["--iq-rail-marker", "--iq-rail-active-bg"], ["--iq-rail-marker", "--iq-rail-bg"],
   ["--iq-cta", "--iq-surface"],
+  ["--iq-band-ring", "--iq-band"], ["--iq-band-ring", "--iq-band-2"], ["--iq-band-control", "--iq-band"], ["--iq-band-control", "--iq-band-2"],
+  ["--iq-orange", "--iq-band"], ["--iq-cta", "--iq-band"],
   // The red border on fields with an error, and the red button edge, against the panels they sit on.
   ["--iq-danger", "--iq-surface"], ["--iq-danger", "--iq-surface-2"], ["--iq-danger", "--iq-bg"]
 ];
@@ -91,16 +97,17 @@ for (const [name, t] of [["light", light], ["dark", dark]] as const) {
   });
 }
 
-test("palette: the sidebar is deep indigo and the page is a very light gray with white panels", () => {
-  assert.ok(lum(light["--iq-rail-bg"]) < 0.03, "sidebar is dark");
+test("palette: the band and the drawer are deep indigo and the page is white", () => {
+  assert.equal(light["--iq-band"], light["--iq-rail-bg"], "the band and the drawer are one color");
+  assert.ok(lum(light["--iq-rail-bg"]) < 0.03, "the band is dark");
   const n = parseInt(light["--iq-rail-bg"].slice(1), 16);
-  assert.ok((n & 255) > ((n >> 16) & 255) && (n & 255) > ((n >> 8) & 255), "sidebar is blue-violet (indigo)");
+  assert.ok((n & 255) > ((n >> 16) & 255) && (n & 255) > ((n >> 8) & 255), "the band is blue-violet (indigo)");
   assert.equal(light["--iq-surface"], "#ffffff");
-  assert.ok(lum(light["--iq-bg"]) > 0.9, "page background is very light");
+  assert.equal(light["--iq-bg"], "#ffffff");
   assert.ok(lum(light["--iq-action"]) < 0.05, "primary buttons are deep indigo");
 });
 
-test("palette: the rules use the tokens (sidebar, primary and CTA buttons, Create, inputs)", () => {
+test("palette: the rules use the tokens (drawer, primary and CTA buttons, Create, inputs)", () => {
   const shell = read("iq-shell.css"), comps = read("iq-components.css");
   assert.match(shell, /#rail \{[^}]*background: var\(--iq-rail-bg\);/);
   assert.match(shell, /#rail a\[aria-current="page"\] \{[^}]*background: var\(--iq-rail-active-bg\);[^}]*color: var\(--iq-rail-active-ink\);/);
