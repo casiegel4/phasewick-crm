@@ -32,7 +32,7 @@
       <img class="logo" src="/brand/phasewick-mark.svg" alt="" width="32" height="32">
       <div class="brand-name">{{APP_WORDMARK}}</div>
     </a>
-    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <nav class="areas" id="areas" aria-label="Main areas"></nav>
     <form class="gsearch top-search" id="top-search" role="search" autocomplete="off">
       <span class="gs-icon" aria-hidden="true"></span>
       <input id="top-search-q" type="search" maxlength="80" placeholder="Search partners, contacts, pursuits" aria-label="Search records and activity"
@@ -46,6 +46,7 @@
         <div class="menu" id="qc-menu" role="menu" aria-label="Create" hidden></div>
       </div>
       {{SAMPLE_BADGE}}
+      <span class="area-admin" id="area-admin"></span>
       <button type="button" class="top-btn" id="theme-btn" aria-label="Switch theme"></button>
       <div class="menu-wrap" id="user-wrap">
         <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Account menu"><span class="who" id="who"></span></button>
@@ -66,6 +67,7 @@
     </aside>
 
     <div class="main">
+      <nav class="subnav" id="subnav" aria-label="Pages in this area" hidden></nav>
       <section id="whats-new" class="whats-new" aria-label="What's new" hidden></section>
       <main id="view" tabindex="-1"></main>
       <div class="page-foot">

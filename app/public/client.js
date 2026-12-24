@@ -3638,7 +3638,7 @@
   // Old chat links (#/chat/<id>) land on the welcome page.
   // #/pursuits is the Pipeline in its List layout.
   const ROUTE_ALIASES = { users: "settings", chat: "home", pursuits: "pipeline" };
-  // Record pages keep their list page highlighted in the rail.
+  // Record pages keep their list page highlighted in the drawer and in the row of pages.
   const NAV_ACTIVE = { __proto__: null, pursuit: "pipeline", partner: "partners", contact: "contacts" };
   // An empty hash (#/ or no hash) lands on the welcome page (home.js).
   const rawRoute = () => location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] || "home";
@@ -3691,38 +3691,60 @@
       }).join("")}</div>`;
     }).join("");
     $("#nav").innerHTML = groupsHtml;
+    renderAreas();
   }
   A.renderNav = renderNav;
   // Sidebar keyboard: Up and Down move between the links, Home and End jump to the first and last.
   const navBox = document.getElementById("nav");
   if (navBox) navBox.addEventListener("keydown", e => rowArrowKeys(e, navBox, "a[href]", true));
 
-  // Breadcrumbs in the top bar: the sidebar group, the page (a link), then the record's name on a record page.
-  function navTrail() {
-    const r = navRoute(), route = A.route();
-    let trail = [];
-    for (const [group, items] of NAV_GROUPS) {
-      const n = navGroupItems(group, items).find(x => x[0] === r);
-      if (n) { trail = (group ? [{ label: group }] : []).concat([{ label: n[1], href: navHref(n) }]); break; }
-    }
-    if (Object.prototype.hasOwnProperty.call(NAV_ACTIVE, route) || (route === "clients" && /^#\/?clients\/\d/.test(location.hash))) {
-      const t = String(document.title || ""), cut = t.lastIndexOf(" · ");
-      trail.push({ label: cut > 0 ? t.slice(0, cut) : t });
-    }
-    if (!trail.length) trail = [{ label: (A.views[route] && A.views[route].title) || APP_NAME }];
-    return trail;
+  // The same destinations across the top on wide screens: five areas in the bar, Data and settings behind one icon, and
+  // the pages of the current area in a row under the bar. Each area is [id, label, page ids]; the pages, their links and
+  // who may open them all come from NAV_GROUPS, so the drawer and the bar never disagree.
+  const NAV_AREAS = [
+    ["home", "Home", ["home", "dashboard", "respond", "followups", "calendar"]],
+    ["pursuits", "Pursuits", ["pursuits", "pipeline"]],
+    ["proposals", "Proposals", ["proposals"]],
+    ["relationships", "Relationships", ["clients", "partners", "contacts"]],
+    ["planning", "Planning", ["financial", "roadmap"]],
+    ["admin", "Data and settings", ["settings", "users", "integrations", "import", "activity"]]
+  ];
+  /** The areas this user can open: [id, label, pages], each page a NAV_GROUPS item. Areas with no page are left out. */
+  function navAreas() {
+    const open = new Map(NAV_GROUPS.flatMap(([group, items]) => navGroupItems(group, items)).map(n => [n[0], n]));
+    return NAV_AREAS.map(([id, label, ids]) => [id, label, ids.filter(p => open.has(p)).map(p => open.get(p))]).filter(a => a[2].length);
   }
-  A.navTrail = navTrail;
-  function renderCrumbs() {
-    const box = document.getElementById("crumbs");
-    if (!box || !A.db) return;
-    const trail = navTrail();
-    box.innerHTML = `<ol>${trail.map((c, i) => {
-      const last = i === trail.length - 1;
-      return `<li>${c.href && !last ? `<a href="${esc(c.href)}">${esc(c.label)}</a>` : `<span${last ? ' aria-current="page"' : ""}>${esc(c.label)}</span>`}</li>`;
-    }).join("")}</ol>`;
+  A.navAreas = navAreas;
+  /** What needs attention on one page: { n, title, text } for its count, or null. */
+  function navCount(id) {
+    const urgent = id === "respond" && A.respondUrgent ? A.respondUrgent() : 0, late = id === "followups" && A.fuLateMine ? A.fuLateMine() : 0;
+    if (urgent) return { n: urgent, title: "Overdue or due within 24 hours", text: "overdue or due within 24 hours" };
+    if (late) return { n: late, title: "Your overdue follow-ups", text: "of your follow-ups overdue" };
+    const wl = A.watchlistNewByPage ? A.watchlistNewByPage(id) : 0;
+    return wl ? { n: wl, title: "New watchlist matches", text: "new watchlist matches" } : null;
   }
-  A.renderCrumbs = renderCrumbs;
+  const navCountHtml = c => (c ? `<span class="count" title="${esc(c.title)}">${esc(A.fmtNum(c.n))}<span class="sr-only"> ${esc(c.text)}</span></span>` : "");
+  function renderAreas() {
+    const bar = $("#areas"), admin = $("#area-admin"), sub = $("#subnav");
+    if (!bar || !admin || !sub) return;
+    const r = navRoute(), areas = navAreas();
+    const current = areas.find(a => a[2].some(n => n[0] === r));
+    const mark = a => (a === current ? ' aria-current="true"' : "");
+    bar.innerHTML = areas.filter(a => a[0] !== "admin").map(a => {
+      // The area's own count, so late work shows from every page.
+      const n = a[2].reduce((sum, p) => sum + ((navCount(p[0]) || {}).n || 0), 0);
+      return `<a href="${esc(navHref(a[2][0]))}"${mark(a)}>${esc(a[1])}${navCountHtml(n ? { n, title: "Needs attention", text: "need attention" } : null)}</a>`;
+    }).join("");
+    const adm = areas.find(a => a[0] === "admin");
+    admin.innerHTML = adm ? `<a class="top-btn" href="${esc(navHref(adm[2][0]))}" title="${esc(adm[1])}" aria-label="${esc(adm[1])}"${mark(adm)}>${icon("sliders")}</a>` : "";
+    const pages = current ? current[2] : [];
+    sub.hidden = pages.length < 2;
+    sub.innerHTML = sub.hidden ? "" : pages.map(n => `<a href="${esc(navHref(n))}"${n[0] === r ? ' aria-current="page"' : ""}>${esc(n[0] === "home" ? "Today" : n[1])}${navCountHtml(navCount(n[0]))}</a>`).join("");
+    // On a phone the row scrolls sideways: bring the page you are on into view.
+    const on = sub.hidden ? null : $('[aria-current="page"]', sub);
+    if (on) sub.scrollLeft = Math.max(0, on.offsetLeft - sub.offsetLeft - (sub.clientWidth - on.offsetWidth) / 2);
+  }
+  A.renderAreas = renderAreas;
 
   // ----- menus (Quick Create, account): button + role="menu"; arrows, Home/End, Esc returns focus to the button -----
   const menus = [];
@@ -3766,8 +3788,8 @@
     menus.forEach(m => { if (!m.menu.hidden && !m.menu.contains(e.target) && !m.btn.contains(e.target)) m.close(false); });
   });
 
-  // ----- rail: hover/focus opens it; under 900px it is a drawer. -----
-  const narrow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+  // ----- rail: the navigation drawer at 1100px and under; wider screens use the areas in the top bar. -----
+  const narrow = window.matchMedia ? window.matchMedia("(max-width: 1100px)") : { matches: false };
   function setDrawer(open, returnFocus) {
     const rail = $("#rail"), toggle = $("#rail-toggle");
     rail.classList.toggle("drawer-open", open);
@@ -3872,12 +3894,8 @@
     syncWhatsNew();
     const view = $("#view");
     document.title = `${rawRoute() === "pursuits" ? "Pursuits" : A.views[r].title} · ${APP_NAME}`;
-    renderCrumbs();
-    Promise.resolve(A.views[r].render(view)).then(renderCrumbs, err => { view.innerHTML = errorCard(err.message); renderCrumbs(); });
+    Promise.resolve(A.views[r].render(view)).catch(err => { view.innerHTML = errorCard(err.message); });
   };
-  // Record pages set their own title once loaded; the breadcrumb follows it.
-  const titleEl = document.querySelector("title");
-  if (titleEl && typeof MutationObserver === "function") new MutationObserver(() => renderCrumbs()).observe(titleEl, { childList: true, characterData: true, subtree: true });
 
   document.addEventListener("click", e => {
     const el = e.target.closest("[data-action]");

@@ -114,12 +114,19 @@ test("Manager gets 403 forbidden on every Settings API (users, passwords, permis
 /** The rail the Worker ships: NAV_GROUPS and renderNav from the embedded client.js, App.can from core.js, fed /api/auth/me. */
 function railFor(me: any) {
   const client = shipped("client.js"), core = shipped("core.js");
-  const src = [/  const CAP_KEYS = [\s\S]*?\n  \};\n/.exec(core)?.[0], /  const NAV_GROUPS = \[[\s\S]*?\n  \];\n/.exec(client)?.[0], /  function navGroupItems\(group, items\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0], /  const navHref = .*\n/.exec(client)?.[0], /  function renderNav\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0]];
+  const src = [/  const CAP_KEYS = [\s\S]*?\n  \};\n/.exec(core)?.[0], /  const NAV_GROUPS = \[[\s\S]*?\n  \];\n/.exec(client)?.[0], /  function navGroupItems\(group, items\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0], /  const navHref = .*\n/.exec(client)?.[0], /  function renderNav\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0],
+    /  const NAV_AREAS = \[[\s\S]*?\n  function renderAreas\(\) \{[\s\S]*?\n  \}\n/.exec(client)?.[0]];
   assert.ok(src.every(Boolean), "rail and can() source found");
-  const nav = { innerHTML: "" };
+  const els: Record<string, any> = {};
+  const $ = (sel: string) => (sel.startsWith("#") ? (els[sel] ??= { innerHTML: "", hidden: false }) : null);
   const App = { user: me.user, caps: me.capabilities, perms: me.permissions };
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  vm.runInContext(`${src.join("\n")}\nrenderNav();`, vm.createContext({ App, A: App, $: () => nav, esc, icon: () => "", navRoute: () => "dashboard" }));
+  vm.runInContext(`${src.join("\n")}\nrenderNav();`, vm.createContext({ App, A: App, $, esc, icon: () => "", navRoute: () => "dashboard" }));
+  const nav = els["#nav"];
+  // The bar across the top is built from the same list: an area shows only when this role can open a page in it.
+  const areas = [...els["#areas"].innerHTML.matchAll(/<a [^>]*>([^<]+)/g)].map(x => x[1]);
+  assert.deepEqual(areas, ["Home", "Pursuits", "Proposals", "Relationships", "Planning"]);
+  assert.equal(els["#area-admin"].innerHTML !== "", me.capabilities.viewActivity || me.capabilities.import || me.capabilities.manageUsers, "Data and settings shows only for roles with a page in it");
   return [...nav.innerHTML.matchAll(/href="#\/([a-z/]+)"/g)].map(x => x[1]);
 }
 
