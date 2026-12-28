@@ -622,13 +622,11 @@
     let pursuitsView = (fromHash && fromHash.view) || clientPursuitsMode();
     let peopleFocus = (fromHash && fromHash.focus) || "";
     const peopleCount = (client.contacts || []).length;
-    // Files tab badge: uploads are added after load.
-    const filesCount = 0;
     const activityCount = (client.recentActivity || []).length;
 
     const tabDefs = [
       { key: "pursuits", label: "Pursuits", count: r.pursuitCount },
-      { key: "files", label: "Files", count: filesCount },
+      { key: "files", label: "Files" },
       { key: "people", label: "People", count: peopleCount },
       ...(canActivity ? [{ key: "activity", label: "Activity", count: activityCount }] : []),
       { key: "overview", label: "Overview" }
@@ -842,12 +840,14 @@
 
     const cardHtml = (p, col, idx, total) => {
       const canEdit = A.can("edit", p);
+      // The stage only when the column's own name does not already say it.
+      const chips = `${p.stage !== col.name ? A.ui.stageTag(p.stage) : ""}${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}`;
       return `<article class="pcard bcard clickable-card${p.priority === "High" && A.isOpen(p) ? " prio-high" : ""}"${canEdit ? ' draggable="true"' : ""} data-id="${esc(p.id)}" data-col-key="${esc(col.key)}">
-        <button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>
-        <div class="agency">${esc(p.agency)}${p.solicitation ? " · " + esc(p.solicitation) : ""}</div>
-        <div class="badges">${A.ui.stageTag(p.stage)}${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}</div>
+        <div class="pcard-top">${ui.matchCell ? ui.matchCell(p) : ""}<div class="pcard-id"><button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>
+          <div class="agency">${esc(p.agency)}${p.solicitation ? " · " + esc(p.solicitation) : ""}</div></div></div>
+        ${chips ? `<div class="badges">${chips}</div>` : ""}
         <div class="foot">
-          <div class="left"><span class="when">${p.due ? esc(A.fmtDate(p.due)) : "No due date"}</span></div>
+          <div class="left">${ui.dueCell ? ui.dueCell(p) : `<span class="when">${p.due ? esc(A.fmtDate(p.due)) : "No due date"}</span>`}</div>
           <div class="bcard-actions" data-stop-card>
             <button type="button" class="icon-btn sm bare" data-action="open-pursuit" data-id="${esc(p.id)}" aria-label="Preview ${esc(p.title)}" title="Preview">${icon("panelRight")}</button>
             ${canEdit ? `<button type="button" class="icon-btn sm bare" data-client-move="${esc(p.id)}" data-col-id="${esc(col.id == null ? "" : col.id)}" data-idx="${esc(idx)}" data-total="${esc(total)}" aria-label="Move ${esc(p.title)} to another column or position" title="Move to">${icon("move")}</button>` : ""}
@@ -862,11 +862,11 @@
     panel.innerHTML = emptyBoard
       ? `<div class="card">${ui.empty("board", "No pursuits on this board yet", "Create a pursuit or move one here. Empty stages stay hidden until they have a card — use Move on a card to reach any stage.", A.can("create") ? `<button type="button" class="btn" data-action="new-client-pursuit" data-client-id="${esc(client.id)}">${icon("plus")}New pursuit</button>` : "")}</div>`
       : `<p class="board-hint">Drag cards between stages or within a column, or press the ${icon("move")} button on a card to move it with the keyboard. Empty stages stay hidden; Move still lists every stage.</p>
-      <div class="board-wrap"><div class="board">${visibleCols.map(col => {
+      <div class="board-wrap client-board"><div class="board">${visibleCols.map(col => {
         const cards = col.cards || [];
         const head = { name: col.name, count: cards.length, due: null };
-        const sub = col.maps_to ? `<div class="col-maps-to" title="${esc(`Rolls up as ${col.maps_to} on the main pipeline`)}">${esc(col.maps_to)}</div>` : "";
-        return `<section class="col lane" data-col-key="${esc(col.key)}" data-client-stage-id="${esc(col.id == null ? "" : col.id)}" aria-label="${esc(A.ui.laneLabel(head))}">
+        const sub = col.maps_to && col.maps_to !== col.name ? `<div class="col-maps-to" title="${esc(`Rolls up as ${col.maps_to} on the main pipeline`)}">${esc(col.maps_to)}</div>` : "";
+        return `<section class="col lane" data-stage="${esc(col.maps_to || col.name)}" data-col-key="${esc(col.key)}" data-client-stage-id="${esc(col.id == null ? "" : col.id)}" aria-label="${esc(A.ui.laneLabel(head))}">
           ${A.ui.laneHead(head)}${sub}
           <div class="col-body lane-body">${cards.map((p, i) => cardHtml(p, col, i, cards.length)).join("")}</div>
         </section>`;
