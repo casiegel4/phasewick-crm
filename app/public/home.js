@@ -1,6 +1,6 @@
 // Home (#/ and #/home, and the old #/dashboard links) and the Proposals list (#/proposals).
-// Home is the one landing page: a greeting, one strip of numbers, the next six weeks of response deadlines side by side,
-// then what needs you today (today.js), the pipeline by stage, best matches, value by fiscal year and recent activity.
+// Home is the one landing page: a greeting and six number cards, then what needs you today (today.js), the pipeline as a
+// funnel and the next six weeks of response deadlines, beside best matches, value by fiscal year and recent activity.
 // The deadlines come from the records the page already has; the rest from GET /api/dashboard. A person with an empty site
 // sees the first-run checklist (first-run.js) first.
 // Proposals: the open pursuits that are being written up (Capture, Proposal, Submitted), soonest due first. Each row
@@ -29,7 +29,7 @@
   const loading = what => `<p class="iq-empty home-loading" role="status">Loading ${esc(what)}…</p>`;
   const emptyState = (title, text) => `<div class="iq-empty"><strong>${esc(title)}</strong>${esc(text)}</div>`;
 
-  // The numbers people check first, in one strip. Each opens the page behind it.
+  // The numbers people check first, one card each. Each opens the page behind it. Late work shows in red with an icon.
   function kpiStrip(d) {
     const c = d.counts || {}, open = (Array.isArray(d.pipelineByStage) ? d.pipelineByStage : []).filter(s => s.open);
     const value = open.reduce((n, s) => n + (Number(s.value) || 0), 0);
@@ -38,11 +38,11 @@
       { href: "#/pursuits", label: "Open pursuits", value: num(c.openPursuits), hint: `${num(c.prime)} prime, ${num(c.sub)} sub` },
       { href: "#/financial", label: "Pipeline value", value: short(value), hint: `${A.valueLabel ? A.valueLabel() : "Value"} of open pursuits` },
       { href: "#/calendar", label: "Due in 30 days", value: num(c.due30), hint: `${num(c.dueThisWeek)} this week` },
-      { href: "#/respond", label: "Urgent replies", value: num(c.respondUrgent), hint: `${num(c.respondOpen)} open in Respond-by`, late: Number(c.respondUrgent) > 0 },
-      { href: "#/followups", label: "Overdue follow-ups", value: num(c.followupsOverdue), hint: `${num(c.followupsOpen)} open`, late: Number(c.followupsOverdue) > 0 },
+      { href: "#/respond", label: "Urgent replies", value: num(c.respondUrgent), hint: `${num(c.respondOpen)} open in Respond-by`, late: Number(c.respondUrgent) > 0, icon: "timer" },
+      { href: "#/followups", label: "Overdue follow-ups", value: num(c.followupsOverdue), hint: `${num(c.followupsOpen)} open`, late: Number(c.followupsOverdue) > 0, icon: "clock" },
       { href: "#/pursuits", label: "Win rate", value: c.winRate === null || c.winRate === undefined ? "–" : `${num(c.winRate)}%`, hint: `${num(won)} won, ${num(lost)} lost in 12 months` }
     ];
-    return list.map(k => `<li><a class="${esc(`home-kpi${k.late ? " is-late" : ""}`)}" href="${esc(k.href)}"><span class="home-kpi-k">${esc(k.label)}</span><span class="home-kpi-v">${esc(k.value)}</span><span class="home-kpi-h">${esc(k.hint)}</span></a></li>`).join("");
+    return list.map(k => `<li><a class="${esc(`home-kpi${k.late ? " is-late" : ""}`)}" href="${esc(k.href)}"><span class="home-kpi-k">${esc(k.label)}</span><span class="home-kpi-v">${esc(k.value)}</span><span class="home-kpi-h">${esc(k.hint)}</span>${k.late ? `<span class="home-kpi-i" aria-hidden="true">${icon(k.icon)}</span>` : ""}</a></li>`).join("");
   }
 
   // Response deadlines for the next six weeks, one column per week starting today. Late ones are in the Today list.
@@ -61,33 +61,35 @@
     }).join("")}</ol>`;
   }
 
-  // Pipeline totals by stage: open stages as horizontal bars with the count and value beside each (numbers right-aligned).
+  // Pipeline by stage: the open stages as a funnel, darkest first. A bar is as wide as the stage's share of the biggest
+  // stage and carries its count; the value is beside it. Past six stages the last color repeats.
   function stageTable(stages) {
     const open = stages.filter(s => s.open);
     if (!open.some(s => s.count)) return emptyState("No open pursuits", "Add a pursuit to see the pipeline by stage.");
     const max = Math.max(1, ...open.map(s => Number(s.count) || 0));
-    const pct = n => (n > 0 ? Math.max(4, Math.round((n / max) * 100)) : 0);
+    const pct = n => (n > 0 ? Math.max(14, Math.round((n / max) * 100)) : 14);
     const total = open.reduce((n, s) => n + (Number(s.count) || 0), 0), value = open.reduce((n, s) => n + (Number(s.value) || 0), 0);
-    return `<div class="iq-table-wrap"><table class="iq-table home-stage-table"><caption class="sr-only">Open pursuits and value by stage</caption>
-      <thead><tr><th scope="col">Stage</th><th scope="col"><span class="sr-only">Share of open pursuits</span></th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">Value</th></tr></thead>
-      <tbody>${open.map(s => `<tr><th scope="row">${esc(s.stage)}</th><td class="home-bar-cell"><div class="iq-meter" aria-hidden="true"><span style="width:${esc(pct(Number(s.count) || 0))}%"></span></div></td><td class="num">${esc(num(s.count))}</td><td class="num">${esc(money(s.value))}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><th scope="row">Total</th><td></td><td class="num">${esc(num(total))}</td><td class="num">${esc(money(value))}</td></tr></tfoot></table></div>`;
+    return `<table class="home-funnel"><caption class="sr-only">Open pursuits and value by stage</caption>
+      <thead class="sr-only"><tr><th scope="col">Stage</th><th scope="col">Pursuits</th><th scope="col">Value</th></tr></thead>
+      <tbody>${open.map((s, i) => `<tr><th scope="row">${esc(s.stage)}</th><td><span class="${esc(`home-funnel-bar is-${Number(s.count) ? Math.min(6, i + 1) : "zero"}`)}" style="width:${esc(pct(Number(s.count) || 0))}%">${esc(num(s.count))}</span></td><td class="num${Number(s.value) ? "" : " is-zero"}">${esc(money(s.value))}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">Total</th><td>${esc(num(total))}<span> pursuit${total === 1 ? "" : "s"}</span></td><td class="num">${esc(money(value))}</td></tr></tfoot></table>`;
   }
+  // A match score as a ring: green from 91, violet from 80, gray below. The number is always printed inside.
   // The open pursuits that fit best, by match score.
   function bestList(rows) {
     if (!rows.length) return emptyState("No open pursuits to score", "Add a pursuit to see match scores.");
-    return `<ul class="iq-list">${rows.slice(0, 5).map(p => `<li><div class="grow"><button type="button" class="iq-cell-title" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title || "Untitled pursuit")}</button><span class="iq-cell-sub">${esc([p.agency, p.stage].filter(Boolean).join(" · "))}</span></div><span class="home-score">${esc(p.score && p.score.total != null ? p.score.total : "–")}<span class="sr-only"> out of 100</span></span></li>`).join("")}</ul>`;
+    return `<ul class="iq-list home-best">${rows.slice(0, 5).map(p => `<li>${A.ui.scoreRing(p.score && p.score.total)}<div class="grow"><button type="button" class="iq-cell-title" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title || "Untitled pursuit")}</button><span class="iq-cell-sub">${esc([p.agency, p.stage].filter(Boolean).join(" · "))}</span></div></li>`).join("")}</ul>`;
   }
   // Open value by federal fiscal year, one bar per year with the amount beside it.
   function fyBars(buckets) {
     if (!buckets.length) return emptyState("No fiscal-year data yet", "Add pursuits with due or award dates and values to see this.");
     const max = Math.max(1, ...buckets.map(b => Number(b.tcv) || 0));
-    return `<ul class="home-fy">${buckets.slice(0, 5).map(b => `<li><span class="home-fy-k">${esc(b.label)}</span><span class="iq-meter" aria-hidden="true"><span style="width:${esc(Math.max(2, Math.round(((Number(b.tcv) || 0) / max) * 100)))}%"></span></span><span class="home-fy-v">${esc(short(b.tcv))}</span></li>`).join("")}</ul>`;
+    return `<ul class="home-fy">${buckets.slice(0, 5).map(b => `<li><span class="home-fy-k">${esc(b.label)}</span><span class="iq-meter" aria-hidden="true"><span style="width:${esc(Number(b.tcv) > 0 ? Math.max(2, Math.round((Number(b.tcv) / max) * 100)) : 0)}%"></span></span><span class="home-fy-v">${esc(short(b.tcv))}</span></li>`).join("")}</ul>`;
   }
   function activityList(acts) {
     if (!acts.length) return emptyState("No recent activity", "Changes you and your team make show up here.");
     return `<ol class="iq-feed">${acts.slice(0, 6).map(r => `<li><span class="iq-feed-dot" aria-hidden="true"></span><div class="grow"><span class="iq-feed-text">${esc(r.summary)}</span>
-      <span class="iq-cell-sub">${esc(r.user_email || (r.user_id === null ? "Automatic" : "unknown"))} · ${esc((A.fmtDate && A.fmtDate(String(r.at || "").slice(0, 10))) || String(r.at || ""))}</span></div></li>`).join("")}</ol>`;
+      <span class="iq-cell-sub">${esc(r.user_email || (r.user_id === null ? "Automatic" : "unknown"))}</span></div><span class="home-act-d">${esc((A.fmtDate && A.fmtDate(String(r.at || "").slice(0, 10), { year: undefined })) || String(r.at || ""))}</span></li>`).join("")}</ol>`;
   }
 
   // Fills the panels once GET /api/dashboard answers; a failure leaves a calm note in each.
@@ -121,16 +123,16 @@
       el.innerHTML = `<section class="home-page" aria-labelledby="home-h">
         <div class="page-head home-head"><div><h1 id="home-h">${esc(greetingWord())}, ${esc(firstName())}</h1>${today ? `<p class="home-date">${esc(today)}</p>` : ""}</div></div>
         <ul class="home-kpis" id="home-kpis" aria-label="Key numbers">${`<li aria-hidden="true"><span class="home-kpi">&nbsp;</span></li>`.repeat(6)}</ul>
-        ${panel("home-due", "Next six weeks", "responses due", weekBoard(), `<a class="iq-link" href="#/calendar">Calendar</a>`)}
         <div class="home-grid">
-          <div class="home-main" id="home-main"></div>
           <div class="home-col">
+            <div class="home-main" id="home-main"></div>
             ${panel("home-stages", "Pipeline by stage", "open pursuits", loading("pipeline totals"), `<a class="iq-link" href="#/pursuits">All pursuits</a>`)}
-            ${panel("home-fy", "Value by fiscal year", "open pursuits, by expected award", loading("fiscal years"), `<a class="iq-link" href="#/financial">Financials</a>`)}
+            ${panel("home-due", "Next six weeks", "responses due", weekBoard(), `<a class="iq-link" href="#/calendar">Calendar</a>`)}
           </div>
           <div class="home-side">
             ${panel("home-best", "Best matches", "by match score", loading("best matches"), "")}
-            ${panel("home-act", "Recent activity", "", loading("recent activity"), typeof A.can === "function" && A.can("viewActivity") ? `<a class="iq-link" href="#/activity">Activity log</a>` : "")}
+            ${panel("home-fy", "Value by fiscal year", "", loading("fiscal years"), `<a class="iq-link" href="#/financial">Financials</a>`)}
+            ${panel("home-act", "Recent activity", "\u00a0", loading("recent activity"), typeof A.can === "function" && A.can("viewActivity") ? `<a class="iq-link" href="#/activity">Activity log</a>` : "")}
           </div>
         </div>
       </section>`;

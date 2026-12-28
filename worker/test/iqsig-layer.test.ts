@@ -92,6 +92,7 @@ test("Home draws its numbers, next six weeks and panels from the records and the
     api: async (method: string, url: string) => { assert.equal(`${method} ${url}`, "GET /api/dashboard"); return dash; }
   };
   const ctx = vm.createContext({ window: { App: A }, document: { querySelector: () => null }, Date, Math, Number, String, Array, Object, JSON, Set, Map, console });
+  vm.runInContext(fs.readFileSync(path.join(APP, "public", "ui-kit.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(APP, "public", "home.js"), "utf8"), ctx);
   const parts: Record<string, any> = {};
   const el = { innerHTML: "", isConnected: true, querySelector: (sel: string) => (parts[sel] ??= { innerHTML: "", textContent: "" }) };
@@ -104,7 +105,7 @@ test("Home draws its numbers, next six weeks and panels from the records and the
   assert.equal((parts["#home-kpis"].innerHTML.match(/class="home-kpi( is-late)?"/g) || []).length, 6);
   assert.match(parts["#home-kpis"].innerHTML, /Open pursuits<\/span><span class="home-kpi-v">\d+</);
   assert.match(parts["#home-stages [data-home-body]"].innerHTML, /<th scope="row">Total<\/th>/);
-  assert.match(parts["#home-best [data-home-body]"].innerHTML, /&#60;img src=x&#62;[\s\S]*?88/);
+  assert.match(parts["#home-best [data-home-body]"].innerHTML, />88<[\s\S]*?&#60;img src=x&#62;/);
   const all = el.innerHTML + Object.values(parts).map((p: any) => p.innerHTML).join("");
   assert.doesNotMatch(all, /<img|<b>|NaN|undefined/);
 });

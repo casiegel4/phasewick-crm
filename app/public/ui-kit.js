@@ -34,6 +34,12 @@
   ui.STAGE_STEP = { __proto__: null, Identified: 1, Qualifying: 2, Capture: 3, Proposal: 4, Submitted: 5, "Pending Award": 5,
     Discovery: 1, "White Paper": 2, "Pitch/Demo": 3, "Solution Brief/RFP": 4, Negotiation: 5 };
   ui.stageDot = stage => `<span class="${esc(`stage-dot ${ui.STAGE_STEP[stage] ? `st-${ui.STAGE_STEP[stage]}` : (ui.STAGE_TONE[stage] || { tone: "neutral" }).tone}`)}">${esc(stage)}</span>`;
+  // A match score as a ring with its number in the middle. `after` is trusted HTML for screen readers.
+  const RING = 103.67; // 2 * pi * 16.5, the circle's length
+  ui.scoreRing = (total, after = `<span class="sr-only"> out of 100</span>`) => {
+    const has = total !== null && total !== undefined, n = has ? Math.max(0, Math.min(100, Number(total) || 0)) : 0;
+    return `<span class="${esc(`fit-ring${n >= 91 ? " is-top" : n >= 80 ? " is-good" : ""}`)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="fit-ring-track" cx="18" cy="18" r="16.5"/>${n ? `<circle class="fit-ring-arc" cx="18" cy="18" r="16.5" stroke-dasharray="${esc(Math.round((RING * n) / 10) / 10)} ${esc(RING)}" transform="rotate(-90 18 18)"/>` : ""}</svg><span class="fit-ring-n">${esc(has ? total : "–")}${after}</span></span>`;
+  };
   ui.stageTag = stage => ui.tag(stage, ui.STAGE_TONE[stage] || { tone: "neutral" });
 
   /* ---------- tabs (4.2): role=tablist, roving tabindex, arrows/Home/End ---------- */

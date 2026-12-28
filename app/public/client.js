@@ -87,10 +87,11 @@
       : "";
     return `<span class="badge score ${esc(scoreToneCls(s))}" title="${esc(tip)}">${miniRing}Match ${esc(s.total)}<span class="sr-only">${esc(sr)}</span><span class="score-info" aria-hidden="true">${icon("info")}</span></span>`;
   };
-  // The same score as a plain number, for table columns headed Match.
+  // The same score as a ring, for table columns headed Match.
   const matchCell = p => {
     const s = A.score(p), band = s.band.label.toLowerCase();
-    return `<span class="match-n${s.total < 60 ? " is-low" : ""}" title="${esc(scoreTip(s, band))}">${esc(s.total)}<span class="sr-only">${profileSparse() ? " out of 100, rough guide until your profile is set" : esc(` out of 100, ${band} fit`)}</span></span>`;
+    const sr = `<span class="sr-only">${profileSparse() ? " out of 100, rough guide until your profile is set" : esc(` out of 100, ${band} fit`)}</span>`;
+    return `<span class="match-n${s.total < 60 ? " is-low" : ""}" title="${esc(scoreTip(s, band))}">${A.ui.scoreRing(s.total, sr)}</span>`;
   };
   // The due date as words, for table columns headed Due: the date, then how long is left. Red only when it is late.
   const dueCell = p => {
@@ -3353,6 +3354,13 @@
     return `<dl class="rec-nums">${cells.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>`;
   };
 
+  // The open stages in order with this pursuit's place marked. Only while it is open; a closed one shows its outcome instead.
+  const stagePath = p => {
+    const at = (A.OPEN || []).indexOf(p.stage);
+    if (at < 0) return "";
+    return `<ol class="rec-path" aria-label="Pipeline stage">${A.OPEN.map((s, i) => `<li class="${i < at ? "is-done" : i === at ? "is-now" : "is-next"}"${i === at ? ' aria-current="step"' : ""}>${i < at ? icon("check") : ""}<span>${esc(s)}</span></li>`).join("")}</ol>`;
+  };
+
   A.views.pursuit = {
     title: "Pursuit",
     render(el) {
@@ -3365,6 +3373,7 @@
       const primeName = p.role === "Sub" && p.prime ? partnerName(p.prime) : "";
       const titleHtml = `${recNumbers(p)}<h1 class="rec-name" id="rec-name">${esc(p.title)}</h1>${p.agency ? `<p class="rec-sub">${esc(p.agency)}</p>` : ""}
         <p class="rec-facts">${A.ui.stageDot(p.stage)}${p.phase && p.phase.days != null ? `<span class="muted" title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}<span>${esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub")}</span><span>${dueCell(p)}</span>${p.source === "SAM.gov" ? `<span class="muted">Imported from SAM.gov</span>` : ""}</p>
+        ${stagePath(p)}
         ${p.solicitation ? `<p class="rec-ident"><span class="muted">Solicitation</span> <span class="mono">${esc(p.solicitation)}</span><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(p.solicitation)}" data-what="Solicitation number" aria-label="Copy solicitation number" title="Copy">${icon("copy")}</button></p>` : ""}
         ${p.sharepoint ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint)}</p>` : ""}
         ${recActions("Pursuit actions", [canEdit ? recAct("edit-pursuit", p.id, "edit", "Edit") : "", canEdit ? recAct("move-pursuit", p.id, "move", "Move stage") : "",

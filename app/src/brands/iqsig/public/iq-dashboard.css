@@ -1,19 +1,19 @@
-/* Home layout (IQ Sig layer), for home.js: a strip of numbers, the next six weeks of deadlines, then three columns that
-   fill the window. Loaded only by the iqsig build. */
+/* Home layout (IQ Sig layer), for home.js: six number cards, then a wide column (today, the pipeline funnel, the next six
+   weeks) beside a narrow one (best matches, value by fiscal year, activity). Loaded only by the iqsig build. */
 
-/* ---------- the numbers: one panel, one line per number ---------- */
-.home-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 12px; padding: 0; list-style: none; border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); box-shadow: var(--iq-sh-1); }
-.home-kpis > li + li { border-left: 1px solid var(--iq-line); }
-.home-kpi { display: block; min-height: 84px; padding: 10px var(--iq-pad); border-radius: var(--iq-r-lg); color: var(--iq-ink); text-decoration: none; }
-a.home-kpi:hover { background: var(--iq-indigo-50); }
-.home-kpi:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: -2px; box-shadow: none; }
-.home-kpi-k, .home-kpi-h { display: block; overflow: hidden; color: var(--iq-ink-3); font-size: var(--iq-fs-small); line-height: var(--iq-lh-small); text-overflow: ellipsis; white-space: nowrap; }
-.home-kpi-h { font-size: var(--iq-fs-label); line-height: var(--iq-lh-label); }
+/* ---------- the numbers: six cards ---------- */
+.home-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0 0 var(--iq-s-2); padding: 0; list-style: none; }
+.home-kpi { position: relative; display: block; height: 100%; min-height: 104px; padding: 14px var(--iq-pad); border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); box-shadow: var(--iq-sh-1); color: var(--iq-ink); text-decoration: none; }
+a.home-kpi:hover { border-color: var(--iq-control-line); }
+.home-kpi:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: 2px; }
+.home-kpi-k, .home-kpi-h { display: block; overflow: hidden; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: var(--iq-lh-label); text-overflow: ellipsis; white-space: nowrap; }
+.home-kpi-k { padding-right: 20px; color: var(--iq-ink); font-size: var(--iq-fs-small); line-height: var(--iq-lh-small); font-weight: 600; }
 .home-kpi-v { display: block; font-size: var(--iq-fs-kpi); line-height: var(--iq-lh-kpi); font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .home-kpi.is-late .home-kpi-v { color: var(--iq-bad); }
+.home-kpi-i { position: absolute; top: 15px; right: 14px; color: var(--iq-bad); }
+.home-kpi-i .i { display: block; width: 18px; height: 18px; }
 
 /* ---------- the next six weeks, side by side ---------- */
-body.iq-app:not(.iq-auth) #view .home-page > .home-panel { margin-bottom: 12px; }
 .home-weeks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--iq-line); }
 .home-week { min-width: 0; padding: 10px 12px 12px var(--iq-pad); }
 .home-week + .home-week { border-left: 1px solid var(--iq-line); }
@@ -29,43 +29,97 @@ body.iq-app:not(.iq-auth) #view .home-page > .home-panel { margin-bottom: 12px; 
 .home-week-none { margin: 0; color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
 .home-week-more { display: inline-block; margin-top: 4px; }
 
-/* ---------- three columns: today, the pipeline, best matches and activity ---------- */
-body.iq-app:not(.iq-auth) #view .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.home-score { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
-.home-fy { margin: 0; padding: 0 var(--iq-pad) 14px; list-style: none; }
+/* ---------- two columns: what to do and the pipeline, then matches, value and activity ---------- */
+body.iq-app:not(.iq-auth) #view .home-grid { grid-template-columns: minmax(0, 1fr) minmax(320px, 360px); }
+body.iq-app:not(.iq-auth) #view :is(.home-grid, .home-col, .home-side, .home-main) { gap: var(--iq-s-2); }
+.home-panel .iq-card-head { padding: 14px 18px 10px; }
+.home-panel .iq-empty { padding-right: 18px; padding-left: 18px; }
+
+/* The action feed: when it is due as a pill, what it is, then the button. */
+body.iq-app:not(.iq-auth) #view .today { padding: 10px 18px 14px; box-shadow: var(--iq-sh-1); }
+body.iq-app:not(.iq-auth) #view .today-toggle { padding: 4px 0; }
+body.iq-app .today-count { background: var(--iq-action-soft); color: var(--iq-link); }
+.today-item { display: flex; align-items: center; gap: 12px; }
+body.iq-app:not(.iq-auth) #view .today-open { flex: 1 1 auto; min-width: 0; gap: 4px 14px; padding: 9px 0; border-radius: var(--iq-r-xs); }
+body.iq-app .today-open:hover { background: none; }
+body.iq-app .today-open:hover .today-name { color: var(--iq-link); text-decoration: underline; }
+body.iq-app .today-ico { display: none; }
+body.iq-app .today-text { display: block; order: 2; }
+body.iq-app .today-kind { color: var(--iq-ink); font-size: var(--iq-fs-body); font-weight: 700; }
+body.iq-app .today-kind::after { content: " · "; font-weight: 400; }
+body.iq-app .today-when { order: 1; min-width: 132px; }
+body.iq-app .today-when > [aria-hidden] { display: inline-block; padding: 4px 10px; border-radius: var(--iq-pill); background: var(--iq-action-soft); color: var(--iq-link); font-size: var(--iq-fs-label); line-height: var(--iq-lh-label); font-weight: 600; }
+body.iq-app .today-item.overdue .today-when > [aria-hidden] { background: var(--iq-bad-soft); color: var(--iq-bad); }
+body.iq-app .today-item.overdue.is-response .today-when > [aria-hidden] { background: var(--iq-warn-soft); color: var(--iq-warn); }
+.today-go { order: 3; margin-left: auto; }
+.today-open:hover .today-go { border-color: var(--iq-indigo-200); background: var(--iq-action-soft); color: var(--iq-action); }
+.today-done { flex: none; }
+body.iq-app:not(.iq-auth) #view .today-links { margin: 10px 0 0; }
+body.iq-app .today-links a { font-size: var(--iq-fs-small); font-weight: 600; text-decoration: none; }
+body.iq-app .today-links a:hover { text-decoration: underline; }
+body.iq-app .today-more { margin: 10px 0 0; }
+
+/* The pipeline as a funnel */
+.home-funnel { width: calc(100% - 36px); margin: 0 18px 18px; border-collapse: separate; border-spacing: 0 6px; font-size: var(--iq-fs-body); }
+.home-funnel :is(th, td) { position: static; height: 28px; padding: 0; border: 0; background: none; }
+.home-funnel tbody th { width: 116px; color: var(--iq-ink-2); font-weight: 500; text-align: left; }
+.home-funnel td { text-align: center; }
+.home-funnel td.num { width: 112px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.home-funnel td.is-zero { color: var(--iq-ink-3); font-weight: 400; }
+.home-funnel-bar { display: block; margin: 0 auto; border-radius: var(--iq-r-sm); font-weight: 700; line-height: 2.15; font-variant-numeric: tabular-nums; }
+.home-funnel-bar.is-1 { background: var(--iq-funnel-1); color: var(--iq-on-funnel-1); }
+.home-funnel-bar.is-2 { background: var(--iq-funnel-2); color: var(--iq-on-funnel-2); }
+.home-funnel-bar.is-3 { background: var(--iq-funnel-3); color: var(--iq-on-funnel-3); }
+.home-funnel-bar.is-4 { background: var(--iq-funnel-4); color: var(--iq-on-funnel-4); }
+.home-funnel-bar.is-5 { background: var(--iq-funnel-5); color: var(--iq-on-funnel-5); }
+.home-funnel-bar.is-6 { background: var(--iq-funnel-6); color: var(--iq-on-funnel-6); }
+.home-funnel-bar.is-zero { background: var(--iq-chart-track); color: var(--iq-ink); }
+.home-funnel tfoot :is(th, td) { height: 40px; border-top: 1px solid var(--iq-line); border-bottom: 1px solid var(--iq-line); background: var(--iq-surface-2); color: var(--iq-ink); font-weight: 700; }
+.home-funnel tfoot th { padding-left: 14px; border-left: 1px solid var(--iq-line); border-radius: var(--iq-r) 0 0 var(--iq-r); text-align: left; }
+.home-funnel tfoot td.num { padding-right: 14px; border-right: 1px solid var(--iq-line); border-radius: 0 var(--iq-r) var(--iq-r) 0; font-weight: 700; }
+
+/* Match scores as rings */
+.home-best { padding-bottom: 10px; }
+body.iq-app .home-best > li { padding: 7px 18px; border-top: 0; }
+
+.home-fy { margin: 0; padding: 0 18px 14px; list-style: none; }
 .home-fy li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 12px; padding: 5px 0; }
 .home-fy-k { font-weight: 500; }
 .home-fy-v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
+.home-fy .iq-meter > span { background: linear-gradient(90deg, var(--iq-action), var(--iq-cta)); }
+.home-act-d { flex: none; margin-left: auto; color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: var(--iq-lh-small); white-space: nowrap; }
+
 /* Activity feed */
 .iq-feed { list-style: none; margin: 0; padding: 0 0 var(--iq-s-1); }
-.iq-feed > li { position: relative; display: flex; gap: 12px; padding: 6px var(--iq-pad); }
-.iq-feed .grow { min-width: 0; }
-.iq-feed-dot { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--iq-chart-3); }
+.iq-feed > li { position: relative; display: flex; gap: 12px; padding: 6px 18px; }
+.iq-feed .grow { flex: 1 1 auto; min-width: 0; }
+.iq-feed-dot { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--iq-action); }
 .iq-feed-text { display: block; color: var(--iq-ink); font-size: var(--iq-fs-small); line-height: var(--iq-lh-small); overflow-wrap: anywhere; }
 
 /* ---------- smaller screens ---------- */
 @container view (max-width: 1200px) {
   .home-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .home-kpis > li:nth-child(4) { border-left: 0; }
-  .home-kpis > li:nth-child(n + 4) { border-top: 1px solid var(--iq-line); }
   .home-weeks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home-week:nth-child(4) { border-left: 0; }
   .home-week:nth-child(n + 4) { border-top: 1px solid var(--iq-line); }
-  body.iq-app:not(.iq-auth) #view .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body.iq-app:not(.iq-auth) #view .home-side { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container view (max-width: 1000px) {
+  body.iq-app:not(.iq-auth) #view .home-grid { grid-template-columns: minmax(0, 1fr); }
+  body.iq-app:not(.iq-auth) #view .home-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container view (max-width: 720px) {
-  .home-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-kpis > li { border-left: 0; }
-  .home-kpis > li:nth-child(even) { border-left: 1px solid var(--iq-line); }
-  .home-kpis > li:nth-child(n + 3) { border-top: 1px solid var(--iq-line); }
-  .home-kpi { min-height: 0; padding: var(--iq-s-1) 12px; }
+  .home-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--iq-s-1); }
+  .home-kpi { min-height: 0; padding: 12px; }
   .home-weeks { grid-template-columns: minmax(0, 1fr); }
   .home-week { padding: var(--iq-s-1) var(--iq-pad); }
   .home-week + .home-week { border-top: 1px solid var(--iq-line); border-left: 0; }
   .home-week.is-empty { display: none; }
-  body.iq-app:not(.iq-auth) #view :is(.home-grid, .home-side) { grid-template-columns: minmax(0, 1fr); }
-  body.iq-app:not(.iq-auth) #view .home-side { grid-column: auto; }
+  body.iq-app:not(.iq-auth) #view .home-side { grid-template-columns: minmax(0, 1fr); }
+  body.iq-app .today-when { flex: 1 0 100%; margin: 0; }
+  body.iq-app .today-text { flex: 1 1 0; }
+  .home-funnel tbody th { width: 92px; }
+  .home-funnel td.num { width: 92px; }
 }
 @media (pointer: coarse) { .home-week-item { min-height: 44px; } }
+@media (forced-colors: active) { .home-funnel-bar { border: 1px solid CanvasText; } }

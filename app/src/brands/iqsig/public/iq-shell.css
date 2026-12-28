@@ -1,4 +1,4 @@
-/* Phasewick app shell (IQ Sig layer). The signed-in layout: one slim indigo bar with everything in one row (All pages,
+/* Phasewick app shell (IQ Sig layer). The signed-in layout: one indigo bar with everything in one row (All pages,
    the logo, the main tabs, a wide search, Create, Ask AI and the account menu), then the page right under it on a light
    gray ground, as wide as the window. All pages opens every page in one panel, at every width; at 1100px and under the
    tabs fold into it. Loaded only by the iqsig build after iq-tokens.css. Sign-in pages (iq-auth) are styled in
@@ -33,18 +33,20 @@ body.iq-app:not(.iq-auth) .topbar {
 }
 body.iq-app:not(.iq-auth) .topbar .brand-name { font-size: var(--iq-fs-title); font-weight: 700; letter-spacing: -.01em; }
 body.iq-app:not(.iq-auth) .topbar .logo { box-shadow: none; }
-body.iq-app:not(.iq-auth) .rail-toggle { display: inline-flex; width: 40px; height: 40px; border-radius: var(--iq-r-sm); }
+body.iq-app:not(.iq-auth) .rail-toggle { display: inline-flex; width: 40px; height: 40px; border-radius: var(--iq-r); background: var(--iq-band-2); }
 body.iq-app:not(.iq-auth) .rail-toggle .i { width: 22px; height: 22px; }
 body.iq-app:not(.iq-auth) .rail-toggle[aria-expanded="true"] { background: var(--iq-band-btn); color: var(--iq-on-band-btn); }
 
-/* The main pages as one flat row; an orange line marks the page you are on. */
-.tabs-top { display: flex; align-self: stretch; flex: 0 0 auto; margin-left: var(--iq-s-half); }
+/* The main pages as one flat row; a lighter pill and an orange line on the bar's edge mark the page you are on. */
+.tabs-top { display: flex; align-items: center; align-self: stretch; flex: 0 0 auto; gap: 2px; margin-left: var(--iq-s-half); }
 .tabs-top a {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 12px 0;
-  border-bottom: 3px solid transparent;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--iq-r);
   color: var(--iq-band-muted);
   font-size: var(--iq-fs-body);
   font-weight: 500;
@@ -52,7 +54,8 @@ body.iq-app:not(.iq-auth) .rail-toggle[aria-expanded="true"] { background: var(-
   white-space: nowrap;
 }
 .tabs-top a:hover { color: var(--iq-band-ink); background: var(--iq-band-2); }
-.tabs-top a[aria-current="page"] { border-bottom-color: var(--iq-orange); color: var(--iq-band-ink); font-weight: 600; }
+.tabs-top a[aria-current="page"] { background: var(--iq-band-2); color: var(--iq-band-ink); font-weight: 600; }
+.tabs-top a[aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: calc((36px - var(--topbar-h)) / 2); left: 0; height: 3px; background: var(--iq-orange); }
 body.iq-app .tabs-top .count { min-width: 18px; padding: 0 5px; border-radius: var(--iq-pill); background: var(--iq-band-now); color: var(--iq-on-cta); font-size: var(--iq-fs-label); line-height: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Search takes the room the bar has left. */
@@ -60,24 +63,26 @@ body.iq-app:not(.iq-auth) .top-search { order: 0; flex: 1 1 320px; min-width: 20
 body.iq-app:not(.iq-auth) .top-search input {
   height: 40px;
   padding-left: 42px;
-  border-radius: var(--iq-r);
+  border-radius: var(--iq-pill);
   border-color: var(--iq-band-control);
   background: var(--iq-band-2);
   color: var(--iq-band-ink);
-  font-size: 15px;
+  font-size: var(--iq-fs-body);
 }
+body.iq-app:not(.iq-auth) .top-search input:placeholder-shown { padding-right: 44px; text-overflow: ellipsis; }
+body.iq-app:not(.iq-auth) .top-search .gs-key { right: 12px; border-color: var(--iq-band-control); background: transparent; }
 body.iq-app:not(.iq-auth) .top-search .gs-icon { left: 14px; }
 body.iq-app:not(.iq-auth) .top-search .gs-icon .i { width: 18px; height: 18px; }
 body.iq-app:not(.iq-auth) .top-search input:focus { border-color: var(--iq-band-ring); background: var(--iq-band-2); }
 body.iq-app:not(.iq-auth) .topbar .menu-wrap { display: flex; }
 body.iq-app:not(.iq-auth) .top-right { flex: none; margin-left: 0; gap: var(--iq-s-1); }
-body.iq-app:not(.iq-auth) .topbar .avatar-ini { width: 32px; height: 32px; background: var(--iq-band-btn); color: var(--iq-on-band-btn); }
+body.iq-app:not(.iq-auth) .topbar .avatar-ini { width: 36px; height: 36px; background: var(--iq-rail-active); color: var(--iq-band-ink); }
 
-/* Create is the key action in the bar: orange with dark ink. Ask AI is a small quiet button. */
+/* Create is the key action in the bar: orange with dark ink. Ask AI beside it is violet with a soft glow. */
 body.iq-app:not(.iq-auth) .top-create {
-  height: 36px;
+  height: 38px;
   padding: 0 14px 0 10px;
-  border-radius: var(--iq-r-sm);
+  border-radius: var(--iq-r);
   background: var(--iq-cta);
   color: var(--iq-on-cta);
   font-weight: 700;
@@ -85,14 +90,18 @@ body.iq-app:not(.iq-auth) .top-create {
 body.iq-app:not(.iq-auth) .top-create:hover,
 body.iq-app:not(.iq-auth) .top-create[aria-expanded="true"] { background: var(--iq-cta-hover); }
 body.iq-app:not(.iq-auth) .top-ai-btn {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 10px;
-  border-radius: var(--iq-r-sm);
+  width: auto;
+  height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  border-radius: var(--iq-r);
+  background: linear-gradient(135deg, var(--iq-ai-a), var(--iq-ai-b));
+  box-shadow: 0 0 0 1px var(--iq-ai-line), 0 0 16px var(--iq-ai-glow);
   color: var(--iq-band-ink);
   font-size: var(--iq-fs-body);
 }
-body.iq-app:not(.iq-auth) .top-ai-btn .i { width: 16px; height: 16px; color: var(--iq-band-now); }
+body.iq-app:not(.iq-auth) .top-ai-btn:is(:hover, [aria-expanded="true"]) { background: var(--iq-ai-a); }
+body.iq-app:not(.iq-auth) .top-ai-btn .i { width: 16px; height: 16px; color: inherit; }
 body.iq-app:not(.iq-auth) .topbar :focus-visible { box-shadow: 0 0 0 2px var(--iq-band), 0 0 0 4px var(--iq-band-ring); }
 /* The menus and the search results that open from the bar are ordinary light (or dark) panels. */
 body.iq-app:not(.iq-auth) .topbar :is(.menu, .gresults) :focus-visible { box-shadow: 0 0 0 2px var(--iq-surface), 0 0 0 4px var(--iq-ring); }
@@ -103,10 +112,10 @@ body.iq-app:not(.iq-auth) #user-menu .sample-badge { display: inline-flex; margi
 .menu-slot { display: contents; }
 
 /* The bar gives up tabs before it gives up search: the last ones go first, and All pages always has them. */
-@media (max-width: 1500px) {
+@media (max-width: 1240px) {
   body.iq-app:not(.iq-auth) .top-ai-btn .top-ai-lbl { display: none; }
 }
-@media (max-width: 1360px) {
+@media (max-width: 1420px) {
   .tabs-top a { padding-right: 10px; padding-left: 10px; }
   .tabs-top a:nth-child(n + 6):not([aria-current="page"]) { display: none; }
 }
@@ -117,6 +126,7 @@ body.iq-app:not(.iq-auth) #user-menu .sample-badge { display: inline-flex; margi
 @media (max-width: 760px) {
   body.iq-app:not(.iq-auth) .topbar { padding: 0 var(--iq-s-1); gap: var(--iq-s-half); }
   body.iq-app:not(.iq-auth) .top-create { padding: 0 var(--iq-s-1); }
+  body.iq-app:not(.iq-auth) .top-ai-btn { padding: 0 var(--iq-s-1); }
   body.iq-app:not(.iq-auth) .top-right { gap: var(--iq-s-half); }
   body.iq-app:not(.iq-auth) .top-search { flex-basis: 0; min-width: 0; max-width: none; margin: 0; }
 }
@@ -198,7 +208,7 @@ body.iq-app:not(.iq-auth) .rail .count { position: static; flex: none; margin-le
 @media (prefers-reduced-motion: reduce) { body.iq-app:not(.iq-auth) #rail { transform: none; transition: none; } }
 @media (forced-colors: active) {
   body.iq-app:not(.iq-auth) #rail a[aria-current="page"] { outline: 2px solid Highlight; }
-  .tabs-top a[aria-current="page"] { border-bottom-color: Highlight; }
+  .tabs-top a[aria-current="page"]::after { background: Highlight; forced-color-adjust: none; }
 }
 
 /* ---------- a page's title: one short line with its buttons, straight on the page ---------- */

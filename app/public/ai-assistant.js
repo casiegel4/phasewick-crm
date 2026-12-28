@@ -166,8 +166,9 @@
       btn.setAttribute("aria-controls", "ask-ai-pop");
       btn.title = "Ask AI";
       btn.innerHTML = `${icon("ai")}<span class="top-ai-lbl">Ask AI</span>`;
-      const userWrap = document.getElementById("user-wrap");
-      if (userWrap && userWrap.parentNode === topRight) topRight.insertBefore(btn, userWrap);
+      // Before Create, so the bar reads Ask AI, Create, account.
+      const next = ["qc-wrap", "user-wrap"].map(id => document.getElementById(id)).find(n => n && n.parentNode === topRight);
+      if (next) topRight.insertBefore(btn, next);
       else topRight.appendChild(btn);
     }
   }

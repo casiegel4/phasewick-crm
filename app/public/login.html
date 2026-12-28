@@ -28,10 +28,11 @@
   <main class="auth-page">
     <section class="auth-aside" aria-label="About {{APP_NAME}}">
       <div class="auth-aside-main">
-        <img src="/brand/phasewick-mark.svg" alt="" width="104" height="104">
+        <img src="/brand/phasewick-mark-dark.svg" alt="" width="176" height="176">
         <p class="auth-aside-name">{{APP_WORDMARK}}</p>
         <p class="auth-aside-line">Your next follow-up, first.</p>
       </div>
+      <p class="auth-aside-foot">{{APP_NAME}} Pursuit &amp; Proposal Platform</p>
     </section>
     <div class="auth-card card">
       <div class="auth-brand">
@@ -50,11 +51,12 @@
         </div>
       </div>
       <form id="login-form" class="form" novalidate>
+        <p class="muted auth-sub">Enter your credentials to access {{APP_NAME}}</p>
         <div class="form-summary" id="login-error" role="alert" hidden></div>
-        <div class="field"><label class="lbl" for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required autofocus></div>
-        <div class="field"><label class="lbl" for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-        <button type="submit" class="btn auth-submit" id="login-btn">Sign in</button>
+        <div class="field"><label class="lbl" for="email">Email</label><div class="auth-input"><svg class="auth-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="email" name="email" type="email" autocomplete="username" required autofocus></div></div>
+        <div class="field"><label class="lbl" for="password">Password</label><div class="auth-input"><svg class="auth-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" class="auth-eye" id="login-eye" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="auth-eye-off" d="M4 4l16 16"/></svg></button></div></div>
         <button type="button" class="link-btn small auth-forgot" id="login-forgot" hidden>Forgot password?</button>
+        <button type="submit" class="btn auth-submit" id="login-btn">Sign in</button>
       </form>
       <form id="forgot-form" class="form" novalidate hidden>
         <div class="form-summary" id="forgot-error" role="alert" hidden></div>

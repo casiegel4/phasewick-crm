@@ -33,7 +33,7 @@
     const isMine = typeof A.fuIsMine === "function" ? A.fuIsMine : () => false;
     for (const f of db.followups || []) {
       if (f.done || !ISO.test(f.due || "") || f.due > today || !isMine(f)) continue;
-      out.push({ kind: "followup", id: String(f.id), title: f.text || "Follow-up", overdue: f.due < today, t: localDay(f.due), when: dayWhen(f.due, today), href: fuHref(f) });
+      out.push({ kind: "followup", id: String(f.id), title: f.text || "Follow-up", overdue: f.due < today, t: localDay(f.due), when: dayWhen(f.due, today), href: fuHref(f), type: f.type, canDone: !!(A.can && A.can("edit", A.fuCompleteRec ? A.fuCompleteRec(f) : f)) });
     }
     if (typeof A.respondCountdown === "function") {
       for (const r of db.responses || []) {
@@ -59,11 +59,13 @@
 
   const row = (it, hidden) => {
     const k = KIND[it.kind];
-    const inner = `<span class="today-ico" aria-hidden="true">${icon(k.icon)}</span><span class="today-text"><span class="today-kind">${esc(k.label)}</span><span class="today-name">${esc(it.title)}</span></span><span class="today-when${it.overdue ? " is-late" : ""}"><span aria-hidden="true">${esc(it.when.short)}</span><span class="sr-only">, ${esc(it.when.long)}</span></span>`;
+    const inner = `<span class="today-ico" aria-hidden="true">${icon(k.icon)}</span><span class="today-text"><span class="today-kind">${esc(it.type || k.label)}</span><span class="today-name">${esc(it.title)}</span></span><span class="today-when${it.overdue ? " is-late" : ""}"><span aria-hidden="true">${esc(it.when.short)}</span><span class="sr-only">, ${esc(it.when.long)}</span></span>${it.canDone ? "" : `<span class="btn ghost sm today-go" aria-hidden="true">Open</span>`}`;
     const open = it.action
       ? `<button type="button" class="today-open" data-action="${esc(it.action)}" data-id="${esc(it.id)}">${inner}</button>`
       : `<a class="today-open" href="${esc(it.href)}">${inner}</a>`;
-    return `<li class="today-item${it.overdue ? " overdue" : ""}"${hidden ? " hidden" : ""}>${open}</li>`;
+    // A follow-up can be checked off right here; the other rows show that they open.
+    const done = it.kind === "followup" && it.canDone ? `<button type="button" class="btn ghost sm today-done" data-action="toggle-followup" data-id="${esc(it.id)}" aria-label="${esc(`Mark done: ${it.title}`)}">Done</button>` : "";
+    return `<li class="today-item${it.overdue ? " overdue" : ""}${it.kind === "response" ? " is-response" : ""}"${hidden ? " hidden" : ""}>${open}${done}</li>`;
   };
 
   function html(list, collapsed) {
@@ -74,7 +76,7 @@
     const body = n
       ? `<ul class="today-list">${list.map((it, i) => row(it, i >= SHOW)).join("")}</ul>${n > SHOW ? `<button type="button" class="link-btn small today-more" aria-expanded="false">Show ${esc(A.fmtNum(n - SHOW))} more</button>` : ""}`
       : `<div class="today-empty"><p>Nothing due today. You're all caught up.</p>${canAdd ? `<div class="today-add"><button type="button" class="btn ghost sm" data-action="fu-new">${icon("plus")}Add a follow-up</button><button type="button" class="btn ghost sm" data-action="rb-new">${icon("plus")}Add a Respond-by item</button></div>` : ""}</div>`;
-    return `<h2 class="today-title" id="today-h"><button type="button" class="today-toggle" id="today-toggle" aria-expanded="${collapsed ? "false" : "true"}" aria-controls="today-body">${icon("chevronDown", "i today-caret")}<span>Today</span>${count}</button></h2>
+    return `<h2 class="today-title" id="today-h"><button type="button" class="today-toggle" id="today-toggle" aria-expanded="${collapsed ? "false" : "true"}" aria-controls="today-body">${icon("chevronDown", "i today-caret")}<span>Today's action feed</span>${count}</button></h2>
       <div class="today-body" id="today-body"${collapsed ? " hidden" : ""}>${body}
         <p class="today-links small"><a href="#/followups">Follow-ups</a><a href="#/respond">Respond-by</a><a href="#/calendar">Calendar</a></p></div>`;
   }

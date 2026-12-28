@@ -91,10 +91,56 @@ body.iq-app .btn:focus-visible { outline: 2px solid var(--iq-ring) !important; o
 
 body.iq-app .badge,
 body.iq-app .tag { padding: 4px 10px; border-radius: var(--iq-pill); line-height: 16px; font-weight: 600; }
-/* In tables, states are words with a dot, and dates are words: no filled pills repeated down a column. */
-body.iq-app .table-wrap :is(.tag, .badge, .due-pill) { padding: 0; border: 0; background: none; box-shadow: none; font-size: inherit; font-weight: 500; }
-body.iq-app .table-wrap :is(.tag, .badge):not(.b-red, .b-amber, .b-green, .ai) { color: var(--iq-ink); }
-body.iq-app .table-wrap .due-pill:is(.due-overdue, .due-urgent) { color: var(--iq-bad); font-weight: 600; }
+/* In tables, a state is a small pill with a dot, and a due date is a pill whose color says how close it is. Plain tags
+   (a type, a role) stay words, so color always means a state. */
+body.iq-app .table-wrap :is(.tag, .badge, .due-pill, .due-cell, .stage-dot) {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--iq-pill);
+  box-shadow: none;
+  font-size: var(--iq-fs-label);
+  line-height: 16px;
+  font-weight: 600;
+}
+body.iq-app .table-wrap .tag.plain { padding: 0; background: none; color: var(--iq-ink); font-size: inherit; font-weight: 500; }
+body.iq-app .table-wrap :is(.tag:not(.plain, .hollow), .stage-dot)::before {
+  content: "";
+  position: static;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: none;
+  vertical-align: 1px;
+}
+body.iq-app .table-wrap .stage-dot { white-space: nowrap; }
+/* Room for the pills in the pursuit table's fixed columns. */
+@media (min-width: 821px) {
+  body.iq-app #pipe-results .list-table th[data-w="stage"] { width: 138px; }
+  body.iq-app #pipe-results .list-table th[data-w="due"] { width: 172px; }
+}
+body.iq-app .table-wrap .stage-dot { background: var(--iq-neutral-soft); color: var(--iq-neutral); }
+body.iq-app .table-wrap .stage-dot:is(.st-2, .st-3, .st-4) { background: var(--iq-action-soft); color: var(--iq-link); }
+body.iq-app .table-wrap .stage-dot.st-5 { background: var(--iq-warn-soft); color: var(--iq-warn); }
+body.iq-app .table-wrap .stage-dot.ok { background: var(--iq-ok-soft); color: var(--iq-ok); }
+body.iq-app .table-wrap .stage-dot.bad { background: var(--iq-bad-soft); color: var(--iq-bad); }
+body.iq-app .table-wrap .due-cell { background: var(--iq-neutral-soft); color: var(--iq-neutral); white-space: nowrap; }
+body.iq-app .table-wrap .due-cell .due-rel { color: inherit; font-weight: inherit; }
+body.iq-app .table-wrap .due-cell.is-soon { background: var(--iq-warn-soft); color: var(--iq-warn); }
+body.iq-app .table-wrap .due-cell.is-late { background: var(--iq-bad-soft); color: var(--iq-bad); }
+
+/* Match score as a ring with its number inside */
+.fit-ring { position: relative; flex: none; width: 36px; height: 36px; color: var(--iq-ink-3); }
+.fit-ring svg { display: block; width: 36px; height: 36px; fill: none; stroke-width: 3; }
+.fit-ring-track { stroke: var(--iq-chart-track); }
+.fit-ring-arc { stroke: currentColor; stroke-linecap: round; }
+.fit-ring.is-top { color: var(--iq-ring-top); }
+.fit-ring.is-good { color: var(--iq-action); }
+.fit-ring-n { position: absolute; inset: 0; display: grid; place-items: center; color: var(--iq-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.match-n .fit-ring { display: inline-block; vertical-align: middle; text-align: center; }
 
 /* Forms: 40px controls, one border color, a violet focus ring. */
 body.iq-app .field label,
@@ -172,35 +218,40 @@ body.iq-app .rec-right .prop-list { gap: 10px 16px; }
 body.iq-app.iq-auth { background: var(--iq-bg); font-family: var(--iq-font); }
 body.iq-app.iq-auth .auth-page {
   display: grid;
-  grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   place-items: stretch;
   padding: 0;
   min-height: 100vh;
   min-height: 100dvh;
 }
+/* The rings and dots behind the logo are one picture (brand/auth-rings.svg), centered on it. */
 body.iq-app.iq-auth .auth-aside {
   --wm-a: var(--iq-rail-active-ink);
   --wm-b: var(--iq-band-now);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--iq-s-6);
-  background: var(--iq-rail-bg);
+  overflow: hidden;
+  padding: var(--iq-s-6) var(--iq-s-3);
+  background: var(--iq-rail-bg) url("/brand/auth-rings.svg") center / cover no-repeat;
   color: var(--iq-rail-ink);
+  text-align: center;
 }
-body.iq-app.iq-auth .auth-aside-main img { display: block; width: 104px; height: 104px; margin-bottom: var(--iq-s-3); }
+body.iq-app.iq-auth .auth-aside-main img { display: block; width: 176px; height: 176px; margin: 0 auto var(--iq-s-2); }
 body.iq-app.iq-auth .auth-aside-name { margin: 0; font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -.025em; }
 body.iq-app.iq-auth .auth-aside-name .wm-a { color: var(--wm-a); }
 body.iq-app.iq-auth .auth-aside-name .wm-b { color: var(--wm-b); }
-body.iq-app.iq-auth .auth-aside-line { margin: var(--iq-s-1) 0 0; color: var(--iq-rail-muted); font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); }
+body.iq-app.iq-auth .auth-aside-line { margin: var(--iq-s-1) 0 0; color: var(--iq-rail-ink); font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); }
+body.iq-app.iq-auth .auth-aside-foot { position: absolute; right: 0; bottom: 28px; left: 0; margin: 0; color: var(--iq-rail-muted); font-size: var(--iq-fs-small); }
 body.iq-app.iq-auth .auth-card {
   align-self: center;
   justify-self: center;
   width: 100%;
   max-width: 420px;
   margin: var(--iq-s-5) var(--iq-s-3);
-  padding: var(--iq-s-5) var(--iq-s-4) var(--iq-s-3);
-  border-radius: var(--iq-r-lg);
+  padding: var(--iq-s-4) var(--iq-s-4) var(--iq-s-3);
+  border-radius: 16px;
   border-color: var(--iq-line);
   box-shadow: var(--iq-sh-2);
 }
@@ -208,7 +259,18 @@ body.iq-app.iq-auth .auth-card h1 { font-size: var(--iq-fs-hero); line-height: v
 body.iq-app.iq-auth .auth-brand { align-items: flex-start; text-align: left; padding-bottom: var(--iq-s-2); }
 body.iq-app.iq-auth .auth-brand .auth-mark { width: 40px; height: 40px; border-radius: var(--iq-r); margin-bottom: var(--iq-s-1); }
 body.iq-app.iq-auth .auth-brand .brand-name { font-size: var(--iq-fs-title); }
-body.iq-app.iq-auth .auth-submit { height: 40px; }
+body.iq-app.iq-auth .auth-submit { height: 44px; border-radius: var(--iq-r); font-size: 15px; }
+body.iq-app.iq-auth .auth-card .field input { min-height: 44px; border-radius: var(--iq-r); }
+body.iq-app.iq-auth .auth-sub { margin: calc(-1 * var(--iq-s-1)) 0 0; }
+body.iq-app.iq-auth .auth-forgot { align-self: flex-end; margin: calc(-1 * var(--iq-s-half)) 0 0; }
+.auth-input { position: relative; display: flex; align-items: center; }
+.auth-input svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.auth-ico { position: absolute; left: 13px; color: var(--iq-ink-3); pointer-events: none; }
+body.iq-app.iq-auth .auth-input input { padding-right: 46px; padding-left: 40px; }
+.auth-eye { position: absolute; right: 2px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--iq-r-sm); background: none; color: var(--iq-ink-3); cursor: pointer; }
+.auth-eye:hover { color: var(--iq-ink); }
+.auth-eye:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: -3px; box-shadow: none; }
+.auth-eye:not([aria-pressed="true"]) .auth-eye-off { display: none; }
 @media (min-width: 901px) {
   /* The brand panel already shows the logo and name. */
   body.iq-app.iq-auth .auth-aside ~ .auth-card .auth-brand { display: none; }
@@ -311,3 +373,81 @@ body.iq-app.iq-auth .auth-submit { height: 40px; }
   .iq-card { border: 1px solid CanvasText; }
   .iq-meter > span { forced-color-adjust: none; }
 }
+
+/* Settings: sections in a rail on the left, the open one beside it. Below 900px the sections go back above the page. */
+@media (min-width: 900px) {
+  body.iq-app #view:has(> .set-tabs) { display: grid; grid-template-columns: 224px minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  body.iq-app #view:has(> .set-tabs) > * { grid-column: 1 / -1; }
+  body.iq-app #view > .set-tabs {
+    grid-column: 1;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--iq-line);
+    border-radius: var(--iq-r);
+    background: var(--iq-surface);
+  }
+  body.iq-app #view > .set-tabs ul { flex-direction: column; flex-wrap: nowrap; }
+  body.iq-app #view > .set-tabs a { border-radius: var(--iq-r-sm); }
+  body.iq-app #view > .set-tabs a[aria-current="page"] { background: var(--iq-action-soft); }
+  body.iq-app #view > .set-tabs a[aria-current="page"]::after { content: none; }
+  body.iq-app #view > .set-panel { grid-column: 2; }
+}
+
+/* Connections: one card for each service, with its icon, name and status pill on one line */
+body.iq-app .int-block { position: relative; margin: 0; padding: 16px; border: 1px solid var(--iq-line); border-radius: var(--iq-r); }
+body.iq-app .int-block + .int-block { margin-top: 12px; }
+.int-icon { float: left; display: grid; place-items: center; width: 40px; height: 40px; margin-right: 12px; border-radius: var(--iq-r-sm); background: var(--iq-action-soft); color: var(--iq-link); }
+.int-icon .i { width: 20px; height: 20px; }
+body.iq-app .int-block > h3 { margin: 0; }
+body.iq-app .int-block > .int-status { margin: 0; }
+body.iq-app .int-block > .int-status + * { clear: both; padding-top: 12px; }
+
+/* Respond-by: three tiles by urgency */
+body.iq-app .rb-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; padding: 0; border: 0; }
+.rb-tile { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 16px; border: 1px solid transparent; border-radius: var(--iq-r); background: var(--iq-neutral-soft); color: var(--iq-neutral); font: inherit; text-align: left; cursor: pointer; }
+.rb-tile.is-late:not(.is-zero) { background: var(--iq-bad-soft); color: var(--iq-bad); }
+.rb-tile.is-week:not(.is-zero) { background: var(--iq-warn-soft); color: var(--iq-warn); }
+.rb-tile:is(:hover, [aria-pressed="true"]) { border-color: currentColor; }
+.rb-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+.rb-tile:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: 2px; }
+.rb-tile-n { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.rb-tile-t { display: grid; min-width: 0; font-size: var(--iq-fs-small); }
+.rb-tile-t > span { font-size: var(--iq-fs-label); }
+body.iq-app #view .rb-st { min-height: 28px; padding: 4px 10px; border: 0; border-radius: var(--iq-pill); background: var(--iq-neutral-soft); color: var(--iq-neutral); font-size: var(--iq-fs-label); font-weight: 600; }
+body.iq-app #view .rb-st .dot { width: 6px; height: 6px; background: currentColor; }
+body.iq-app #view .rb-st.is-drafting { background: var(--iq-action-soft); color: var(--iq-link); }
+body.iq-app #view .rb-st.is-ready { background: var(--iq-orange-soft); color: var(--iq-orange-ink); }
+body.iq-app #view .rb-st.is-sent { background: var(--iq-ok-soft); color: var(--iq-ok); }
+@media (max-width: 560px) {
+  body.iq-app .rb-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .rb-tile { padding: 8px 14px; }
+}
+
+/* Pursuit record: the open stages as a row of steps */
+.rec-path { display: flex; gap: 2px; clear: both; margin: 14px 0 4px; padding: 0; list-style: none; }
+.rec-path li {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px 4px 18px;
+  background: var(--iq-neutral-soft);
+  color: var(--iq-neutral);
+  font-size: var(--iq-fs-label);
+  font-weight: 600;
+  text-align: center;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+}
+.rec-path li:first-child { padding-left: 8px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.rec-path li:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); }
+.rec-path .is-done { background: var(--iq-action-soft); color: var(--iq-link); }
+.rec-path .is-now { background: var(--iq-funnel-2); color: var(--iq-on-funnel-2); }
+.rec-path .i { flex: none; width: 14px; height: 14px; }
+@media (max-width: 720px) {
+  .rec-path li { min-height: 8px; padding: 0; }
+  .rec-path li > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (forced-colors: active) { .rec-path li { clip-path: none; border: 1px solid CanvasText; } .rec-path .is-now { border-width: 3px; } }

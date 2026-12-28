@@ -7,9 +7,10 @@
   const { esc, icon } = A;
   const { empty, bindFilters, save, errorText, teamOpts, countLabel, readOnlyNote, indexTabs, bindIndexTabs, bindRowOpen, filterChip, toggleChip, myTeamId } = A.ui;
   const actions = A.actions;
+  // when is the Due this week or Upcoming tile; the Overdue tile uses late.
   // group and late pick a type group's due or overdue view (A.RB_GROUPS); the view tabs leave them alone.
   // Batch 3: q is the shared list search; Filters wraps the chips; Saved views use listFilters.respond.
-  const S = { q: "", owner: "", status: "", hide: true, group: "", late: false };
+  const S = { q: "", owner: "", status: "", hide: true, group: "", late: false, when: "" };
   if (A.listFilters) A.listFilters.respond = S;
   else A.listFilters = { respond: S };
   // Prefer real users (bootstrap assignees, same as Follow-ups). Keep legacy team ids so older rows stay editable.
@@ -36,6 +37,7 @@
   const groupOf = key => A.RB_GROUPS.find(g => g.key === key);
   const inGroup = (r, key) => { const g = groupOf(key); return !!g && g.kinds.includes(r.kind); };
   const ST_COLOR = { __proto__: null, New: "var(--c3)", Drafting: "var(--c2)", "Ready for review": "var(--c4)", Sent: "var(--c5)", Skipped: "var(--c6)" };
+  const ST_CLASS = { __proto__: null, New: "is-new", Drafting: "is-drafting", "Ready for review": "is-ready", Sent: "is-sent", Skipped: "is-skipped" };
   const DRAFT_NOTE = "Draft only: a person must review and edit before anything is sent.";
   const isClosed = r => r.status === "Sent" || r.status === "Skipped";
   const bySoonest = (a, b) => (isClosed(a) - isClosed(b)) || ((A.isDT(a.due) ? A.dtTime(a.due) : Infinity) - (A.isDT(b.due) ? A.dtTime(b.due) : Infinity));
@@ -230,12 +232,12 @@
     const bits = [r.org ? esc(r.org) : "", p ? `<button type="button" class="link-btn" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>` : ""].filter(Boolean);
     const sent = r.status === "Sent" && r.sentBy ? ` · Sent, recorded by ${esc(r.sentBy)}${A.isISO(r.sentOn) ? ` on ${esc(A.fmtDate(r.sentOn))}` : ""}` : "";
     return `<tr class="row-link" data-id="${esc(r.id)}">
-      <td><div>${A.ui.tag(r.kind, { tone: KIND_TONE[r.kind], plain: !KIND_TONE[r.kind] })}</div>
+      <td><div>${A.ui.tag(r.kind, { tone: KIND_TONE[r.kind], plain: true })}</div>
         <button type="button" class="title-btn" data-action="rb-draft" data-id="${esc(r.id)}">${esc(r.title)}<span class="sr-only">, open draft reply</span></button>
         ${bits.length ? `<div class="line2">${bits.join(" · ")}</div>` : ""}</td>
       <td data-label="Respond by">${dueBadge(r)}<div class="line2">${esc(A.fmtDT(r.due) || "No date")}${sent}</div></td>
-      <td data-label="Status">${mod ? `<button type="button" class="btn ghost sm rb-st" style="--st:${esc(ST_COLOR[r.status])}" data-action="rb-status" data-id="${esc(r.id)}" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span>${esc(r.status)}<span class="sr-only">, change status of ${esc(r.title)}</span></button>`
-        : `<span class="badge rb-st" style="--st:${esc(ST_COLOR[r.status])}"><span class="dot" aria-hidden="true"></span>${esc(r.status)}</span>`}</td>
+      <td data-label="Status">${mod ? `<button type="button" class="${esc(`btn ghost sm rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}" data-action="rb-status" data-id="${esc(r.id)}" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span>${esc(r.status)}<span class="sr-only">, change status of ${esc(r.title)}</span></button>`
+        : `<span class="${esc(`badge rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}"><span class="dot" aria-hidden="true"></span>${esc(r.status)}</span>`}</td>
       <td class="hide-sm" data-label="Owner">${esc(A.member(r.owner).name)}</td>
       <td><div class="act-row">
         <button type="button" class="icon-btn sm bare" data-action="rb-more" data-id="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title)}">${icon("more")}</button>
@@ -267,7 +269,7 @@
   actions["rb-view"] = (id, el) => {
     const g = groupOf(el && el.dataset ? el.dataset.group : "");
     if (!g) return;
-    Object.assign(S, { group: g.key, late: el.dataset.late === "1", status: "", hide: true });
+    Object.assign(S, { group: g.key, late: el.dataset.late === "1", when: "", status: "", hide: true });
     A.prefs.tab = Object.assign({}, A.prefs.tab, { respond: "open" }); A.savePrefs();
     if (A.route() === "respond") A.render(); else location.hash = "#/respond";
   };
@@ -284,7 +286,9 @@
         : empty("timer", "Nothing waiting for a response", "New RFIs, notices and partner requests show up here.", "", true)}</section>`;
   };
 
-  const rowMatch = (r, st) => (!st.owner || r.owner === st.owner) && (st.status ? r.status === st.status : !(st.hide && isClosed(r))) && (!st.group || inGroup(r, st.group)) && (!st.late || countdown(r).level === "late")
+  // Which tile an open item counts in: overdue, due in the next 7 days, or later (also when it has no due time).
+  const dueWindow = r => countdown(r).level === "late" ? "late" : A.isDT(r.due) && A.dtTime(r.due) - Date.now() < 7 * DAY ? "week" : "later";
+  const rowMatch = (r, st) => (!st.owner || r.owner === st.owner) && (st.status ? r.status === st.status : !(st.hide && isClosed(r))) && (!st.group || inGroup(r, st.group)) && (!st.late || countdown(r).level === "late") && (!st.when || (!isClosed(r) && dueWindow(r) === st.when))
     && A.matches(st.q, r.title, r.kind, r.org, r.status, r.draft);
   A.listMatch = A.listMatch || {};
   A.listMatch.responses = rowMatch;
@@ -292,20 +296,14 @@
     title: "Respond-by",
     render(el) {
       const open = responses().filter(r => !isClosed(r));
-      const lv = r => countdown(r).level;
-      // Batch 2 RB2: one summary line instead of KPI tiles; the same due/overdue counts stay clickable presets.
-      const summaryLine = () => {
-        const groups = A.RB_GROUPS.filter(g => g.key !== "partner" || open.some(r => g.kinds.includes(r.kind)));
-        const parts = groups.map(g => {
-          const items = open.filter(r => g.kinds.includes(r.kind)), late = items.filter(r => lv(r) === "late").length;
-          return `<span class="rb-sum-g"><span class="rb-sum-lbl">${esc(g.label)}</span>
-            <button type="button" class="link-btn small rb-metric" data-action="rb-view" data-group="${esc(g.key)}" data-late="0" aria-pressed="${esc(String(S.group === g.key && !S.late))}">${esc(A.fmtNum(items.length))} due</button>
-            <button type="button" class="link-btn small rb-metric rb-gm-late${late ? " is-late" : ""}" data-action="rb-view" data-group="${esc(g.key)}" data-late="1" aria-pressed="${esc(String(S.group === g.key && S.late))}">${esc(A.fmtNum(late))} overdue</button></span>`;
-        });
-        const readyN = open.filter(r => r.status === "Ready for review").length;
-        parts.push(`<span class="rb-sum-g"><span class="rb-sum-lbl">Ready for review</span><span class="rb-sum-ready">${esc(A.fmtNum(readyN))} waiting</span></span>`);
-        return `<div class="rb-tiles rb-summary" role="group" aria-label="Responses due by type">${parts.join("")}</div>`;
-      };
+      // Three tiles by urgency. Each is a button that filters the queue to what it counts; pressing it again shows everything.
+      const tilePressed = k => (k === "late" ? S.late : S.when === k);
+      const summaryTiles = () => `<div class="rb-tiles rb-summary" role="group" aria-label="Open items by due date">${[["late", "Overdue"], ["week", "Due this week"], ["later", "Upcoming"]].map(([k, label]) => {
+        const items = open.filter(r => dueWindow(r) === k).sort(bySoonest), n = items.length;
+        const hint = !n ? (k === "late" ? "Nothing is late" : k === "week" ? "Nothing in the next 7 days" : "Nothing after this week")
+          : k === "later" ? "More than 7 days out" : k === "late" ? `Oldest: ${countdown(items[0]).long.replace(/^Overdue by /, "")} late` : `Next: ${countdown(items[0]).long.toLowerCase()}`;
+        return `<button type="button" class="${esc(`rb-tile is-${k}${n ? "" : " is-zero"}`)}" data-rb-tile="${esc(k)}" aria-pressed="${esc(String(tilePressed(k)))}"><span class="rb-tile-n">${esc(A.fmtNum(n))}</span><span class="rb-tile-t"><strong>${esc(label)}</strong><span>${esc(hint)}</span></span></button>`;
+      }).join("")}</div>`;
       const disclaimer = `Drafts are placeholder templates. This app never sends anything: a person sends each response and then marks it as sent here.${A.user.role === "Member" ? " Members can change only items they added." : ""}`;
       const mineOwner = myRespondOwner();
       const tabs = { page: "respond", label: "Respond-by views", panel: "rb-results", st: S, base: { owner: "", status: "", hide: true }, count: st => responses().filter(r => rowMatch(r, st)).length,
@@ -316,7 +314,7 @@
           <button type="button" class="icon-btn sm bare rb-info" title="${esc(disclaimer)}" aria-label="${esc(disclaimer)}">${icon("info")}</button></p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="rb-new">${icon("plus")}New item</button>` : ""}</div></div>
         ${readOnlyNote()}
-        ${summaryLine()}
+        ${summaryTiles()}
         ${indexTabs(tabs)}
         <div class="toolbar rb-toolbar list-toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search Respond-by" placeholder="Search title, org, kind" value="${esc(S.q || "")}"></div>
@@ -362,12 +360,12 @@
         setHidden(toolbar.querySelector('[data-chip="owner"]'), key === "mine");
         setHidden(toolbar.querySelector('[data-chip="status"]'), key === "ready" || key === "sent" || key === "skipped");
         const baseForTab = key ? Object.assign({}, tabs.base, (tabs.presets.find(p => p.key === key) || {}).set || {}) : tabs.base;
-        const n = ["owner", "status", "group", "late", "hide"].reduce((c, k) => c + (S[k] !== baseForTab[k] ? 1 : 0), 0);
+        const n = ["owner", "status", "group", "late", "when", "hide"].reduce((c, k) => c + (S[k] !== (k in baseForTab ? baseForTab[k] : k === "late" ? false : "") ? 1 : 0), 0);
         const badge = filtersBtn && filtersBtn.querySelector(".rb-filters-n");
         if (badge) { badge.hidden = !n; badge.textContent = n ? String(n) : ""; }
         if (filtersBtn) filtersBtn.setAttribute("aria-label", n ? `Filters, ${n} active` : "Filters");
       };
-      const pressTiles = () => A.$$(".rb-metric[data-action='rb-view']", el).forEach(b => b.setAttribute("aria-pressed", String(S.group === b.dataset.group && S.late === (b.dataset.late === "1"))));
+      const pressTiles = () => A.$$("[data-rb-tile]", el).forEach(b => b.setAttribute("aria-pressed", String(tilePressed(b.dataset.rbTile))));
       const update = () => { this.results(el); pressTiles(); refresh(); syncHideChip(); syncCoveredChips(); };
       if (filtersBtn) filtersBtn.addEventListener("click", () => {
         const openPanel = filtersBtn.getAttribute("aria-expanded") !== "true";
@@ -387,6 +385,14 @@
         const tabsEl = el.querySelector(".tabs-row");
         if (tabsEl) ro.observe(tabsEl);
       }
+      A.$$("[data-rb-tile]", el).forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.rbTile, on = !tilePressed(k);
+        Object.assign(S, { late: on && k === "late", when: on && k !== "late" ? k : "" });
+        const lateBox = toolbar.querySelector('[data-filter="late"]');
+        if (lateBox) lateBox.checked = S.late;
+        toolbar.dispatchEvent(new Event("filters-reset"));
+        update();
+      }));
       update();
     },
     results(el) {
@@ -395,7 +401,7 @@
       el.querySelector("#rb-count").textContent = countLabel(list.length, all.length, "item");
       const box = el.querySelector("#rb-results");
       if (!list.length) {
-        const filtered = S.owner || S.status || S.group || S.late;
+        const filtered = S.owner || S.status || S.group || S.late || S.when;
         box.innerHTML = `<div class="card">${!all.length
           ? empty("timer", "No response items yet", "Add the next RFI, sources-sought notice, solicitation or partner request.", A.can("create") ? `<button type="button" class="btn" data-action="rb-new">${icon("plus")}New item</button>` : "")
           : filtered ? empty("filter", "No items match", "Try clearing a filter.") : empty("checkCircle", "All caught up", "Everything is sent or skipped. Open the Sent or Skipped tab to see them.")}</div>`;

@@ -44,7 +44,7 @@ test("C2: one Pursuits tab with Board/List toggle, remembered preference, old pi
   assert.match(clients, /Do not re-apply alias views here/);
 });
 
-test("RB2: summary line; no Ready tile or rb-note; hide chip when tabs; … menu; same counts", () => {
+test("RB2: urgency tiles; no rb-note; hide chip when tabs; … menu; same counts", () => {
   assert.match(respond, /rb-tiles rb-summary/);
   assert.doesNotMatch(respond, /A\.legacy\(|rb-note/);
   assert.match(respond, /class="icon-btn sm bare rb-info"/);
@@ -56,8 +56,10 @@ test("RB2: summary line; no Ready tile or rb-note; hide chip when tabs; … menu
   assert.match(respond, /A\.ui\.menu\(el, items\)/);
   assert.match(respond, /Edit draft/);
   assert.match(respond, /Edit item/);
-  assert.match(respond, /\$\{esc\(A\.fmtNum\(items\.length\)\)\} due/);
-  assert.match(respond, /\$\{esc\(A\.fmtNum\(late\)\)\} overdue/);
+  // The three urgency tiles replaced the due and overdue counts per type; the type and "Overdue only" filters remain.
+  assert.match(respond, /\["late", "Overdue"\], \["week", "Due this week"\], \["later", "Upcoming"\]/);
+  assert.match(respond, /filterChip\("group", "Type"/);
+  assert.match(respond, /toggleChip\("late", "Overdue only"/);
   assert.match(respond, /Ready for review/);
   assert.match(css, /\.rb-tiles\.rb-summary|\.rb-summary \{/);
   assert.match(css, /\.rb-hide-sent\[hidden\]/);
