@@ -806,17 +806,15 @@ dialog.modal::backdrop, dialog.cmdk::backdrop { background: rgba(15, 20, 30, .45
 .fu-table tr.closed .fu-text { color: var(--muted); text-decoration: line-through; }
 .fu-notes { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .table-wrap .fu-table th { white-space: nowrap; }
-.fu-table td.fu-links { min-width: 140px; }
 /* Tablets and phones: each row becomes a card (done button, text, links, then the due date and owner beside edit and delete), so the page never scrolls sideways and every action stays on screen. Owner drops out under 561px with .hide-sm. */
 @media (max-width: 900px) {
   .fu-table, .fu-table tbody { display: block; }
   .fu-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .fu-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "chk main main main" "chk links links links" "chk due owner act"; column-gap: var(--sp-3); row-gap: var(--sp-1); align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line-2); }
+  .fu-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "chk main main main" "chk due owner act"; column-gap: var(--sp-3); row-gap: var(--sp-1); align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line-2); }
   .fu-table tr:last-child { border-bottom: 0; }
   .table-wrap.table-card .fu-table td { display: block; height: auto; padding: 0; border: 0; min-width: 0; width: auto; }
   .fu-table td.fu-chk { grid-area: chk; align-self: start; }
   .fu-table td.fu-main { grid-area: main; }
-  .fu-table td.fu-links { grid-area: links; font-size: var(--fs-meta); }
   .fu-table td.fu-due { grid-area: due; }
   .fu-table td.fu-owner { grid-area: owner; font-size: var(--fs-meta); color: var(--muted); }
   .fu-table td.fu-act { grid-area: act; }

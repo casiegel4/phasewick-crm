@@ -76,9 +76,10 @@
       if (!r) return;
       const c = countdown(r);
       if (c.level !== el.dataset.level) changed = true;
-      else el.innerHTML = dueInner(c);
+      el.innerHTML = dueInner(c);
     });
-    if (changed) A.render();
+    // Never redraw under someone who is typing a reply; the next pass after they leave the box does it.
+    if (changed && !(document.activeElement && document.activeElement.matches("[data-rb-text]"))) A.render();
   }, 30000);
 
   // ---------- placeholder drafts (fixed templates, fictional, neutral voice; no AI) ----------
@@ -96,6 +97,39 @@
     return `${bodies[r.kind] || bodies.RFI}\n\nRegards,\n${m.name}\n${m.role || "Business development"}, [Company name]`;
   };
   const draftText = r => r.draft || template(r);
+
+  // Typing that is not saved yet, by item id, so a redraw, another selection or a reload never loses it. from is the
+  // saved draft the typing started from. A copy sits with the other form drafts in this browser.
+  const typed = new Map();
+  const typedKey = id => (A.formDraftKey ? A.formDraftKey(`response-reply:${id}`) : "");
+  const unsaved = r => {
+    if (!typed.has(r.id)) {
+      const kept = A.formDrafts ? A.formDrafts.read(typedKey(r.id)) : null;
+      typed.set(r.id, kept && typeof kept.text === "string" && A.can("edit", r) ? { text: kept.text, from: String(kept.from || "") } : null);
+    }
+    return typed.get(r.id);
+  };
+  const keepTyped = (r, text) => {
+    const was = unsaved(r);
+    const now = text === draftText(r) ? null : { text, from: was ? was.from : r.draft || "" };
+    typed.set(r.id, now);
+    if (!A.formDrafts) return;
+    if (now) A.formDrafts.write(typedKey(r.id), now); else A.formDrafts.clear(typedKey(r.id));
+  };
+  const dropTyped = id => { typed.set(id, null); if (A.formDrafts) A.formDrafts.clear(typedKey(id)); };
+  const shownText = r => { const t = unsaved(r); return t ? t.text : draftText(r); };
+  /** Saves a draft reply, for the dialog and the side pane. Typing added while it was saving stays as unsaved. */
+  const saveDraft = (id, raw) => {
+    const r = A.get("response", id);
+    if (!r) return Promise.resolve(null);
+    const text = raw.trim(), draft = text === template(r).trim() ? "" : text, bump = r.status === "New" && draft;
+    const put = A.api("PUT", `/api/responses/${id}`, { draft }).then(out => {
+      const t = typed.get(id);
+      if (t && t.text !== raw) t.from = draft; else dropTyped(id);
+      return out;
+    });
+    return save(put, draft ? (bump ? "Draft saved. Status set to Drafting." : "Draft saved") : "Draft reset to the template");
+  };
 
   const copyText = text => {
     const back = document.activeElement;
@@ -126,7 +160,7 @@
       body: `<p class="callout">${icon("doc")}<span><strong>${esc(DRAFT_NOTE)}</strong> This app does not send anything.</span></p>
         <p class="small muted rb-meta">${esc(r.kind)} · ${esc(r.title)}${r.org ? ` · ${esc(r.org)}` : ""}</p>
         <div class="field"><label class="lbl" for="${esc(fid)}">Draft reply</label>
-          <textarea id="${esc(fid)}" class="rb-textarea" rows="14" maxlength="4000" aria-describedby="${esc(fid)}-help"${mod ? "" : " readonly"}>${esc(start)}</textarea>
+          <textarea id="${esc(fid)}" class="rb-textarea" rows="14" maxlength="4000" aria-describedby="${esc(fid)}-help"${mod ? "" : " readonly"}>${esc(shownText(r))}</textarea>
           <p class="help" id="${esc(fid)}-help">${mod ? "Placeholder text. Replace the parts in brackets with your own details. Clear it all and save to get the template back." : "Read-only for your role. You can still copy it."}</p></div>`,
       footer: `<button type="button" class="btn ghost spacer" data-copy>${icon("copy")}Copy</button><button type="button" class="btn ghost" data-close>${mod ? "Cancel" : "Close"}</button>${mod ? `<button type="button" class="btn" data-save>Save draft</button>` : ""}`,
       onMount: (dlg, api) => {
@@ -134,16 +168,15 @@
         dlg.querySelector("[data-copy]").addEventListener("click", () => copyText(ta.value));
         const saveBtn = dlg.querySelector("[data-save]");
         if (saveBtn) saveBtn.addEventListener("click", () => {
-          const text = ta.value.trim();
-          if (text === start.trim()) { api.close(); return; }
-          const draft = text === template(r).trim() ? "" : text;
-          const bump = r.status === "New" && draft;
-          save(A.api("PUT", `/api/responses/${id}`, { draft }), draft ? (bump ? "Draft saved. Status set to Drafting." : "Draft saved") : "Draft reset to the template");
+          if (ta.value.trim() === start.trim()) { dropTyped(id); api.close(); A.render(); return; }
+          const sent = ta.value;
+          if (unsaved(r)) keepTyped(r, sent);
+          saveDraft(id, sent);
         });
       }
     });
   };
-  actions["rb-copy"] = id => { const r = A.get("response", id); if (r) copyText(draftText(r)); };
+  actions["rb-copy"] = id => { const r = A.get("response", id); if (r) copyText(shownText(r)); };
 
   async function setStatus(id, status, opts = {}) {
     const r = A.get("response", id);
@@ -167,6 +200,7 @@
     });
   };
   actions["rb-sent"] = id => markSent(id);
+  actions["rb-skip"] = id => setStatus(id, "Skipped");
   actions["rb-status"] = id => {
     const r = A.get("response", id);
     if (!r) return;
@@ -228,16 +262,15 @@
   // ---------- rendering ----------
   // Batch 2 RB2: title is the one primary open (draft); Copy / Mark as sent / Edit item / Delete live in a … menu.
   const itemHTML = r => {
-    const p = A.get("pursuit", r.pursuit), closed = isClosed(r), mod = A.can("edit", r);
+    const p = A.get("pursuit", r.pursuit), mod = A.can("edit", r);
     const bits = [r.org ? esc(r.org) : "", p ? `<button type="button" class="link-btn" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>` : ""].filter(Boolean);
-    const sent = r.status === "Sent" && r.sentBy ? ` · Sent, recorded by ${esc(r.sentBy)}${A.isISO(r.sentOn) ? ` on ${esc(A.fmtDate(r.sentOn))}` : ""}` : "";
+    const sent = sentLine(r) ? ` · ${esc(sentLine(r))}` : "";
     return `<tr class="row-link" data-id="${esc(r.id)}">
       <td><div>${A.ui.tag(r.kind, { tone: KIND_TONE[r.kind], plain: true })}</div>
         <button type="button" class="title-btn" data-action="rb-draft" data-id="${esc(r.id)}">${esc(r.title)}<span class="sr-only">, open draft reply</span></button>
         ${bits.length ? `<div class="line2">${bits.join(" · ")}</div>` : ""}</td>
       <td data-label="Respond by">${dueBadge(r)}<div class="line2">${esc(A.fmtDT(r.due) || "No date")}${sent}</div></td>
-      <td data-label="Status">${mod ? `<button type="button" class="${esc(`btn ghost sm rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}" data-action="rb-status" data-id="${esc(r.id)}" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span>${esc(r.status)}<span class="sr-only">, change status of ${esc(r.title)}</span></button>`
-        : `<span class="${esc(`badge rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}"><span class="dot" aria-hidden="true"></span>${esc(r.status)}</span>`}</td>
+      <td data-label="Status">${statusCtl(r, mod)}</td>
       <td class="hide-sm" data-label="Owner">${esc(A.member(r.owner).name)}</td>
       <td><div class="act-row">
         <button type="button" class="icon-btn sm bare" data-action="rb-more" data-id="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title)}">${icon("more")}</button>
@@ -248,14 +281,125 @@
     const r = A.get("response", id);
     if (!r || !el || !A.ui.menu) return;
     const mod = A.can("edit", r), closed = isClosed(r);
+    // The side pane already shows the draft, so its menu leaves that entry out.
+    const inPane = !!(el.closest && el.closest(".rb-pane"));
     const items = [
-      { label: mod ? "Edit draft" : "Open draft", icon: "edit", onSelect: () => actions["rb-draft"](id, el) },
+      ...(inPane ? [] : [{ label: mod ? "Edit draft" : "Open draft", icon: "edit", onSelect: () => actions["rb-draft"](id, el) }]),
       { label: "Copy draft", icon: "copy", onSelect: () => actions["rb-copy"](id, el) }
     ];
     if (mod && !closed) items.push({ label: "Mark as sent", icon: "check", onSelect: () => actions["rb-sent"](id, el) });
     if (mod) items.push({ label: "Edit item", icon: "edit", onSelect: () => actions["rb-edit"](id, el) });
     if (A.can("delete", r)) items.push({ label: "Delete", icon: "trash", danger: true, onSelect: () => actions["rb-delete"](id, el) });
     A.ui.menu(el, items);
+  };
+
+  // ---------- two panes (wide screens): the queue as cards, and the selected item beside it ----------
+  const WIDE = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1100px)") : null;
+  const isWide = () => !!(WIDE && WIDE.matches);
+  if (WIDE && WIDE.addEventListener) WIDE.addEventListener("change", () => {
+    if (A.db && A.route() === "respond" && !A.$$("dialog[open]").length) A.render();
+  });
+  let selected = "", lastFilters = "";
+  /** Which item the side pane shows. The choice stays through redraws and saves, even when a new status takes the item out
+   *  of the list; it moves to the first item only when the filters change or the item is gone. */
+  const pickItem = (list, filters) => {
+    const inList = list.some(r => r.id === selected), known = !!selected && !!A.get("response", selected);
+    if (!inList && (!known || (lastFilters && filters !== lastFilters))) selected = list.length ? list[0].id : "";
+    lastFilters = filters;
+    return selected;
+  };
+  const statusCtl = (r, mod) => (mod ? `<button type="button" class="${esc(`btn ghost sm rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}" data-action="rb-status" data-id="${esc(r.id)}" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span>${esc(r.status)}<span class="sr-only">, change status of ${esc(r.title)}</span></button>`
+    : statusTag(r));
+  const statusTag = r => `<span class="${esc(`badge rb-st ${ST_CLASS[r.status] || ""}`)}" style="--st:${esc(ST_COLOR[r.status])}"><span class="dot" aria-hidden="true"></span>${esc(r.status)}</span>`;
+  const sentLine = r => (r.status === "Sent" && r.sentBy ? `Sent, recorded by ${r.sentBy}${A.isISO(r.sentOn) ? ` on ${A.fmtDate(r.sentOn)}` : ""}` : "");
+  const cardHTML = r => `<li class="rb-card clickable-card" data-id="${esc(r.id)}">
+      <div class="rb-card-row">${dueBadge(r)}<span class="rb-kind">${esc(r.kind)}</span></div>
+      <button type="button" class="title-btn card-open" data-action="rb-select" data-id="${esc(r.id)}" aria-current="${esc(String(r.id === selected))}" aria-controls="rb-pane">${esc(r.title)}</button>
+      <div class="rb-card-row"><span class="rb-card-org">${esc(r.org || A.member(r.owner).name)}</span><span class="rb-card-st">${unsaved(r) ? `<span class="rb-unsaved-tag">Not saved</span>` : ""}${statusTag(r)}</span></div></li>`;
+  // The linked pursuit's own match score. Left out while the company profile is empty, because the score means little then.
+  const matchHTML = p => {
+    const pr = A.db.profile || {}, set = ["naics", "setAsides", "vehicles"].some(k => pr[k] && pr[k].length);
+    if (!p || !p.score || !set) return "";
+    const s = A.score(p), factors = (s.factors || []).filter(f => f.key !== "setAside" || !A.setAsidesOn || A.setAsidesOn());
+    return `<section class="rb-match" aria-labelledby="rb-match-h"><h3 id="rb-match-h">Company profile match</h3>
+      <div class="rb-match-score">${A.ui.matchCell(p)}<div><strong>${esc(s.band.label)} fit</strong><span class="muted small">${esc(s.total)} of 100 points, from the linked pursuit</span></div></div>
+      ${factors.length ? `<ul class="rb-factors">${factors.map(f => { const full = f.points >= f.weight; return `<li class="${full ? "is-full" : f.points > 0 ? "is-part" : "is-none"}" title="${esc(f.reason)}">${full ? icon("check") : ""}${esc(f.label)} <span>${esc(f.points)} of ${esc(f.weight)}</span></li>`; }).join("")}</ul>` : ""}</section>`;
+  };
+  const paneHTML = r => {
+    const p = A.get("pursuit", r.pursuit), closed = isClosed(r), mod = A.can("edit", r), t = unsaved(r), late = countdown(r).level === "late";
+    const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const stale = t && t.from !== (r.draft || "");
+    return `<header class="rb-pane-head"><div class="grow">
+        <p class="rb-pane-kind">${esc([r.kind, r.org].filter(Boolean).join(" · "))}</p>
+        <h2 id="rb-pane-h" tabindex="-1">${esc(r.title)}</h2>
+        <p class="rb-pane-due">${dueBadge(r)}<span>${A.isDT(r.due) ? `${late ? "was due" : "due"} ${esc(A.fmtDT(r.due))}` : ""}</span></p></div>
+        <div class="rb-pane-acts">
+          ${mod && !closed ? `<button type="button" class="btn ghost" data-action="rb-skip" data-id="${esc(r.id)}">Skip</button>` : ""}
+          ${mod ? `<button type="button" class="btn ghost" data-action="rb-edit" data-id="${esc(r.id)}">${icon("edit")}Edit item</button>` : ""}
+          ${mod && !closed ? `<button type="button" class="btn" data-action="rb-sent" data-id="${esc(r.id)}">${icon("check")}Mark as sent</button>` : ""}
+          <button type="button" class="icon-btn" data-action="rb-more" data-id="${esc(r.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(r.title)}">${icon("more")}</button></div></header>
+      <div class="rb-pane-cols"><section aria-labelledby="rb-facts-h"><h3 id="rb-facts-h">Details</h3><dl class="rb-facts">
+        ${fact("Status", statusCtl(r, mod) + (sentLine(r) ? `<span class="muted small">${esc(sentLine(r))}</span>` : ""))}
+        ${fact("Owner", esc(A.member(r.owner).name))}
+        ${fact("Linked pursuit", p ? `<button type="button" class="link-btn" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>` : '<span class="muted">None</span>')}
+      </dl></section>${matchHTML(p)}</div>
+      <section class="rb-reply" aria-labelledby="rb-reply-h"><div class="rb-reply-head"><h3 id="rb-reply-h"><label for="rb-text">Draft reply</label></h3>
+          <span class="rb-reply-state" role="status" data-rb-state>${t ? "Changes not saved" : ""}</span>
+          ${mod ? `<button type="button" class="btn ghost sm" data-action="rb-discard" data-id="${esc(r.id)}"${t ? "" : " hidden"}>Discard changes</button>` : ""}
+          <button type="button" class="btn ghost sm" data-action="rb-copy" data-id="${esc(r.id)}">${icon("copy")}Copy</button>
+          ${mod ? `<button type="button" class="btn sm" data-action="rb-save" data-id="${esc(r.id)}"${t ? "" : " disabled"}>Save draft</button>` : ""}</div>
+        ${stale ? `<p class="rb-stale">${icon("info")}The saved draft changed after you started typing. Saving replaces it with yours.</p>` : ""}
+        <textarea id="rb-text" data-rb-text data-id="${esc(r.id)}" rows="14" maxlength="4000" aria-describedby="rb-text-help"${mod ? "" : " readonly"}>${esc(shownText(r))}</textarea></section>
+      <p class="rb-pane-note" id="rb-text-help">${esc(DRAFT_NOTE)} This app does not send anything.${mod ? " Clear the draft and save to get the template back." : " It is read-only for your role, and you can still copy it."}</p>`;
+  };
+  const drawPane = () => {
+    const pane = document.getElementById("rb-pane"), r = A.get("response", selected);
+    if (!pane) return;
+    pane.innerHTML = r ? paneHTML(r) : "";
+    A.$$('[data-action="rb-select"]').forEach(b => b.setAttribute("aria-current", String(b.dataset.id === selected)));
+  };
+  actions["rb-select"] = id => {
+    if (!A.get("response", id)) return;
+    selected = id;
+    drawPane();
+    const pane = document.getElementById("rb-pane");
+    if (pane) pane.scrollTop = 0;
+  };
+  /** Opens one item from another page: beside the queue on a wide screen, in the reply dialog on a narrow one. */
+  actions["rb-open"] = (id, el) => {
+    const r = A.get("response", id);
+    if (!r) return;
+    if (!isWide()) { actions["rb-draft"](id, el); return; }
+    selected = id;
+    lastFilters = "";
+    if (A.route() === "respond") A.render(); else location.hash = "#/respond";
+  };
+  actions["rb-save"] = id => { const r = A.get("response", id); if (r && unsaved(r)) saveDraft(id, shownText(r)); };
+  actions["rb-discard"] = id => {
+    dropTyped(id);
+    A.render();
+    const ta = document.getElementById("rb-text");
+    if (ta) ta.focus();
+  };
+  // Focus, caret and scroll place in the two panes, put back after a redraw.
+  const placeOf = el => {
+    const a = document.activeElement, pane = el.querySelector("#rb-pane"), top = pane ? pane.scrollTop : 0;
+    const inside = a && el.contains(a) && a.closest(".rb-split") ? a : null;
+    const text = inside && inside.matches("[data-rb-text]");
+    const box = el.querySelector("#rb-text");
+    return { top, height: box ? box.style.height : "", id: box ? box.dataset.id : "",
+      sel: !inside ? "" : text ? "[data-rb-text]" : inside.dataset.action ? `[data-action="${inside.dataset.action}"]` : "",
+      forId: inside ? inside.dataset.id || "" : "", range: text ? [inside.selectionStart, inside.selectionEnd, inside.scrollTop] : null };
+  };
+  const putBack = (el, was) => {
+    const pane = el.querySelector("#rb-pane"), box = el.querySelector("#rb-text");
+    if (!pane || !box) return;
+    if (box.dataset.id === was.id) { pane.scrollTop = was.top; box.style.height = was.height; }
+    if (!was.sel) return;
+    const target = A.$$(`.rb-split ${was.sel}`, el).find(x => (x.dataset.id || "") === was.forId);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (was.range) { target.setSelectionRange(was.range[0], was.range[1]); target.scrollTop = was.range[2]; }
   };
 
   // Due and overdue counts per type group; each count opens that group's view in the queue. Partner requests show when there are any.
@@ -295,6 +439,7 @@
   A.views.respond = {
     title: "Respond-by",
     render(el) {
+      const was = isWide() ? placeOf(el) : null;
       const open = responses().filter(r => !isClosed(r));
       // Three tiles by urgency. Each is a button that filters the queue to what it counts; pressing it again shows everything.
       const tilePressed = k => (k === "late" ? S.late : S.when === k);
@@ -393,18 +538,37 @@
         toolbar.dispatchEvent(new Event("filters-reset"));
         update();
       }));
+      const results = el.querySelector("#rb-results");
+      results.addEventListener("keydown", e => A.rowArrowKeys(e, results, '[data-action="rb-select"]', true));
+      results.addEventListener("input", e => {
+        const ta = e.target.closest("[data-rb-text]"), r = ta && A.get("response", ta.dataset.id);
+        if (!r) return;
+        keepTyped(r, ta.value);
+        const on = !!unsaved(r), state = results.querySelector("[data-rb-state]");
+        results.querySelector('[data-action="rb-save"]').disabled = !on;
+        results.querySelector('[data-action="rb-discard"]').hidden = !on;
+        if (state.textContent !== (on ? "Changes not saved" : "")) state.textContent = on ? "Changes not saved" : "";
+      });
       update();
+      if (was) putBack(el, was);
     },
     results(el) {
       const all = responses();
       const list = all.filter(r => rowMatch(r, S)).sort(bySoonest);
       el.querySelector("#rb-count").textContent = countLabel(list.length, all.length, "item");
       const box = el.querySelector("#rb-results");
+      const shown = pickItem(list, JSON.stringify(S));
       if (!list.length) {
         const filtered = S.owner || S.status || S.group || S.late || S.when;
         box.innerHTML = `<div class="card">${!all.length
           ? empty("timer", "No response items yet", "Add the next RFI, sources-sought notice, solicitation or partner request.", A.can("create") ? `<button type="button" class="btn" data-action="rb-new">${icon("plus")}New item</button>` : "")
           : filtered ? empty("filter", "No items match", "Try clearing a filter.") : empty("checkCircle", "All caught up", "Everything is sent or skipped. Open the Sent or Skipped tab to see them.")}</div>`;
+        return;
+      }
+      if (isWide()) {
+        box.innerHTML = `<div class="rb-split"><ul class="rb-cards" aria-label="Response items, soonest due first">${list.map(cardHTML).join("")}</ul>
+          <section class="rb-pane" id="rb-pane" aria-labelledby="rb-pane-h"></section></div>`;
+        if (shown) drawPane();
         return;
       }
       box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Response items, soonest due first. Select a title to open its draft reply.</caption><thead><tr><th scope="col">Item</th><th scope="col">Respond by</th><th scope="col">Status</th><th scope="col" class="hide-sm">Owner</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${list.map(itemHTML).join("")}</tbody></table></div>`;
