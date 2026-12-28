@@ -35,7 +35,8 @@
       footer: `<button type="button" class="btn ghost" data-copy>${icon("copy")}Copy</button><button type="button" class="btn" data-close>I saved them</button>`,
       onMount: dlg => {
         A.$("[data-copy]", dlg).addEventListener("click", async e => {
-          try { await navigator.clipboard.writeText(codes.join("\n")); e.currentTarget.textContent = "Copied"; } catch (err) { A.toast("Select the codes and copy them."); }
+          const btn = e.currentTarget;
+          try { await navigator.clipboard.writeText(codes.join("\n")); btn.textContent = "Copied"; } catch (err) { A.toast("Select the codes and copy them."); }
         });
       }
     });
@@ -58,12 +59,12 @@
       box.innerHTML = `
         <section class="card sec-card" aria-labelledby="acct-mfa-h"><div class="card-head"><h2 id="acct-mfa-h">Two-step sign-in (MFA)</h2>
           ${mfa.enabled ? A.ui.tag("On", { tone: "ok" }) : A.ui.tag(mfa.required ? "Required" : "Off", { tone: mfa.required ? "warn" : "neutral" })}</div>
-          ${mfa.enabled
+          <div class="sec-lead"><span class="sec-ic${mfa.enabled ? " is-on" : ""}" aria-hidden="true">${icon("lock")}</span><div>${mfa.enabled
             ? `<p class="small">An authenticator app is set up${mfa.enabledAt ? ` since ${esc(when(mfa.enabledAt))}` : ""}. You have ${esc(A.plural(mfa.recoveryCodesLeft, "recovery code"))} left.</p>
                <div class="sec-row"><button type="button" class="btn ghost sm" data-acct="regen">Make new recovery codes</button>${mfa.required ? "" : `<button type="button" class="btn danger-ghost sm" data-acct="disable">Turn off</button>`}</div>
                ${mfa.required ? `<p class="small muted">Your organization requires two-step sign-in, so it cannot be turned off. If you lose your device, use a recovery code or ask an Admin to reset it.</p>` : ""}`
             : `<p class="small">Use an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password and others) to make a code each time you sign in with your password.</p>
-               <div class="sec-row"><button type="button" class="btn sm" data-acct="setup">${icon("lock")}Set up MFA</button></div>`}
+               <div class="sec-row"><button type="button" class="btn sm" data-acct="setup">${icon("lock")}Set up MFA</button></div>`}</div></div>
           <div id="acct-mfa-flow"></div>
         </section>
         ${s.hasPassword ? `<section class="card sec-card" aria-labelledby="acct-pw-h"><div class="card-head"><h2 id="acct-pw-h">Password</h2></div>
@@ -105,15 +106,15 @@
       const on = (k, fn) => { const b = A.$(`[data-acct="${k}"]`, box); if (b) b.addEventListener("click", fn); };
 
       on("setup", async e => {
-        busy(e.currentTarget, true);
+        const start = e.currentTarget; // null once the request has been awaited
+        busy(start, true);
         let p;
-        try { p = await A.api("POST", "/api/account/mfa/setup"); } catch (err) { A.toast(err.message); busy(e.currentTarget, false); return; }
-        e.currentTarget.hidden = true;
+        try { p = await A.api("POST", "/api/account/mfa/setup"); } catch (err) { A.toast(err.message); busy(start, false); return; }
+        start.hidden = true;
         flow.innerHTML = `<form class="form" id="acct-mfa-confirm" novalidate><div class="form-summary" role="alert" hidden></div>
-            <p class="small">1. Scan this code with your authenticator app.</p>
-            <img class="mfa-qr" src="${esc(p.qr)}" alt="QR code for your authenticator app" width="200" height="200">
-            <p class="small muted">Can't scan? Enter this key: <code class="mfa-secret">${esc(p.secret.replace(/(.{4})/g, "$1 ").trim())}</code></p>
-            <p class="small">2. Enter the code the app shows.</p>
+            <div class="mfa-setup"><img class="mfa-qr" src="${esc(p.qr)}" alt="QR code for your authenticator app" width="200" height="200">
+              <ol class="num-steps"><li>Open your authenticator app.</li><li>Scan this QR code with it.</li><li>Enter the code the app shows.</li></ol></div>
+            <p class="small mfa-key">Can't scan? Enter this key: <code class="mfa-secret">${esc(p.secret.replace(/(.{4})/g, "$1 ").trim())}</code></p>
             ${codeField("acct-mfa-code")}
             <div class="sec-row"><button type="submit" class="btn sm">Turn on MFA</button><button type="button" class="btn ghost sm" data-cancel>Cancel</button></div></form>`;
         const f = A.$("#acct-mfa-confirm", flow);
