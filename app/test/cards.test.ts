@@ -49,7 +49,7 @@ test("overlay CSS keeps inner controls clickable and shows hover and focus state
 });
 
 test("contacts table rows open the record; the name is a real button and row controls keep their own clicks", () => {
-  assert.ok(client.includes('<tr class="row-link" data-id="${esc(c.id)}"><td><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">'));
+  assert.ok(client.includes('<tr class="row-link" data-id="${esc(c.id)}"><td><div class="cell-main">${tintedAvatar(c.name)}<div><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">'));
   assert.ok(client.includes('const ROW_SKIP = "a, button, input, select, textarea, label, summary, [data-stop-card]"'));
   assert.ok(client.includes('actions["open-contact"]') && client.includes('data-action="new-contact"'));
   assert.ok(client.includes("/api/activity?entity=contact&entityId="), "record dialog loads its own activity");

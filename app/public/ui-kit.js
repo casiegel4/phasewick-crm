@@ -393,9 +393,9 @@
     return n + (typeof d === "number" && d >= 0 && d <= within ? 1 : 0);
   }, 0);
   ui.laneSummary = (due, within = 7) => `${num(due)} due in ${num(within)} days`;
-  // { name, count, due (number, or null to leave the summary line out) } -> sticky lane header markup.
-  ui.laneHead = o => `<header class="col-head"><div class="col-title"><span class="dot" aria-hidden="true"></span><h2>${esc(o.name)}</h2><span class="n">${esc(num(o.count))}<span class="sr-only"> ${esc(o.count === 1 ? "pursuit" : "pursuits")}</span></span></div>` +
-    `${o.due == null ? "" : `<p class="col-sum">${esc(ui.laneSummary(o.due))}</p>`}</header>`;
+  // { name, count, due (number, or null to leave it out), value? (money text), actionHtml? } -> sticky lane header markup.
+  ui.laneHead = o => `<header class="col-head"><div class="col-title"><span class="dot" aria-hidden="true"></span><h2>${esc(o.name)}</h2><span class="n">${esc(num(o.count))}<span class="sr-only"> ${esc(o.count === 1 ? "pursuit" : "pursuits")}</span></span>${o.actionHtml || ""}</div>` +
+    `${o.due == null && !o.value ? "" : `<p class="col-sum">${esc([o.value, o.due == null ? "" : ui.laneSummary(o.due)].filter(Boolean).join(" · "))}</p>`}</header>`;
   ui.laneLabel = o => `${o.name}, ${num(o.count)} ${o.count === 1 ? "pursuit" : "pursuits"}${o.due == null ? "" : `, ${ui.laneSummary(o.due)}`}`;
 
   /* ---------- preview panel actions (4.7): Open record always; Edit, Move and Delete only when the caller allows them ---------- */

@@ -39,6 +39,7 @@ function renderContactsList(contacts: Rec[], clientsEnabled: boolean) {
   const deps = {
     A, esc, icon: (n: string) => `<svg data-i="${n}"></svg>`,
     empty: (_ic: string, title: string, text: string, btn = "") => `<div class="empty"><strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`,
+    tintedAvatar: () => "", listCopy: () => "",
     countLabel: (n: number, tot: number, w: string) => `${n} of ${tot} ${w}s`,
     cfHeads: () => "", cfCells: () => "", cfSearchText: () => [] as string[], cfMatches: () => true,
     S

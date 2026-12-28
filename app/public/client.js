@@ -33,6 +33,12 @@
   const roleBadge = p => p.role === "Prime" ? `<span class="badge b-blue">Prime</span>`
     : `<span class="badge b-purple">Sub${p.prime && partnerName(p.prime) ? " to " + esc(partnerName(p.prime)) : ""}</span>`;
   const avatar = id => { const m = A.member(id); return `<span class="avatar" title="${esc(m.name)}" aria-hidden="true">${esc(A.initials(m.name))}</span><span class="sr-only">Owner ${esc(m.name)}</span>`; };
+  // Initials for the lists and the board. The tint comes from the name, so one person or company keeps one color.
+  const tintedAvatar = (name, cls = "") => {
+    const tint = Array.from(String(name || "")).reduce((n, c) => n + c.charCodeAt(0), 0) % 5 + 1;
+    return `<span class="${esc(`avatar tint-${tint}${cls ? ` ${cls}` : ""}`)}" title="${esc(name)}" aria-hidden="true">${esc(A.initials(name))}</span>`;
+  };
+  const listCopy = (value, what, who) => `<button type="button" class="icon-btn sm bare cell-copy" data-action="copy-value" data-copy="${esc(value)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()} for ${who}`)}" title="Copy">${icon("copy")}</button>`;
   // Color-tiered deadline urgency classifier (shared by dueHTML, when and key-dates countdown pills).
   const dueTier = n => (n < 0 ? "overdue" : n <= 1 ? "urgent" : n <= 7 ? "soon" : n <= 14 ? "upcoming" : "calm");
   A.dueTier = dueTier;
@@ -321,17 +327,30 @@
   A.listMatch = A.listMatch || {};
   A.listMatch.pursuits = pursuitMatches;
 
-  // Compact board card (spec 4.3). The whole card still opens the preview through the title button's overlay; the footer holds two
-  // quick actions, Preview and Move. Move keeps its A.can("edit") gate, and so does dragging.
-  const pcard = p => `<article class="pcard bcard clickable-card${p.priority === "High" && A.isOpen(p) ? " prio-high" : ""}"${A.can("edit", p) ? ' draggable="true"' : ""} data-id="${esc(p.id)}" style="--stage:${esc(A.STAGE_COLOR[p.stage])}">
-      <button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>
-      <div class="agency">${esc(p.agency)}${p.solicitation ? " · " + esc(p.solicitation) : ""}</div>
-      ${hasPhase(p) ? `<div class="pcard-phase" title="${esc(phaseTitle(p))}">${icon("clock")}${esc(p.phase.label)}</div>` : ""}
-      <div class="badges">${scoreBadge(p)}${roleBadge(p)}${A.db && A.db.clientsEnabled && p.client_name ? `<span class="badge client-chip">${esc(p.client_name)}</span>` : ""}${SA() && p.setAside ? `<span class="badge">${esc(p.setAside)}</span>` : ""}${p.bid === "Pending" && A.isOpen(p) ? '<span class="badge b-amber">Bid decision pending</span>' : ""}${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}</div>
-      <div class="foot"><div class="left">${avatar(p.owner)}${dueHTML(p)}</div>
+  // Board card: match ring, title and agency, then value and owner, a few chips and the due date. The whole card opens the
+  // preview through the title button's overlay, whose tooltip holds the details that do not fit. Preview and Move show on hover
+  // or focus. Move and dragging need edit rights.
+  const pcardTip = p => {
+    const s = A.score(p);
+    return [p.title, p.solicitation ? `Solicitation ${p.solicitation}` : "", hasPhase(p) ? `${phaseTitle(p)} (${A.plural(p.phase.days, "day")})` : "", scoreTip(s, s.band.label.toLowerCase())].filter(Boolean).join("\n");
+  };
+  const pcard = p => {
+    const facts = [p.role === "Sub" && partnerName(p.prime) ? `Sub to ${partnerName(p.prime)}` : p.role, SA() && p.setAside !== "Not applicable" ? p.setAside : ""].filter(Boolean);
+    const valued = p.valuation && !p.valuation.placeholder, owner = A.member(p.owner).name;
+    const chips = `${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}${A.db && A.db.clientsEnabled && p.client_name ? `<span class="badge client-chip">${esc(p.client_name)}</span>` : ""}${p.probability && p.probability.pwinSource !== "stage" ? `<span class="badge">${esc(`Pwin ${p.probability.pwin}%`)}</span>` : ""}${p.bid === "Pending" && A.isOpen(p) ? '<span class="badge">Bid decision pending</span>' : ""}`;
+    return `<article class="pcard bcard clickable-card${p.priority === "High" && A.isOpen(p) ? " prio-high" : ""}"${A.can("edit", p) ? ' draggable="true"' : ""} data-id="${esc(p.id)}">
+      <div class="pcard-top">${matchCell(p)}<div class="pcard-id"><button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(pcardTip(p))}">${esc(p.title)}</button>
+        <div class="agency">${esc(p.agency)}</div></div></div>
+      <div class="pcard-money"><span class="${valued ? "pcard-value" : "muted"}">${valued ? esc(A.money(p.valuation.value)) : "Not valued"}</span>${tintedAvatar(owner)}<span class="sr-only">Owner ${esc(owner)}</span></div>
+      ${facts.length ? `<div class="pcard-facts">${esc(facts.join(" · "))}</div>` : ""}
+      ${chips ? `<div class="badges">${chips}</div>` : ""}
+      <div class="foot">${dueCell(p)}
         <div class="bcard-actions" data-stop-card><button type="button" class="icon-btn sm bare" data-action="open-pursuit" data-id="${esc(p.id)}" aria-label="Preview ${esc(p.title)}" title="Preview">${icon("panelRight")}</button>
         ${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="move-pursuit" data-id="${esc(p.id)}" aria-label="Move ${esc(p.title)} to another stage" title="Move to stage">${icon("move")}</button>` : ""}</div></div>
     </article>`;
+  };
+  // The money a lane adds up to; pursuits without a value do not count.
+  const laneValue = cards => cards.reduce((n, p) => n + (p.valuation && !p.valuation.placeholder ? Number(p.valuation.value) || 0 : 0), 0);
   // Cards that count as "due in 7 days" in a lane: open, not yet submitted or pending award, with a real due date.
   const laneDaysLeft = p => (A.isISO(p.due) && countsDown(p) ? A.daysFrom(p.due) : null);
 
@@ -534,15 +553,16 @@
     const rows = dated.map((p, i) => {
       const due = A.utc(p.due), a = scale.pct(starts[i]), b = scale.pct(due), late = countsDown(p) && due < today;
       const award = A.isISO(p.awardDate) && A.utc(p.awardDate) > due ? scale.pct(A.utc(p.awardDate)) : null;
-      const tone = late ? "gt-late" : countsDown(p) ? "rm-warn" : "gt-quiet";
+      const mark = late ? "gt-late" : countsDown(p) ? "is-due" : A.isOpen(p) ? "is-in" : "gt-quiet";
       return {
-        labelHtml: `<span class="gt-text"><button type="button" class="gt-link" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><span class="gt-sub">${esc(p.agency)}</span></span>`,
-        metaHtml: A.ui.stageDot(p.stage),
-        trackHtml: `<span class="gt-bar gt-thin ${esc(tone)}" style="${esc(`left:${a}%;width:${Math.max(0.4, b - a)}%`)}"></span>${award === null ? "" : `<span class="gt-wait" style="${esc(`left:${b}%;width:${award - b}%`)}"></span><span class="gt-mark is-award gt-quiet" style="${esc(`left:${award}%`)}" title="${esc(`Expected award ${A.fmtLong(p.awardDate)}`)}"></span>`}<span class="gt-mark ${esc(tone)}" style="${esc(`left:${b}%`)}" title="${esc(`Response due ${A.fmtLong(p.due)}`)}"></span>` +
-          `<span class="gt-date ${b > 86 ? "is-before" : "is-after"}" style="${esc(b > 86 ? `right:${Math.round((100 - b) * 100) / 100}%` : `left:${b}%`)}">${esc(`${countsDown(p) ? "Due" : `${p.stage}, due`} ${A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {})}${late ? `, ${A.plural(-A.daysFrom(p.due), "day")} late` : ""}`)}</span>`
+        labelHtml: `${matchCell(p)}<span class="gt-text"><button type="button" class="gt-link" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><span class="gt-sub">${esc([p.stage, p.agency].filter(Boolean).join(" · "))}</span></span>`,
+        trackHtml: `<span class="gt-bar gt-thin" data-stage="${esc(p.stage)}" style="${esc(`left:${a}%;width:${Math.max(0.4, b - a)}%`)}"></span>${award === null ? "" : `<span class="gt-wait" style="${esc(`left:${b}%;width:${award - b}%`)}"></span><span class="gt-mark is-award gt-quiet" style="${esc(`left:${award}%`)}" title="${esc(`Expected award ${A.fmtLong(p.awardDate)}`)}"></span>`}<span class="gt-mark ${esc(mark)}" style="${esc(`left:${b}%`)}" title="${esc(`Response due ${A.fmtLong(p.due)}`)}"></span>` +
+          `<span class="gt-date ${b > 86 ? "is-before" : "is-after"}" style="${esc(b > 86 ? `right:${Math.round((100 - b) * 100) / 100}%` : `left:${b}%`)}">${esc(`Due ${A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {})}${late ? `, ${A.plural(-A.daysFrom(p.due), "day")} late` : ""}`)}</span>`
       };
     });
-    return `<div class="card rm-timeline-card">${A.charts.timeline({ scale, todayMs: today, label: "Pursuit", meta: "Stage", caption: "Pursuits by response due date", groups: [{ rows }] })}</div>${undated ? `<p class="small muted note-gap">${esc(`${A.plural(undated, "pursuit")} with no due date ${undated === 1 ? "is" : "are"} not drawn.`)}</p>` : ""}`;
+    const has = f => dated.some(f), mark = (cls, text) => `<li><span class="gt-mark ${esc(cls)}" aria-hidden="true"></span>${esc(text)}</li>`;
+    const legend = `<ul class="pl-legend" aria-label="What the colors and marks mean">${A.STAGES.filter(s => has(p => p.stage === s)).map(s => `<li><span class="pl-swatch" data-stage="${esc(s)}" aria-hidden="true"></span>${esc(s)}</li>`).join("")}${has(p => countsDown(p) && A.utc(p.due) >= today) ? mark("is-due", "Response due") : ""}${has(p => countsDown(p) && A.utc(p.due) < today) ? mark("gt-late", "Late") : ""}${has(p => A.isOpen(p) && !countsDown(p)) ? mark("is-in", "Response is in") : ""}${has(p => A.isISO(p.awardDate) && p.awardDate > p.due) ? mark("is-award gt-quiet", "Expected award") : ""}<li><span class="pl-today" aria-hidden="true"></span>Today</li></ul>`;
+    return `<div class="card rm-timeline-card pl-timeline">${A.charts.timeline({ scale, todayMs: today, label: "Pursuit", caption: "Pursuits by response due date", groups: [{ rows }] })}</div>${legend}${undated ? `<p class="small muted note-gap">${esc(`${A.plural(undated, "pursuit")} with no due date ${undated === 1 ? "is" : "are"} not drawn.`)}</p>` : ""}`;
   };
 
   A.views.pipeline = {
@@ -564,7 +584,7 @@
         <div class="page-head"><div><h1>Pursuits</h1><p data-pipe-sum></p></div>
           <div class="actions">
             ${A.db && A.db.clientsEnabled ? `<a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>` : ""}
-            ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export</button>` : ""}
+            ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export${icon("chevronDown")}</button>` : ""}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : ""}
           </div></div>
         ${readOnlyNote()}
@@ -659,10 +679,12 @@
           const fKey = A.user && A.user.id != null ? `bd-pipe-funnel:${A.user.id}` : "";
           let fOpen = false;
           try { fOpen = !!fKey && localStorage.getItem(fKey) === "1"; } catch (e) { fOpen = false; }
+          // Lane headers already show each stage's count and value, so the plain board leaves the strip out.
+          const lanes = pipeMode() === "board" && !(A.db.clientsEnabled && st.groupByClient);
           const openN = fStages.filter(s => s.open).reduce((sum, s) => sum + s.count, 0);
           const openVal = fStages.filter(s => s.open).reduce((sum, s) => sum + s.value, 0);
           const strip = fStages.filter(s => s.open || s.count).map(s => `<li><span class="pipe-strip-k">${esc(s.stage)}</span><span class="pipe-strip-v">${esc(A.fmtNum(s.count))}<small>${esc(s.value > 0 ? A.charts.compactMoney(s.value) : "")}</small></span></li>`).join("");
-          funnelHost.innerHTML = `<details class="card pipe-funnel-card"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum"><ul class="pipe-strip" aria-label="${esc(`Pursuits by stage: ${A.plural(openN, "open pursuit")}${openVal > 0 ? `, ${A.charts.compactMoney(openVal)}` : ""}`)}">${strip}</ul><span class="pipe-funnel-more">Funnel${icon("chevronDown")}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
+          funnelHost.innerHTML = `<details class="card pipe-funnel-card${lanes ? " is-plain" : ""}"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum">${lanes ? "" : `<ul class="pipe-strip" aria-label="${esc(`Pursuits by stage: ${A.plural(openN, "open pursuit")}${openVal > 0 ? `, ${A.charts.compactMoney(openVal)}` : ""}`)}">${strip}</ul>`}<span class="pipe-funnel-more">${lanes ? "Stage funnel" : "Funnel"}${icon("chevronDown")}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
           const det = funnelHost.querySelector("details");
           if (det && fKey) det.addEventListener("toggle", () => { try { localStorage.setItem(fKey, det.open ? "1" : "0"); } catch (e) { /* private mode */ } });
         }
@@ -687,7 +709,7 @@
             <td data-label="Stage"${hasPhase(p) ? ` title="${esc(`${phaseTitle(p)} (${A.plural(p.phase.days, "day")})`)}"` : ""}>${A.ui.stageDot(p.stage)}</td><td data-label="Due">${dueCell(p)}</td>
             <td class="num" data-label="${esc(VL())}">${p.valuation && !p.valuation.placeholder ? esc(A.money(p.valuation.value)) : `<span class="muted">Not valued</span>`}</td>
             <td class="hide-sm" data-label="Role and route"${cellTip("Role and route", roleRoute)}>${esc(roleRoute)}</td>
-            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td class="hide-sm" data-label="Owner">${esc(A.member(p.owner).name)}</td><td class="num" data-label="Match">${matchCell(p)}</td>${cfCells("pursuits", p)}</tr>`;
+            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td class="hide-sm" data-label="Owner"${cellTip("Owner", A.member(p.owner).name)}><span class="cell-owner">${tintedAvatar(A.member(p.owner).name, "xs")}<span>${esc(A.member(p.owner).name)}</span></span></td><td class="num" data-label="Match">${matchCell(p)}</td>${cfCells("pursuits", p)}</tr>`;
           }).join("")}
           </tbody></table></div>`;
         applyPipeColsAttr(box, loadPipeCols());
@@ -702,10 +724,12 @@
         bindDnD(box);
         return;
       }
-      box.innerHTML = `<div class="board-wrap"><div class="board">${stages.map(s => {
+      const jump = `<div class="board-jump" role="group" aria-label="Go to a stage">${stages.map((s, i) => `<button type="button" data-go-stage="${esc(s)}" aria-pressed="${esc(i === 0)}">${esc(s)} <span class="n">${esc(A.fmtNum(list.filter(p => p.stage === s).length))}</span></button>`).join("")}</div>`;
+      box.innerHTML = `${jump}<div class="board-wrap"><div class="board">${stages.map(s => {
         const stageList = list.filter(p => p.stage === s);
         const cards = A.db && A.db.clientsEnabled && A.clients && A.clients.sortMainColumn ? A.clients.sortMainColumn(s, stageList) : stageList.sort(A.byDate("due"));
-        const head = { name: s, count: cards.length, due: A.OPEN.includes(s) ? A.ui.dueSoon(cards, laneDaysLeft) : null };
+        const head = { name: s, count: cards.length, due: A.OPEN.includes(s) ? A.ui.dueSoon(cards, laneDaysLeft) : null, value: laneValue(cards) ? A.charts.compactMoney(laneValue(cards)) : "",
+          actionHtml: A.can("create") && A.OPEN.includes(s) ? `<button type="button" class="icon-btn sm bare" data-action="new-pursuit" data-stage="${esc(s)}" aria-label="${esc(`New pursuit in ${s}`)}" title="${esc(`New pursuit in ${s}`)}">${icon("plus")}</button>` : "" };
         return `<section class="col lane" data-stage="${esc(s)}" style="--stage:${esc(A.STAGE_COLOR[s])}" aria-label="${esc(A.ui.laneLabel(head))}">
           ${A.ui.laneHead(head)}
           <div class="col-body lane-body">${cards.map(pcard).join("") || `<div class="col-empty">${filtered ? "No matches" : "No pursuits in this stage"}</div>`}</div>
@@ -716,6 +740,8 @@
     }
   };
 
+  // The stage in view on a phone, kept so a move or a refresh does not jump back to the first one.
+  let boardAt = "";
   // Edge fades and a small caption show only while the board has columns off screen.
   function bindBoardScroll(box) {
     const wrap = $(".board-wrap", box), board = $(".board", box), hint = $(".board-scroll-hint", box);
@@ -726,9 +752,25 @@
       wrap.classList.toggle("can-right", over && board.scrollLeft + board.clientWidth < board.scrollWidth - 2);
       hint.hidden = !over;
     };
-    board.addEventListener("scroll", sync, { passive: true });
+    // On a phone one stage fills the screen, and the buttons above the board go to a stage and mark the one in view.
+    const jump = $(".board-jump", box), lanes = $$(".lane", board);
+    const mark = () => {
+      if (!jump || !jump.offsetParent) return;
+      const at = lanes.reduce((a, b) => (Math.abs(b.offsetLeft - board.scrollLeft) < Math.abs(a.offsetLeft - board.scrollLeft) ? b : a));
+      if (boardAt === at.dataset.stage && jump.dataset.at === boardAt) return;
+      boardAt = jump.dataset.at = at.dataset.stage;
+      $$("[data-go-stage]", jump).forEach(b => {
+        const on = b.dataset.goStage === boardAt;
+        b.setAttribute("aria-pressed", String(on));
+        if (on) jump.scrollLeft = b.offsetLeft - 16;
+      });
+    };
+    const go = stage => { const l = lanes.find(x => x.dataset.stage === stage); if (l) board.scrollLeft = l.offsetLeft; };
+    if (jump) jump.addEventListener("click", e => { const b = e.target.closest("[data-go-stage]"); if (b) go(b.dataset.goStage); });
+    if (jump && jump.offsetParent && boardAt) go(boardAt);
+    board.addEventListener("scroll", () => { sync(); mark(); }, { passive: true });
     window.addEventListener("resize", sync);
-    sync();
+    sync(); mark();
   }
 
   function bindDnD(box) {
@@ -1043,7 +1085,7 @@
     }
     A.ui.menu(btn, items);
   };
-  actions["new-pursuit"] = () => pursuitForm(null);
+  actions["new-pursuit"] = (_id, el) => A.openPursuitForm(null, el && el.dataset && el.dataset.stage ? { stage: el.dataset.stage } : null);
   actions["edit-pursuit"] = id => pursuitForm(A.get("pursuit", id));
   actions["delete-pursuit"] = id => {
     const p = A.get("pursuit", id);
@@ -1394,7 +1436,7 @@
       // Sections are the type views. Subcontracts (Sub) show Requested support where the others show Capabilities; the consortium
       // section shows Date joined and Consortium owner in place of the teaming agreement and NDA, and names link to official websites.
       const section = st.type === "Consortium" ? "consortium" : st.type === "Sub" ? "sub" : "";
-      const chips = items => { const more = items.slice(3); return `<div class="tags-cell">${items.slice(0, 3).map(c => `<span class="chip">${esc(c)}</span>`).join("")}${more.length ? `<span class="chip" title="${esc(more.join(", "))}">+${esc(A.fmtNum(more.length))}</span>` : ""}</div>`; };
+      const capsText = items => { const more = items.slice(3); return `<span class="cell-caps">${esc(items.slice(0, 3).join(", "))}${more.length ? ` <span class="muted" title="${esc(more.join(", "))}">${esc(`and ${A.fmtNum(more.length)} more`)}</span>` : ""}</span>`; };
       // FOR-28 PC2: hide empty Capabilities / Requested support columns.
       const showCaps = section === "sub"
         ? list.some(p => (p.requestedSupport || []).length)
@@ -1408,18 +1450,18 @@
         const name = site ? webLink(p.website, p.name) : `<button type="button" class="title-btn" data-action="open-partner" data-id="${esc(p.id)}">${esc(p.name)}</button>`;
         const below = site ? `<div class="line2"><button type="button" class="link-btn small" data-action="open-partner" data-id="${esc(p.id)}">Open record<span class="sr-only"> for ${esc(p.name)}</span></button></div>`
           : section !== "consortium" && A.isHttpUrl(p.sharepoint) ? `<div class="line2 sp-line">${spLink(p.sharepoint, "Partnership folder")}</div>` : "";
-        return `<td><div class="cell-main"><span class="avatar" aria-hidden="true">${esc(A.initials(p.name))}</span><div>${name}${below}${sub ? `<div class="line2">${sub}</div>` : ""}</div></div></td>`;
+        return `<td><div class="cell-main">${tintedAvatar(p.name, "sq")}<div>${name}${below}${sub ? `<div class="line2">${sub}</div>` : ""}</div></div></td>`;
       };
       box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners. Select a name to open ${section === "consortium" ? "the consortium's official website; Open record opens the partner record" : "the partner record"}.</caption><thead><tr>${heads}<th scope="col" class="hide-sm num">Pursued together</th><th scope="col" class="hide-sm num">Open pursuits</th>${cfHeads("partners")}<th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map(p => {
           const n = partnerPursuits(p.id).filter(A.isOpen).length, joint = p.jointPursuits || 0;
           const capsCell = !showCaps ? "" : (section === "sub"
-            ? `<td class="hide-sm" data-label="Requested support">${(p.requestedSupport || []).length ? chips(p.requestedSupport) : '<span class="muted">Not set</span>'}</td>`
-            : `<td class="hide-sm" data-label="Capabilities">${(p.caps || []).length ? chips(p.caps) : '<span class="muted">Not set</span>'}</td>`);
+            ? `<td class="hide-sm" data-label="Requested support">${(p.requestedSupport || []).length ? capsText(p.requestedSupport) : '<span class="muted">Not set</span>'}</td>`
+            : `<td class="hide-sm" data-label="Capabilities">${(p.caps || []).length ? capsText(p.caps) : '<span class="muted">Not set</span>'}</td>`);
           const cells = section === "consortium"
             ? `<td data-label="Consortium type">${p.consortiumType ? esc(p.consortiumType) : '<span class="muted">Not set</span>'}</td><td class="nowrap" data-label="Date joined">${A.isISO(p.dateJoined) ? `<span title="${esc(A.fmtLong(p.dateJoined))}">${esc(A.fmtDate(p.dateJoined))}</span>` : '<span class="muted">Not set</span>'}</td>
               <td class="hide-sm" data-label="Consortium owner">${p.consortiumOwner ? esc(p.consortiumOwner) : '<span class="muted">Not set</span>'}</td>${capsCell}`
-            : `<td data-label="Type">${A.ui.tag(p.type, { plain: true })}</td><td data-label="Teaming agreement">${agrCell(p.ta, TA_TONE[p.ta], p.taExpires)}</td><td class="hide-sm" data-label="NDA">${agrCell(p.nda, NDA_TONE[p.nda], p.ndaExpires)}</td>${capsCell}`;
+            : `<td data-label="Type"><span class="${esc(`type-pill is-${p.type.toLowerCase()}`)}">${esc(p.type)}</span></td><td data-label="Teaming agreement">${agrCell(p.ta, TA_TONE[p.ta], p.taExpires)}</td><td class="hide-sm" data-label="NDA">${agrCell(p.nda, NDA_TONE[p.nda], p.ndaExpires)}</td>${capsCell}`;
           const act = `<td class="act"><div class="act-row">${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="edit-partner" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.name)}" title="Edit">${icon("edit")}</button>` : ""}${A.can("delete", p) ? `<button type="button" class="icon-btn sm bare" data-action="delete-partner" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}" title="Delete">${icon("trash")}</button>` : ""}</div></td>`;
           return `<tr class="row-link" data-id="${esc(p.id)}">${nameCell(p)}${cells}
           <td class="hide-sm num" data-label="Pursued together"><span title="${esc(`${A.plural(joint, "pursuit")} with us, open or closed (No-bid not counted)`)}">${esc(A.fmtNum(joint))}</span></td>
@@ -1598,9 +1640,9 @@
       const showOwner = list.some(c => !!c.owner);
       const showClient = clientsOnList && list.some(c => c.client_id != null);
       box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Contacts. Select a name to open the contact record.</caption><thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Type</th><th scope="col" class="hide-sm">Email</th><th scope="col" class="hide-sm">Phone</th>${showOwner ? '<th scope="col" class="hide-sm">Owner</th>' : ""}${showClient ? '<th scope="col" class="hide-sm">Client</th>' : ""}${cfHeads("contacts")}<th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
-        ${list.map(c => `<tr class="row-link" data-id="${esc(c.id)}"><td><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">${esc(c.name)}</button><div class="line2">${esc(c.role)}${c.importBatchId ? ' · <span class="badge b-purple">Imported</span>' : ""}${A.db && A.db.linkedinImport && c.linkedinUrl ? ` · <a class="li-list-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${c.name} on LinkedIn`)}" title="LinkedIn">${icon("external")}LinkedIn</a>` : ""}</div></td>
-          <td data-label="Organization">${esc(c.org)}${c.division ? `<div class="line2">${esc(c.division)}</div>` : ""}</td><td data-label="Type">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}</td><td class="hide-sm" data-label="Email">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
-          <td class="hide-sm nowrap" data-label="Phone">${esc(c.phone)}</td>${showOwner ? `<td class="hide-sm" data-label="Owner">${c.owner ? esc(A.member(c.owner).name) : ""}</td>` : ""}${showClient ? `<td class="hide-sm" data-label="Client">${c.client_id ? `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` : ""}</td>` : ""}${cfCells("contacts", c)}
+        ${list.map(c => `<tr class="row-link" data-id="${esc(c.id)}"><td><div class="cell-main">${tintedAvatar(c.name)}<div><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">${esc(c.name)}</button><div class="line2">${esc(c.role)}${c.importBatchId ? ' · <span class="badge b-purple">Imported</span>' : ""}${A.db && A.db.linkedinImport && c.linkedinUrl ? ` · <a class="li-list-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${c.name} on LinkedIn`)}" title="LinkedIn">${icon("external")}LinkedIn</a>` : ""}</div></div></div></td>
+          <td data-label="Organization">${esc(c.org)}${c.division ? `<div class="line2">${esc(c.division)}</div>` : ""}</td><td data-label="Type"><span class="${esc(`type-pill is-${String(c.kind).toLowerCase()}`)}">${esc(c.kind)}</span></td><td class="hide-sm" data-label="Email">${c.email ? `<span class="cell-copyable"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${listCopy(c.email, "Email", c.name)}</span>` : ""}</td>
+          <td class="hide-sm nowrap" data-label="Phone">${c.phone ? `<span class="cell-copyable">${esc(c.phone)}${listCopy(c.phone, "Phone", c.name)}</span>` : ""}</td>${showOwner ? `<td class="hide-sm" data-label="Owner">${c.owner ? esc(A.member(c.owner).name) : ""}</td>` : ""}${showClient ? `<td class="hide-sm" data-label="Client">${c.client_id ? `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` : ""}</td>` : ""}${cfCells("contacts", c)}
           <td class="act">${A.can("delete", c) ? `<button type="button" class="icon-btn sm bare" data-action="delete-contact" data-id="${esc(c.id)}" aria-label="Delete ${esc(c.name)}" title="Delete">${icon("trash")}</button>` : ""}${A.can("edit", c) ? `<button type="button" class="icon-btn sm bare" data-action="edit-contact" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}" title="Edit">${icon("edit")}</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>`;
     }
