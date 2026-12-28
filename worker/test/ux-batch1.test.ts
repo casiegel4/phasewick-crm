@@ -23,7 +23,7 @@ test("G2: the Worker renders the one-line footer and the About and privacy text 
   assert.ok(!page.includes("OneDrive"));
   assert.ok(!page.includes("{{"));
   const demo = renderPage("index.html", { appName: "Phasewick", demoMode: true, publicUrl: "" });
-  assert.ok(demo.includes(`<footer class="footer">Phasewick · Phase 1, fictional data. <button`));
+  assert.ok(demo.includes(`<footer class="footer">Phasewick · <button`));
   assert.ok(demo.includes("sample-badge"));
   const live = renderPage("index.html", { appName: "Phasewick", demoMode: false, publicUrl: "" });
   assert.doesNotMatch(live, /sample-badge|fictional/);

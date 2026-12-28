@@ -13,10 +13,7 @@ export type HtmlPage = (typeof HTML_PAGES)[number];
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const DEMO_FOOTER = `<p class="small muted demo-footer">Demo on fictional data</p>`;
 const SAMPLE_BADGE = `<span class="sample-badge" title="Every name, agency, partner and number here is made up"><span class="sb-text">Sample<span class="sb-more"> data</span></span></span>`;
-const SAMPLE_FOOTNOTE = `<p class="foot-note"><span class="sample-badge" title="Every name, agency, partner and number here is made up">Sample data</span> Phase 1 runs on fictional data only. Do not enter real records.</p>`;
-const LOGIN_SAMPLE_NOTE = `<p class="small muted"><span class="sample-badge">Sample data</span> Phase 1 uses fictional data only.</p>`;
 // Short content hash per public file, recomputed only when the file's mtime or size changes.
 const versions = new Map<string, { key: string; v: string }>();
 // A file not in app/public may be a brand layer's (BrandLayer.publicDir), served at the same root URL.
@@ -45,8 +42,8 @@ export function versionPublicAssets(html: string): string {
   return versionAssets(html);
 }
 
-/** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{DEMO_FOOTER}}, {{SAMPLE_BADGE}}, {{SAMPLE_FOOTNOTE}} and
- *  {{LOGIN_SAMPLE_NOTE}} placeholders in a public HTML page and adds ?v=<hash> to its scripts and styles. */
+/** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{SAMPLE_BADGE}} and {{LOGIN_NOTICE}} placeholders in a
+ *  public HTML page and adds ?v=<hash> to its scripts and styles. */
 export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled">>): string {
   const html = fs.readFileSync(path.join(PUBLIC_DIR, page), "utf8");
   // One pass: a value that itself contains a placeholder (an APP_NAME of "{{PUBLIC_URL}}") is never expanded again.
@@ -56,14 +53,10 @@ export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "dem
     "{{APP_WORDMARK}}": () => wordmarkHtml(config.appName),
     "{{APP_NAME}}": () => escapeHtml(config.appName),
     "{{PUBLIC_URL}}": () => escapeHtml(config.publicUrl),
-    "{{DEMO_FOOTER}}": () => (config.demoMode ? DEMO_FOOTER : ""),
-    // Sample-data markers and the footer "fictional data" claim: shown only in demo mode (DEMO_MODE=1).
+    // The account menu's Sample data badge: shown only in demo mode (DEMO_MODE=1).
     "{{SAMPLE_BADGE}}": () => (notices ? SAMPLE_BADGE : ""),
-    "{{SAMPLE_FOOTNOTE}}": () => (notices ? SAMPLE_FOOTNOTE : ""),
-    "{{LOGIN_SAMPLE_NOTE}}": () => (notices ? LOGIN_SAMPLE_NOTE : ""),
     // LOGIN_NOTICE (or the default CUI notice in CUI mode): plain text, escaped, line breaks kept.
     "{{LOGIN_NOTICE}}": () => (config.loginNotice ? `<div class="auth-notice" role="note">${config.loginNotice.split("\n").filter(Boolean).map(l => `<p>${escapeHtml(l)}</p>`).join("")}</div>` : ""),
-    "{{FOOTER_DATA_NOTE}}": () => (notices ? " · Phase 1, fictional data." : " ·"),
   };
   // The Ask AI drawer script is only served on installs with AI_ASSISTANT_ENABLED, so other installs get today's index.html byte for byte.
   const withAssistant = page === "index.html" && config.aiAssistantEnabled
@@ -82,7 +75,7 @@ export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "dem
   const layer = brandLayerFor(config);
   const withBrandLayer = layer && layer.renderPage ? layer.renderPage(page, withWelcome, config) : withWelcome;
   const rendered = versionAssets(withBrandLayer).replace(
-    /\{\{(?:APP_NAME|APP_WORDMARK|PUBLIC_URL|DEMO_FOOTER|SAMPLE_BADGE|SAMPLE_FOOTNOTE|LOGIN_SAMPLE_NOTE|LOGIN_NOTICE|FOOTER_DATA_NOTE)\}\}/g,
+    /\{\{(?:APP_NAME|APP_WORDMARK|PUBLIC_URL|SAMPLE_BADGE|LOGIN_NOTICE)\}\}/g,
     m => values[m]()
   );
   return rendered;

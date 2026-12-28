@@ -159,7 +159,7 @@ test("public HTML pages build no markup from data", () => {
     const html = read(f);
     assert.ok(!/\$\{|innerHTML|document\.write|\son[a-z]+\s*=/i.test(html), `${f} has no inline script sinks or handlers`);
     const holes = html.match(/\{\{\w+\}\}/g) || [];
-    for (const h of holes) assert.ok(["{{APP_NAME}}", "{{APP_WORDMARK}}", "{{PUBLIC_URL}}", "{{DEMO_FOOTER}}", "{{SAMPLE_BADGE}}", "{{SAMPLE_FOOTNOTE}}", "{{LOGIN_SAMPLE_NOTE}}", "{{LOGIN_NOTICE}}", "{{FOOTER_DATA_NOTE}}"].includes(h), `${f}: ${h} is filled (escaped) by src/pages.ts`);
+    for (const h of holes) assert.ok(["{{APP_NAME}}", "{{APP_WORDMARK}}", "{{PUBLIC_URL}}", "{{SAMPLE_BADGE}}", "{{LOGIN_NOTICE}}"].includes(h), `${f}: ${h} is filled (escaped) by src/pages.ts`);
   }
 });
 

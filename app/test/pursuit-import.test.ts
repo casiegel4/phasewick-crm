@@ -3,10 +3,13 @@
 // activity log, and undo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { ADMIN, activity, addUser, login, setup } from "./helpers.js";
 import { crc32 } from "../src/export-writers.js";
 import { parseXlsx } from "../src/xlsx.js";
+import { APP_ROOT } from "../src/config.js";
 
 /** Builds a real deflated (method 8) .xlsx buffer with sharedStrings.xml and styles.xml (date cell). */
 function buildDeflatedXlsx(): Uint8Array {
@@ -251,4 +254,9 @@ test("xlsx import preview keeps historical error messages for bomb/corrupt input
   const badMethod = await preview(zipWithEntry({ method: 99 }));
   assert.equal(badMethod.statusCode, 400);
   assert.equal(badMethod.json().error, "Unsupported .xlsx compression method (99).");
+});
+
+test("the browser knows every permission the server sends, so none is hidden from someone who has it", () => {
+  const keys = (file: string, re: RegExp) => JSON.parse(`[${re.exec(fs.readFileSync(path.join(APP_ROOT, file), "utf8"))![1]}]`);
+  assert.deepEqual(keys("public/core.js", /const CAP_KEYS = \[(.*?)\];/), keys("src/permissions.ts", /const CAPABILITIES = \[(.*?)\] as const/));
 });

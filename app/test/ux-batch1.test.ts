@@ -75,7 +75,7 @@ const field = (name: string, value = "") => Object.assign(new FakeEl("input"), {
 test("G2: the footer is one short line with an About and privacy link; the full text is kept in a template and opens in a dialog", () => {
   const html = read("index.html");
   const footer = /<footer class="footer">([\s\S]*?)<\/footer>/.exec(html)?.[1] ?? "";
-  assert.equal(footer, `{{APP_NAME}}{{FOOTER_DATA_NOTE}} <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy</button>`);
+  assert.equal(footer, `{{APP_NAME}} · <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy</button>`);
   assert.match(html, /<template id="about-privacy-tpl"><p class="about-privacy-text">\{\{APP_NAME\}\} makes no outside calls unless an Admin enables AI help, which sends pasted notice text or pursuit details to Anthropic or OpenRouter\. With a SAM\.gov key set, it also pulls public notices from SAM\.gov\.<\/p><\/template>/);
   assert.match(html, /data-action="about-privacy" data-about-link>About and privacy<\/button>/, "classic account menu");
   const client = read("client.js");
