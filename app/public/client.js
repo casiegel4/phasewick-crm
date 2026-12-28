@@ -110,33 +110,25 @@
   const spLink = (url, label = "SharePoint folder") => (A.isHttpUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(label)}</a>` : "");
   // The server's valuation (src/pipeline.ts): a $1 placeholder reads "Not valued", never as money.
   const valueText = v => (v.placeholder ? "Not valued" : A.money(v.value));
-  // Match score on a record: a horizontal meter (0 to 100, with the Fair and Strong lines marked) and a table of the
-  // factors that add up to it, each with its points, a small bar and the reason.
+  // Match score on a record: the score as a large ring, then each factor that adds up to it with its points, a bar and the reason.
   const whyScore = p => {
     const s = A.score(p);
     const tip = scoreTip(s, s.band.label.toLowerCase());
     const sparse = profileSparse();
     const factors = (s.factors || []).filter(f => SA() || f.key !== "setAside");
     const total = Math.max(0, Math.min(100, Number(s.total) || 0));
-    const tone = scoreRingTone(s, sparse);
-    const meter = `<div class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${esc(total)}" aria-label="${esc(`Match score ${total} of 100`)}">
-        <span class="${esc(`score-meter-fill score-meter-${tone}`)}" style="width:${esc(`${total}%`)}"></span><span class="score-meter-tick" style="left:60%" aria-hidden="true"></span><span class="score-meter-tick" style="left:80%" aria-hidden="true"></span></div>
-      <div class="score-meter-scale" aria-hidden="true"><span>0</span><span class="score-meter-at" style="left:60%">Fair 60</span><span class="score-meter-at" style="left:80%">Strong 80</span><span>100</span></div>`;
     const rows = factors.map(f => {
-      const share = f.weight ? f.points / f.weight : 0;
-      const dotCls = share >= 1 ? "is-ok" : share > 0 ? "is-warn" : "is-muted";
-      return `<tr><th scope="row"><span class="why-lbl"><span class="${esc(`why-factor-dot ${dotCls}`)}" aria-hidden="true"></span>${esc(f.label)}</span><span class="why-reason">${esc(f.reason)}</span></th>
-          <td class="why-bar-cell"><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--w:${esc(share * 100)}%;--bar:${share >= 1 ? "var(--c5)" : share > 0 ? "var(--c4)" : "var(--c6)"}"></span></span></td>
-          <td class="num why-pts">${esc(f.points)}<span class="muted"> / ${esc(f.weight)}</span></td></tr>`;
+      const share = f.weight ? Math.max(0, Math.min(1, f.points / f.weight)) : 0;
+      return `<li class="${share >= 1 ? "is-full" : share > 0 ? "is-part" : "is-none"}"><div class="why-f-top"><span class="why-f-name">${esc(f.label)}</span><span class="why-pts">${esc(f.points)} / ${esc(f.weight)}<span class="sr-only"> points</span></span></div>
+          <span class="why-f-bar" aria-hidden="true"><span style="width:${esc(Math.round(share * 100))}%"></span></span>
+          <p class="why-reason">${esc(f.reason)}</p></li>`;
     }).join("");
     return `<div class="why">
-      <div class="why-head"><div class="grow"><div class="why-total-line"><strong class="${esc(`why-num ${scoreToneCls(s)}`)}">${esc(total)}</strong><span class="muted"> / 100</span>
-          <span class="why-band">${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}</span>
-          <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button></div>
-        ${meter}${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}</div></div>
-      ${factors.length ? `<table class="why-table"><caption class="sr-only">How the match score adds up</caption>
-        <thead><tr><th scope="col">Factor</th><th scope="col"><span class="sr-only">Share of the factor's points</span></th><th scope="col" class="num">Points</th></tr></thead>
-        <tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th><td></td><td class="num why-pts">${esc(total)}<span class="muted"> / 100</span></td></tr></tfoot></table>` : ""}
+      <div class="why-top">${A.ui.scoreRing(total)}
+        <div class="grow"><span class="why-band">${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}</span><p class="small muted">${esc(total)} of 100 points</p></div>
+        <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button></div>
+      ${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}
+      ${factors.length ? `<ul class="why-factors" aria-label="How the match score adds up">${rows}</ul>` : ""}
       <div class="why-foot"><button type="button" class="btn ghost sm" data-action="edit-profile">${icon("sliders")}Our profile</button></div></div>`;
   };
   const empty = (ic, title, text, btn = "", sm) => `<div class="empty ${sm ? "sm" : ""}">${sm ? "" : `<div class="empty-icon">${icon(ic)}</div>`}<strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`;
@@ -3265,9 +3257,8 @@
   A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
   // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after
   //      Overview), activityHtml (leave out for no Activity tab), rightHtml }
-  // Two columns: the title and the tabbed sections on the left, and a right rail with the key facts (leftHtml), then
-  // rightHtml (team, contacts) and the small Ask AI box
-  // (AI_ASSISTANT_ENABLED) at the end.
+  // The title and the tabs run across the page. Under them, the open section on the left and a side column with leftHtml,
+  // rightHtml and the small Ask AI box (AI_ASSISTANT_ENABLED) at the end.
   const askBox = (kind, id) => (A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? A.aiAssistant.boxHtml(kind, id) : "");
   const recordPage = o => {
     const extra = (o.tabs || []).concat(o.activityHtml != null ? [{ key: "activity", label: "Activity", html: o.activityHtml }] : []);
@@ -3276,9 +3267,9 @@
       tabs: [{ key: "overview", label: "Overview", panel: "rec-overview" }].concat(extra.map(t => ({ key: t.key, label: t.label, count: t.count, panel: `rec-${t.key}` }))) })}</div>` : "";
     const panel = (key, html) => `<div class="rec-panel" id="rec-${esc(key)}"${hasTabs ? ` role="tabpanel" aria-labelledby="rec-tabs-${esc(key)}"` : ""}${key === tab ? "" : " hidden"}>${html}</div>`;
     return `<div class="record-grid" data-kind="${esc(o.kind)}">
-      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}</div>
-      <div class="rec-main">${tabs}${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
-      <aside class="rec-right" aria-label="Key facts">${o.leftHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
+      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}${tabs}</div>
+      <div class="rec-main">${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
+      <aside class="rec-right" aria-label="Summary">${o.leftHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
   };
   const bindRecord = (el, kind, id, onTab) => {
     A.ui.bindCards(el);
@@ -3347,11 +3338,20 @@
     }).join("");
     return `<section class="card rec-schedule" id="rec-dates" aria-labelledby="rec-dates-h"><div class="sch-head"><h2 id="rec-dates-h">Schedule</h2>${canEdit && set.length < SCHEDULE.length ? `<button type="button" class="link-btn small" data-action="edit-pursuit" data-id="${esc(p.id)}">${set.length ? "Add the missing dates" : "Add dates"}</button>` : ""}</div><ol class="sch">${steps}</ol></section>`;
   };
-  // The four numbers people look for first, beside the title.
-  const recNumbers = p => {
-    const v = p.valuation, held = !v || v.placeholder;
-    const cells = [["Value", v ? valueText(v) : "Not valued"], ["Weighted", held ? "–" : A.fmtMoney(p.weightedValue || 0)], ["Pwin", pwinText(p).split(" ")[0] || "–"], ["Match", `${A.score(p).total}`]];
-    return `<dl class="rec-nums">${cells.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>`;
+  // The numbers people look for first, in one row under the stage steps. A missing Q&A cutoff links to the form for editors.
+  const recNumbers = (p, canEdit) => {
+    const v = p.valuation, held = !v || v.placeholder, pr = p.probability || {};
+    const rel = iso => { const n = A.daysFrom(iso); return n < 0 ? `${A.plural(-n, "day")} late` : n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${A.plural(n, "day")}`; };
+    const hasDue = A.isISO(p.due), days = hasDue && countsDown(p) ? A.daysFrom(p.due) : null, hasQa = A.isISO(p.qaCutoff);
+    const cells = [
+      { k: "Value", v: v ? valueText(v) : "Not valued", hint: esc(held ? (p.totalValue ? `${VL()} ${A.money(p.totalValue)}, not counted` : "Not counted") : `${A.fmtMoney(p.weightedValue || 0)} weighted`) },
+      { k: "Pwin", v: pwinText(p).split(" ")[0] || "Not set", hint: pr.pwinSource === "stage" ? "Stage default" : "" },
+      { k: "Pgo", v: pgoText(p).split(" ")[0] || "Not set", hint: pr.pgoSource === "default" ? "Default" : "" },
+      { k: "Due date", v: hasDue ? A.fmtDay(p.due) : "Not set", hint: days == null ? (hasDue && A.isOpen(p) ? "Response in" : "") : esc(rel(p.due)), cls: days == null ? "" : days < 0 ? "is-late" : days <= 7 ? "is-soon" : "" },
+      { k: "Q&A cutoff", v: hasQa ? A.fmtDay(p.qaCutoff) : "Not set", hint: hasQa ? (A.isOpen(p) ? (A.daysFrom(p.qaCutoff) < 0 ? "Passed" : esc(rel(p.qaCutoff))) : "")
+        : canEdit && A.isOpen(p) ? `<button type="button" class="link-btn" data-action="edit-pursuit" data-id="${esc(p.id)}">Add a date<span class="sr-only"> for the Q&amp;A cutoff</span></button>` : "" }
+    ];
+    return `<dl class="rec-nums">${cells.map(c => `<div${c.cls ? ` class="${esc(c.cls)}"` : ""}><dt>${esc(c.k)}</dt><dd>${esc(c.v)}</dd>${c.hint ? `<dd class="rec-num-hint">${c.hint}</dd>` : ""}</div>`).join("")}</dl>`;
   };
 
   // The open stages in order with this pursuit's place marked. Only while it is open; a closed one shows its outcome instead.
@@ -3359,6 +3359,15 @@
     const at = (A.OPEN || []).indexOf(p.stage);
     if (at < 0) return "";
     return `<ol class="rec-path" aria-label="Pipeline stage">${A.OPEN.map((s, i) => `<li class="${i < at ? "is-done" : i === at ? "is-now" : "is-next"}"${i === at ? ' aria-current="step"' : ""}>${i < at ? icon("check") : ""}<span>${esc(s)}</span></li>`).join("")}</ol>`;
+  };
+
+  const copyBtn = (v, what) => `<button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(v)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()}`)}" title="Copy">${icon("copy")}</button>`;
+  // What partner pa brings to pursuit x (one of their capabilities or free text), with an optional write-up link.
+  const contribCell = (pa, x, canEdit) => {
+    if (x.stage === "No-bid") return `<span class="muted small">Not pursued</span>`;
+    const c = (pa.contributions || {})[x.id], edit = canEdit ? `<button type="button" class="icon-btn sm bare" data-action="edit-contribution" data-id="${esc(pa.id)}" data-pursuit="${esc(x.id)}" aria-label="${esc(`${c ? "Edit" : "Add"} the capability ${pa.name} contributed to ${x.title}`)}" title="${c ? "Edit" : "Add"}">${icon(c ? "edit" : "plus")}</button>` : "";
+    const body = c ? `${c.capability ? `<span class="chip">${esc(c.capability)}</span>` : ""}${A.isHttpUrl(c.writeup) ? `<a class="contrib-link small" href="${esc(c.writeup)}" target="_blank" rel="noopener noreferrer">${icon("doc")}Technical write-up</a>` : ""}` : canEdit ? `<span class="not-set">Not set</span>` : `<span class="muted small">None recorded</span>`;
+    return `<div class="contrib-cell"><div class="grow">${body}</div>${edit}</div>`;
   };
 
   A.views.pursuit = {
@@ -3371,14 +3380,17 @@
       const team = [p.prime].concat(p.partners).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
       const contacts = (p.contacts || []).map(id => A.get("contact", id) || { id, name: "", removed: true });
       const primeName = p.role === "Sub" && p.prime ? partnerName(p.prime) : "";
-      const titleHtml = `${recNumbers(p)}<h1 class="rec-name" id="rec-name">${esc(p.title)}</h1>${p.agency ? `<p class="rec-sub">${esc(p.agency)}</p>` : ""}
-        <p class="rec-facts">${A.ui.stageDot(p.stage)}${p.phase && p.phase.days != null ? `<span class="muted" title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}<span>${esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub")}</span><span>${dueCell(p)}</span>${p.source === "SAM.gov" ? `<span class="muted">Imported from SAM.gov</span>` : ""}</p>
-        ${stagePath(p)}
-        ${p.solicitation ? `<p class="rec-ident"><span class="muted">Solicitation</span> <span class="mono">${esc(p.solicitation)}</span><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(p.solicitation)}" data-what="Solicitation number" aria-label="Copy solicitation number" title="Copy">${icon("copy")}</button></p>` : ""}
-        ${p.sharepoint ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint)}</p>` : ""}
+      const sub = [p.agency ? esc(p.agency) : "", esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub"),
+        p.solicitation ? `<span class="rec-sol"><span class="sr-only">Solicitation </span>${esc(p.solicitation)}${copyBtn(p.solicitation, "Solicitation number")}</span>` : ""].filter(Boolean).join("<span>·</span>");
+      const path = stagePath(p), at = (A.OPEN || []).indexOf(p.stage);
+      const titleHtml = `<div class="rec-top"><div class="grow"><h1 class="rec-name" id="rec-name">${esc(p.title)}</h1><p class="rec-sub">${sub}</p></div>
+        <span class="rec-fit">${matchCell(p)}</span>
         ${recActions("Pursuit actions", [canEdit ? recAct("edit-pursuit", p.id, "edit", "Edit") : "", canEdit ? recAct("move-pursuit", p.id, "move", "Move stage") : "",
           recAiMenuBtn(p.id),
-          canDel ? recDelete("delete-pursuit", p.id, "Delete") : ""])}`;
+          canDel ? recDelete("delete-pursuit", p.id, "Delete") : ""])}</div>
+        ${path}
+        <p class="rec-facts"><span class="rec-stage">${A.ui.stageDot(p.stage)}</span>${p.phase && p.phase.days != null ? `<span title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}${path ? `<span class="rec-step-n" aria-hidden="true">Stage ${esc(at + 1)} of ${esc(A.OPEN.length)}</span>` : ""}${p.sharepoint ? `<span class="rec-sp">${spLink(p.sharepoint)}</span>` : ""}${p.source === "SAM.gov" ? "<span>Imported from SAM.gov</span>" : ""}</p>
+        ${recNumbers(p, canEdit)}`;
       const about = A.ui.props([
         { label: "Agency", html: esc(p.agency) }, { label: "Office or sub-agency", html: esc(p.office) }, { label: "Solicitation", html: esc(p.solicitation) }, { label: "NAICS", html: esc(p.naics) },
         { label: "PSC", html: esc(p.psc) },
@@ -3388,23 +3400,34 @@
         { label: "Vehicle", html: esc(p.vehicle) }, { label: "Owner", html: p.owner ? esc(A.member(p.owner).name) : "" }, { label: "Priority", html: esc(p.priority) },
         { label: "Bid decision", html: p.bid ? esc(p.bid) + (p.bidReason ? `<span class="prop-more">${esc(p.bidReason)}</span>` : "") : "" }
       ], A.db && A.db.clientsEnabled && A.clients ? [{ label: "Client", html: A.clients.pursuitClientControl(p, canEdit) }] : [], (p.source ? [{ label: "Source", html: sourceHTML(p) }] : [])), { editable: canEdit, emptyMode: "toggle" });
-      const teamRows = team.length ? `<ul class="rows mini-rows">${team.map(t => {
+      const editLinks = canEdit ? `<button type="button" class="btn ghost sm" data-action="edit-pursuit" data-id="${esc(p.id)}">${icon("edit")}Edit list</button>` : "";
+      const teamTable = team.length ? `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners on ${esc(p.title)} and what each one brings</caption>
+        <thead><tr><th scope="col">Partner</th><th scope="col">Their role</th><th scope="col">Capability contributed</th><th scope="col">Agreement</th><th scope="col">NDA</th></tr></thead><tbody>${team.map(t => {
         const pa = A.get("partner", t);
-        return `<li><span class="avatar sq" aria-hidden="true">${esc(A.initials(pa ? pa.name : "?"))}</span><div class="grow">${pa ? recLink("partner", pa.id, pa.name) : '<span class="muted">Removed partner</span>'}
-          <div class="line2">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</div></div>${pa ? A.ui.tag(pa.type, { plain: true }) : ""}</li>`;
-      }).join("")}</ul>` : `<p class="muted small">No teaming partners yet.</p>`;
-      const contactRows = contacts.length ? `<ul class="rows mini-rows">${contacts.map(c => `<li><span class="avatar" aria-hidden="true">${esc(A.initials(c.name || "?"))}</span><div class="grow">${c.removed ? '<span class="muted">Removed contact</span>' : recLink("contact", c.id, c.name)}
-          ${c.role || c.org ? `<div class="line2">${esc([c.role, c.org].filter(Boolean).join(" · "))}</div>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted small">No contacts linked.</p>`;
+        if (!pa) return `<tr><td><span class="muted">Removed partner</span></td><td data-label="Their role">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</td><td></td><td></td><td></td></tr>`;
+        const mc = mainContact(pa), cons = isConsortium(pa);
+        return `<tr><td>${recLink("partner", pa.id, pa.name)}${mc && mc.name ? `<div class="line2">${esc(mc.name)}</div>` : ""}</td><td data-label="Their role">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</td>
+          <td data-label="Capability contributed">${contribCell(pa, p, A.can("edit", pa))}</td>
+          <td data-label="Agreement">${cons || !pa.ta ? "" : A.ui.tag(pa.ta, { tone: TA_TONE[pa.ta] })}</td><td data-label="NDA">${cons || !pa.nda ? "" : A.ui.tag(pa.nda, { tone: NDA_TONE[pa.nda] })}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted small">No teaming partners yet.</p>`;
+      const contactTable = contacts.length ? `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Contacts linked to ${esc(p.title)}</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Email and phone</th></tr></thead><tbody>${contacts.map(c => {
+        if (c.removed) return `<tr><td><span class="muted">Removed contact</span></td><td></td><td></td></tr>`;
+        const tel = telHref(c.phone);
+        return `<tr><td><div class="cell-main"><span class="avatar" aria-hidden="true">${esc(A.initials(c.name || "?"))}</span><div>${recLink("contact", c.id, c.name)}${c.role ? `<div class="line2">${esc(c.role)}</div>` : ""}</div></div></td>
+          <td data-label="Organization">${esc(c.org || "")}</td>
+          <td data-label="Email and phone">${c.email ? `<div class="rec-reach"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</div>` : ""}${c.phone ? `<div class="line2">${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}</div>` : ""}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted small">No contacts linked.</p>`;
       el.innerHTML = recordPage({
         kind: "pursuit", id: p.id, titleHtml,
-        noteHtml: (canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role.")) + recSchedule(p, canEdit),
-        leftHtml: recCard("rec-about", "Key facts", about) + recCapture(p, canEdit) + cfCard("pursuit", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
-        overviewHtml: `${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}
-          ${p.valuation ? recFinancial(p, canEdit) : ""}
-          <div class="rec-scores">${recCard("rec-score", "Match score", whyScore(p))}${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
-        tabs: A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : [],
+        noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role."),
+        overviewHtml: `${recSchedule(p, canEdit)}${recCard("rec-about", "Key facts", about)}
+          ${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}
+          ${p.valuation ? recFinancial(p, canEdit) : ""}${recCapture(p, canEdit)}${cfCard("pursuit", p, canEdit)}${p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""}${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
+        tabs: (A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : []).concat([{ key: "people", label: "Partners and contacts", count: team.length + contacts.length,
+          html: recCard("rec-team", "Partner contributions", teamTable, { sub: A.plural(team.length, "partner"), actionsHtml: editLinks }) + recCard("rec-contacts", "Contacts", contactTable, { sub: A.plural(contacts.length, "contact"), actionsHtml: editLinks }) }]),
         activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." })),
-        rightHtml: recCard("rec-team", "Team", teamRows, { sub: A.plural(team.length, "partner") }) + recCard("rec-contacts", "Contacts", contactRows, { sub: A.plural(contacts.length, "contact") })
+        leftHtml: recCard("rec-score", "Match score", whyScore(p)) + recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })
       });
       bindRecord(el, "pursuit", p.id, key => { if (key === "proposal" && A.loadPursuitProposals) A.loadPursuitProposals(el, p); });
       if (A.db && A.db.clientsEnabled && A.clients && A.clients.bindPursuitClientControl) A.clients.bindPursuitClientControl(el);
@@ -3421,15 +3444,15 @@
       document.title = `${p.name} · ${APP_NAME}`;
       const canEdit = A.can("edit", p), canDel = A.can("delete", p), mc = mainContact(p), cons = isConsortium(p);
       const opps = partnerPursuits(p.id).sort((a, b) => (A.isOpen(b) - A.isOpen(a)) || A.byDate("due")(a, b));
-      const joint = p.jointPursuits != null ? p.jointPursuits : opps.filter(x => x.stage !== "No-bid").length, won = opps.filter(x => x.stage === "Won").length, contribs = p.contributions || {};
+      const joint = p.jointPursuits != null ? p.jointPursuits : opps.filter(x => x.stage !== "No-bid").length, wins = opps.filter(x => x.stage === "Won"), won = wins.length, contribs = p.contributions || {};
       const links = [p.sharepoint && A.isHttpUrl(p.sharepoint) ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint, "Partnership folder in SharePoint")}</p>` : "",
         cons && A.isHttpUrl(p.website) ? `<p class="rec-ident rec-web">${webLink(p.website, "Official website")}</p>` : ""].join("");
-      const titleHtml = `<div class="rec-head"><span class="avatar sq lg" aria-hidden="true">${esc(A.initials(p.name))}</span><h1 class="rec-name" id="rec-name">${esc(p.name)}</h1></div>
-        ${links ? `<div class="rec-links">${links}</div>` : ""}
-        <div class="badges rec-tags">${A.ui.tag(p.type, { plain: true })}${cons ? (p.consortiumType ? A.ui.tag(p.consortiumType, { tone: "info" }) : "") : `${A.ui.tag(`TA: ${p.ta}`, { tone: TA_TONE[p.ta] })}${A.ui.tag(`NDA: ${p.nda}`, { tone: NDA_TONE[p.nda] })}`}</div>
-        ${cons ? "" : partnerQuick(p, "rec-quick")}
-        ${recActions("Partner actions", [canEdit ? recAct("edit-partner", p.id, "edit", "Edit") : "",
-          canDel ? recMore("delete-partner", p.id, "Delete partner") : ""])}`;
+      const mail = mc && mc.email ? mc.email : "";
+      const titleHtml = `<div class="rec-top"><div class="rec-head grow"><span class="avatar sq lg" aria-hidden="true">${esc(A.initials(p.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(p.name)}</h1>
+          <div class="badges rec-tags">${p.uei ? `<span class="rec-uei">UEI ${esc(p.uei)}</span>` : ""}${A.ui.tag(p.type, { plain: true })}${cons ? (p.consortiumType ? A.ui.tag(p.consortiumType, { tone: "info" }) : "") : `${A.ui.tag(`TA: ${p.ta}`, { tone: TA_TONE[p.ta] })}${A.ui.tag(`NDA: ${p.nda}`, { tone: NDA_TONE[p.nda] })}`}</div></div></div>
+        ${recActions("Partner actions", [mail ? recLinkAct(`mailto:${mail}`, "mail", "Email") : "", canEdit ? recAct("edit-partner", p.id, "edit", "Edit") : "",
+          canDel ? recMore("delete-partner", p.id, "Delete partner") : ""])}</div>
+        ${links ? `<div class="rec-links">${links}</div>` : ""}`;
       const chipList = items => (items && items.length ? `<span class="chip-list">${items.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</span>` : "");
       const about = A.ui.props([
         { label: "UEI", html: esc(p.uei), copy: p.uei },
@@ -3440,40 +3463,32 @@
       ], { editable: canEdit });
       // Teaming agreement and NDA, each with its expiration or renewal date in the same box. Consortia show their own fields instead.
       const agrBox = (label, status, tone, iso) => `<div class="agr-box"><div class="agr-top"><span class="agr-lbl">${esc(label)}</span>${A.ui.tag(status, { tone })}</div>
-        <div class="agr-date">${A.isISO(iso) ? `<span class="muted">Expires or renews</span><strong>${esc(A.fmtLong(iso))}</strong>${expiryLine(iso, true)}` : `<span class="not-set">No expiration date</span>`}</div></div>`;
+        <div class="agr-date">${A.isISO(iso) ? `<span class="muted">Expires or renews <strong>${esc(A.fmtLong(iso))}</strong></span>${expiryLine(iso, true)}` : `<span class="not-set">No expiration date</span>`}</div></div>`;
       const agreements = cons
         ? recCard("rec-cons", "Consortium", A.ui.props([
           { label: "Consortium name", html: esc(p.name) }, { label: "Consortium type", html: esc(p.consortiumType) },
           { label: "Date joined", html: A.isISO(p.dateJoined) ? esc(A.fmtLong(p.dateJoined)) : "" }, { label: "Consortium owner", html: esc(p.consortiumOwner) },
           { label: "Official website", html: webLink(p.website, "Open website") }], { editable: canEdit }))
-        : recCard("rec-agr", "Agreements", `<div class="agr-grid">${agrBox("Teaming agreement", p.ta, TA_TONE[p.ta], p.taExpires)}${agrBox("NDA", p.nda, NDA_TONE[p.nda], p.ndaExpires)}</div>
+        : recCard("rec-agr", "Agreements", `<div class="agr-grid">${agrBox("Teaming agreement", p.ta, TA_TONE[p.ta], p.taExpires)}${agrBox("NDA", p.nda, NDA_TONE[p.nda], p.ndaExpires)}</div>${partnerQuick(p, "rec-quick")}
           <p class="small muted agr-note">A follow-up is added to Follow-ups due ${esc(A.plural(reminderLead(), "day"))} before an agreement expires.</p>`);
-      // Capability contributed to each joint pursuit (one of their capabilities or free text), with an optional write-up link.
-      const contribCell = x => {
-        if (x.stage === "No-bid") return `<span class="muted small">Not pursued</span>`;
-        const c = contribs[x.id], edit = canEdit ? `<button type="button" class="icon-btn sm bare" data-action="edit-contribution" data-id="${esc(p.id)}" data-pursuit="${esc(x.id)}" aria-label="${esc(`${c ? "Edit" : "Add"} the capability ${p.name} contributed to ${x.title}`)}" title="${c ? "Edit" : "Add"}">${icon(c ? "edit" : "plus")}</button>` : "";
-        const body = c ? `${c.capability ? `<span class="chip">${esc(c.capability)}</span>` : ""}${A.isHttpUrl(c.writeup) ? `<a class="contrib-link small" href="${esc(c.writeup)}" target="_blank" rel="noopener noreferrer">${icon("doc")}Technical write-up</a>` : ""}` : canEdit ? `<span class="not-set">Not set</span>` : `<span class="muted small">None recorded</span>`;
-        return `<div class="contrib-cell"><div class="grow">${body}</div>${edit}</div>`;
-      };
       const table = opps.length ? `<div class="table-wrap table-card rec-table"><table><caption class="sr-only">Pursuits with ${esc(p.name)}, open ones first, by due date, with the capability they contributed</caption>
         <thead><tr><th scope="col">Pursuit</th><th scope="col">Their role</th><th scope="col">Capability contributed</th><th scope="col" class="hide-sm rec-ag">Agency</th><th scope="col">Due</th><th scope="col">Match</th><th scope="col">Stage</th></tr></thead><tbody>
         ${opps.map(x => `<tr${A.isOpen(x) ? "" : ' class="closed"'}><td>${recLink("pursuit", x.id, x.title)}<div class="line2 rec-agency">${esc(x.agency)}</div></td><td>${x.prime === p.id ? "They are prime" : "Teaming partner"}</td>
-          <td>${contribCell(x)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
+          <td>${contribCell(p, x, canEdit)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="muted small">This partner is not on any pursuit yet.</p>`;
-      const pastPerf = recCard("rec-pp", "Past performance", `<h3 class="pp-sub">Current customers</h3>${p.customers && p.customers.length ? chipList(p.customers)
+      const pastPerf = recCard("rec-pp", "Past performance", `${won ? `<h3 class="pp-sub">Won together</h3><ul class="pp-wins">${wins.map(x => `<li>${recLink("pursuit", x.id, x.title)}<span class="small muted">${esc(x.agency)}</span></li>`).join("")}</ul>` : ""}<h3 class="pp-sub">Current customers</h3>${p.customers && p.customers.length ? chipList(p.customers)
           : `<p class="muted small">No current customers recorded.${canEdit ? " Add them from Edit to spot future teaming." : ""}</p>`}
         <div class="pp-stats"><span><strong>${esc(joint)}</strong> pursued together</span><span><strong>${esc(won)}</strong> won together</span><span><strong>${esc(Object.values(contribs).filter(c => c.capability).length)}</strong> with a capability recorded</span></div>`,
         { sub: A.plural((p.customers || []).length, "customer") });
-      const main = mc ? `<div class="mini-contact"><span class="avatar" aria-hidden="true">${esc(A.initials(mc.name || "?"))}</span><div class="grow">${mc.own || !mc.linked ? `<strong>${esc(mc.name || "No name")}</strong>` : recLink("contact", mc.linked.id, mc.linked.name)}
+      const main = mc ? `<div class="mini-contact"><span class="avatar md" aria-hidden="true">${esc(A.initials(mc.name || "?"))}</span><div class="grow">${mc.own || !mc.linked ? `<strong>${esc(mc.name || "No name")}</strong>` : recLink("contact", mc.linked.id, mc.linked.name)}
           ${!mc.own && (mc.linked.role || mc.linked.org) ? `<div class="line2">${esc([mc.linked.role, mc.linked.org].filter(Boolean).join(" · "))}</div>` : ""}${contactLines(mc)}
           ${mc.own && mc.linked ? `<div class="line2">Contact record: ${recLink("contact", mc.linked.id, mc.linked.name)}</div>` : ""}</div></div>` : `<p class="muted small">No main contact set.</p>`;
       el.innerHTML = recordPage({
         kind: "partner", id: p.id, titleHtml,
         noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only partners they added." : "Read-only for your role."),
-        leftHtml: recCard("rec-about", "About this partner", about) + agreements + cfCard("partner", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
+        leftHtml: agreements + recCard("rec-contact", "Main contact", main) + recCard("rec-about", "About this partner", about) + cfCard("partner", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
         overviewHtml: recCard("rec-opps", "Opportunities with this partner", table, { sub: `${A.plural(joint, "pursuit")} together` }) + pastPerf + fuCard("partner", p.id, "partner", { partner: false }) + (A.contractsCard ? A.contractsCard("partner", p) : ""),
-        activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." })),
-        rightHtml: recCard("rec-contact", "Main contact", main)
+        activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." }))
       });
       bindRecord(el, "partner", p.id);
     }
@@ -3514,18 +3529,15 @@
       document.title = `${c.name} · ${APP_NAME}`;
       const canEdit = A.can("edit", c), canDel = A.can("delete", c), tel = telHref(c.phone);
       const pursuits = contactPursuits(c), partners = contactPartners(c), withLog = A.can("viewActivity");
-      const copyBtn = (v, what) => `<button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(v)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()}`)}" title="Copy">${icon("copy")}</button>`;
-      const titleHtml = `<div class="rec-head"><span class="avatar lg" aria-hidden="true">${esc(A.initials(c.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(c.name)}</h1>
-          ${c.role || c.org ? `<p class="rec-sub">${esc([c.role, c.org].filter(Boolean).join(" · "))}</p>` : ""}
-          ${c.division ? `<p class="rec-sub rec-division"><span class="muted">Division supported</span> ${esc(c.division)}</p>` : ""}</div></div>
-        <div class="badges rec-tags">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}${c.importBatchId ? A.ui.tag("Imported", { plain: true, title: "Added by CSV import" }) : ""}</div>
-        ${c.email ? `<p class="rec-ident"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</p>` : ""}
-        ${c.phone ? `<p class="rec-ident">${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}${copyBtn(c.phone, "Phone number")}</p>` : ""}
+      const titleHtml = `<div class="rec-top"><div class="rec-head grow"><span class="avatar lg" aria-hidden="true">${esc(A.initials(c.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(c.name)}</h1>
+          <div class="rec-line">${c.role || c.org ? `<p class="rec-sub">${esc([c.role, c.org].filter(Boolean).join(" · "))}</p>` : ""}
+          <div class="badges rec-tags">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}${c.importBatchId ? A.ui.tag("Imported", { plain: true, title: "Added by CSV import" }) : ""}</div></div></div></div>
         ${recActions("Contact actions", [c.email ? recLinkAct(`mailto:${c.email}`, "mail", "Email") : "", tel ? recLinkAct(`tel:${tel}`, "phone", "Call") : "",
-          canEdit ? recAct("edit-contact", c.id, "edit", "Edit") : "",
-          canDel ? recMore("delete-contact", c.id, "Delete contact") : ""])}`;
+          canEdit ? recAct("edit-contact", c.id, "edit", "Edit") : "", A.can("create") ? recAct("tp-new", c.id, "plus", "Log touchpoint") : "",
+          canDel ? recMore("delete-contact", c.id, "Delete contact") : ""])}</div>`;
+      const reach = `${c.email ? `<p class="rec-ident">${icon("mail")}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</p>` : ""}${c.phone ? `<p class="rec-ident">${icon("phone")}${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}${copyBtn(c.phone, "Phone number")}</p>` : ""}`;
       const about = A.ui.props([
-        { label: "Type", html: esc(c.kind) }, { label: "Owner", html: c.owner ? esc(A.member(c.owner).name) : "" },
+        { label: "Type", html: esc(c.kind) }, ...(c.division ? [{ label: "Division supported", html: esc(c.division) }] : []), { label: "Owner", html: c.owner ? esc(A.member(c.owner).name) : "" },
         ...(A.db && A.db.clientsEnabled && c.client_id ? [{ label: "Client", html: `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` }] : []),
         // LinkedIn connections import (LINKEDIN_IMPORT_ENABLED): shown only when the flag is on and the contact has a value.
         ...(A.db && A.db.linkedinImport && c.linkedinUrl ? [{ label: "LinkedIn", html: `<a class="rec-link li-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.linkedinUrl)}${icon("external")}</a>` }] : []),
@@ -3538,17 +3550,15 @@
         </tbody></table></div>` : `<p class="muted small">Not linked to any pursuit yet. Add the contact from a pursuit's edit form.</p>`;
       const partnerRows = partners.length ? `<ul class="rows mini-rows">${partners.map(p => `<li><span class="avatar sq" aria-hidden="true">${esc(A.initials(p.name))}</span><div class="grow">${recLink("partner", p.id, p.name)}</div>${A.ui.tag(p.type, { plain: true })}</li>`).join("")}</ul>`
         : `<p class="muted small">No partner lists this contact.</p>`;
-      const pursuitRows = pursuits.length ? `<ul class="rows mini-rows">${pursuits.map(x => `<li><div class="grow">${recLink("pursuit", x.id, x.title)}<div class="line2">${esc(x.agency)}</div></div>${A.ui.stageTag(x.stage)}</li>`).join("")}</ul>`
-        : `<p class="muted small">No linked pursuits.</p>`;
       el.innerHTML = recordPage({
         kind: "contact", id: c.id, titleHtml,
         noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only contacts they added." : "Read-only for your role."),
-        leftHtml: recCard("rec-about", "About", about) + cfCard("contact", c, canEdit) + (c.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(c.notes)}</p>`) : ""),
+        leftHtml: recCard("rec-about", "Details", reach + about) + cfCard("contact", c, canEdit) + (c.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(c.notes)}</p>`) : ""),
         overviewHtml: recCard("rec-pursuits", "Linked pursuits", table, { sub: A.plural(pursuits.length, "pursuit") }) +
           fuCard("contact", c.id, "contact", { contact: false }),
         tabs: [{ key: "touchpoints", label: "Touchpoints", count: (c.log || []).length, html: tpCard(c) }],
         activityHtml: withLog ? recCard("rec-history", "Recent activity", `<div id="rec-act-feed"><p class="muted small">Loading…</p></div>`) : null,
-        rightHtml: recCard("rec-partners", "Linked partners", partnerRows, { sub: A.plural(partners.length, "partner") }) + recCard("rec-linked", "Linked pursuits", pursuitRows, { sub: A.plural(pursuits.length, "pursuit") })
+        rightHtml: recCard("rec-partners", "Linked partners", partnerRows, { sub: A.plural(partners.length, "partner") })
       });
       bindRecord(el, "contact", c.id, key => { if (key === "activity") loadContactActivity(el, c); });
       if (withLog && recTab[`contact:${c.id}`] === "activity") loadContactActivity(el, c);

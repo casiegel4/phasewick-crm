@@ -154,7 +154,7 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
   let setAsides = true;
   let dayDelta = 0;
   const App: any = {
-    esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, charts,
+    esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, charts, ui: { scoreRing: (n: number) => `<i class="ring">${n}</i>` },
     isOpen: (p: any) => p.stage !== "Won",
     RESPONDED: ["Submitted"],
     isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s || ""),
@@ -186,20 +186,16 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
   );
   const h = fn(App, esc, App.icon, () => setAsides, {});
 
-  // Match-score badge ring in lists; on the record page a horizontal meter + a factor table
+  // Match-score badge ring in lists; on the record page a large ring and a bar for each factor
   const badge = h.scoreBadge({ stage: "Capture" });
   assert.ok(badge.includes("score-badge-ring") && badge.includes("score-ring-ok") && badge.includes("Match 82"));
 
   const why = h.whyScore({ stage: "Capture" });
-  assert.ok(why.includes('class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="82"') && why.includes("score-meter-fill score-meter-ok"));
-  assert.ok(why.includes('style="width:82%"') && why.includes("Fair 60") && why.includes("Strong 80"));
-  assert.ok(why.includes('<table class="why-table">') && why.includes('<caption class="sr-only">How the match score adds up</caption>'));
-  assert.ok(why.includes('<th scope="row"><span class="why-lbl"><span class="why-factor-dot is-ok" aria-hidden="true"></span>NAICS fit</span>'));
-  assert.ok(why.includes('<td class="num why-pts">30<span class="muted"> / 30</span></td>'), "points are right-aligned numbers");
-  assert.ok(why.includes('<tfoot><tr><th scope="row">Total</th>'));
-  assert.ok(!why.includes("score-ring-svg") && !why.includes('class="why-stack"'), "the record page no longer draws the ring or the stacked bar");
+  assert.ok(why.includes('<i class="ring">82</i>') && why.includes("82 of 100 points"), "the score as a large ring, and in words");
+  assert.ok(why.includes('<ul class="why-factors" aria-label="How the match score adds up">'));
+  assert.ok(why.includes('<li class="is-full"><div class="why-f-top"><span class="why-f-name">NAICS fit</span><span class="why-pts">30 / 30<span class="sr-only"> points</span></span></div>'));
   assert.ok(why.includes("Partial &lt;script&gt;") && !why.includes("<script>"));
-  assert.ok(why.includes("why-factor-dot is-ok") && why.includes("why-factor-dot is-warn"));
+  assert.ok(why.includes('<li class="is-full">') && why.includes('<li class="is-part">'));
 
   setAsides = false;
   const whyNoSa = h.whyScore({ stage: "Capture" });

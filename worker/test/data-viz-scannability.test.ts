@@ -113,7 +113,7 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
   const slice = client.slice(sIdx, eIdx);
   let dayDelta = 0;
   const App: any = {
-    esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, charts,
+    esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, charts, ui: { scoreRing: (n: number) => `<i class="ring">${n}</i>` },
     isOpen: (p: any) => p.stage !== "Won", RESPONDED: ["Submitted"],
     isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s || ""),
     fmtLong: (s: string) => `Long ${s}`, fmtDate: (s: string) => `Fmt ${s}`,
@@ -134,7 +134,7 @@ test("match-score ring + factor breakdown and color-tiered deadline pills render
     vm.createContext({ Object, Array, String, Number, Math })
   );
   const h = fn(App, esc, App.icon, () => true, {});
-  assert.ok(h.whyScore({ stage: "Capture" }).includes('class="score-meter" role="meter"') && h.whyScore({ stage: "Capture" }).includes('<table class="why-table">'), "record page: meter + factor table");
+  assert.ok(h.whyScore({ stage: "Capture" }).includes('<i class="ring">82</i>') && h.whyScore({ stage: "Capture" }).includes('<ul class="why-factors"'), "record page: ring + factor bars");
   assert.ok(h.scoreBadge({ stage: "Capture" }).includes("score-badge-ring"));
   dayDelta = -1;
   assert.ok(h.dueHTML({ due: "2026-12-20", stage: "Capture" }).includes("due-overdue"));

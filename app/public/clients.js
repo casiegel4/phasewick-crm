@@ -197,6 +197,10 @@
     }).join("")}</div>`;
   };
 
+  // Initials in a small tile. The tint comes from the name, so a client or person keeps the same one everywhere.
+  const tint = name => [...String(name || "")].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 997, 7) % 4;
+  const iniTile = (name, square) => `<span class="avatar${square ? " sq" : ""} tint-${esc(tint(name))}" aria-hidden="true">${esc(A.initials ? A.initials(name || "?") : "")}</span>`;
+
   // ---------- Client CRUD dialogs ----------
 
   function confirmDeleteClient(client, pursuitCount, el, editApi) {
@@ -496,7 +500,7 @@
   // ---------- View 1: Clients list (#/clients) ----------
 
   async function renderClientsList(el) {
-    el.innerHTML = `<div class="page-head"><div><h1>Clients</h1><p>Accounts, their pursuits and files</p></div>
+    el.innerHTML = `<div class="page-head"><div><h1>Clients</h1><p id="clients-sub">Accounts, their pursuits and files</p></div>
         <div class="actions">
           <a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>
           ${A.can("create") ? `<button type="button" class="btn" data-action="new-client">${icon("plus")}New client</button>` : ""}
@@ -520,6 +524,18 @@
     }
     if (!el.isConnected) return;
 
+    const sum = (list, k) => list.reduce((n, c) => n + (Number((c.rollups || {})[k]) || 0), 0);
+    const subEl = el.querySelector("#clients-sub");
+    if (subEl && rows.length) subEl.textContent = `${A.plural(rows.length, "account")}, ${A.plural(sum(rows, "openCount"), "open pursuit")}`;
+    // People linked to a client in Contacts, by name. No contact is marked as the main one, so the column is just "Contacts".
+    const people = new Map();
+    ((A.db && A.db.contacts) || []).filter(k => k.client_id != null).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .forEach(k => people.set(String(k.client_id), (people.get(String(k.client_id)) || []).concat(k)));
+    const contactCell = c => {
+      const list = people.get(String(c.id)) || [], k = list[0];
+      if (!k) return `<span class="muted">None yet</span>`;
+      return `<div class="cell-main">${iniTile(k.name)}<div><a class="rec-link" href="#/contact/${esc(encodeURIComponent(k.id))}">${esc(k.name)}</a>${k.role || list.length > 1 ? `<div class="line2">${esc([k.role, list.length > 1 ? `${A.fmtNum(list.length - 1)} more` : ""].filter(Boolean).join(" · "))}</div>` : ""}</div></div>`;
+    };
     const draw = () => {
       const box = el.querySelector("#clients-list-body");
       const countEl = el.querySelector("#clients-count");
@@ -537,24 +553,23 @@
         box.innerHTML = `<div class="card">${ui.empty("filter", "No clients match", "Try clearing a filter or the search.")}</div>`;
         return;
       }
-      box.innerHTML = `<div class="clients-grid">${filtered.map(c => {
+      const money = n => (n ? esc(A.fmtMoney(n)) : `<span class="muted">Not valued</span>`);
+      box.innerHTML = `<div class="table-wrap table-card"><table class="list-table clients-table"><caption class="sr-only">Clients with their open pursuits, value and contacts</caption>
+        <thead><tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col" class="num">Open pursuits</th><th scope="col">Stages</th><th scope="col" class="num">${esc(A.valueLabel())}</th><th scope="col" class="num">Target $</th><th scope="col">Next due</th><th scope="col">Contacts</th></tr></thead>
+        <tbody>${filtered.map(c => {
         const r = c.rollups || { pursuitCount: 0, openCount: 0, tcvSum: 0, targetSum: 0, byStage: {}, nextDue: null };
-        return `<article class="card client-card clickable-card" data-client-id="${esc(c.id)}">
-          <header class="client-card-head">
-            <a class="title-btn card-open client-card-name" href="#/clients/${esc(c.id)}">${esc(c.name)}</a>
-            ${A.ui.tag(c.status || "Active", { tone: statusTone(c.status) })}
-          </header>
-          ${c.description ? `<p class="small muted client-card-desc">${esc(c.description)}</p>` : ""}
-          <dl class="client-metrics">
-            <div><dt>Pursuits</dt><dd>${esc(A.fmtNum(r.pursuitCount))}</dd></div>
-            <div><dt>Open</dt><dd>${esc(A.fmtNum(r.openCount))}</dd></div>
-            <div><dt>${esc(A.valueLabel())}</dt><dd>${esc(A.fmtMoney(r.tcvSum))}</dd></div>
-            <div><dt>Target $</dt><dd>${esc(A.fmtMoney(r.targetSum))}</dd></div>
-            <div><dt>Next due</dt><dd>${r.nextDue ? esc(A.fmtDate(r.nextDue)) : '<span class="muted">—</span>'}</dd></div>
-          </dl>
-          ${miniStageBar(r.byStage, r.pursuitCount)}
-        </article>`;
-      }).join("")}</div>`;
+        return `<tr data-client-id="${esc(c.id)}">
+          <td><div class="cell-main">${iniTile(c.name, true)}<div><a class="rec-link" href="#/clients/${esc(c.id)}">${esc(c.name)}</a>${c.description ? `<div class="line2 client-row-desc">${esc(c.description)}</div>` : ""}</div></div></td>
+          <td data-label="Status">${A.ui.tag(c.status || "Active", { tone: statusTone(c.status) })}</td>
+          <td class="num" data-label="Open pursuits">${esc(A.fmtNum(r.openCount))}<div class="line2">of ${esc(A.fmtNum(r.pursuitCount))}</div></td>
+          <td data-label="Stages">${miniStageBar(r.byStage, r.pursuitCount)}</td>
+          <td class="num" data-label="${esc(A.valueLabel())}">${money(r.tcvSum)}</td>
+          <td class="num" data-label="Target $">${money(r.targetSum)}</td>
+          <td data-label="Next due">${r.nextDue ? esc(A.fmtDate(r.nextDue)) : '<span class="muted">None</span>'}</td>
+          <td data-label="Contacts">${contactCell(c)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+        <tfoot><tr><th scope="row">Total</th><td></td><td class="num" data-label="Open pursuits">${esc(A.fmtNum(sum(filtered, "openCount")))}</td><td></td><td class="num" data-label="${esc(A.valueLabel())}">${esc(A.fmtMoney(sum(filtered, "tcvSum")))}</td><td class="num" data-label="Target $">${esc(A.fmtMoney(sum(filtered, "targetSum")))}</td><td></td><td></td></tr></tfoot></table></div>`;
     };
 
     const toolbar = el.querySelector(".toolbar");
@@ -564,6 +579,23 @@
   }
 
   // ---------- View 2: Client home (#/clients/<id>) ----------
+
+  // Side cards on a client: its first contacts, and what is due next on its open pursuits and follow-ups.
+  function clientContactsCard(client) {
+    const list = (client.contacts || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const rows = list.slice(0, 3).map(c => `<li>${iniTile(c.name)}<div class="grow"><a class="rec-link" href="#/contact/${esc(encodeURIComponent(c.id))}">${esc(c.name)}</a>
+      ${c.role ? `<div class="line2">${esc(c.role)}</div>` : ""}${c.email ? `<div class="line2"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>` : ""}${c.phone ? `<div class="line2">${esc(c.phone)}</div>` : ""}</div></li>`).join("");
+    const more = list.length > 3 ? `<p class="small client-side-more"><a href="#/clients/${esc(encodeURIComponent(client.id))}/people">All ${esc(A.fmtNum(list.length))} contacts</a></p>` : "";
+    return `<section class="card client-side-contacts" aria-labelledby="client-side-c"><header class="card-head"><h2 class="card-title" id="client-side-c">Contacts</h2></header>${rows ? `<ul class="rows mini-rows">${rows}</ul>${more}` : `<p class="muted small">No contacts yet.</p>`}</section>`;
+  }
+  function clientDatesCard(client) {
+    const responded = A.RESPONDED || [], iso = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+    const items = (client.pursuits || []).filter(p => A.isOpen(p) && !responded.includes(p.stage) && iso(p.due)).map(p => ({ due: p.due, text: p.title, href: `#/pursuit/${encodeURIComponent(p.id)}`, kind: "Response due" }))
+      .concat((client.followups || []).filter(f => !f.done && iso(f.due)).map(f => ({ due: f.due, text: f.text, href: f.pursuit ? `#/pursuit/${encodeURIComponent(f.pursuit)}` : f.contact ? `#/contact/${encodeURIComponent(f.contact)}` : "", kind: "Follow-up" })))
+      .sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
+    const body = items.length ? `<ul class="rows client-dates">${items.map(i => `<li>${ui.when ? ui.when(i.due) : `<span class="when">${esc(A.fmtDate(i.due))}</span>`}<div class="grow">${i.href ? `<a class="rec-link" href="${esc(i.href)}">${esc(i.text)}</a>` : esc(i.text)}<div class="line2">${esc(i.kind)}</div></div></li>`).join("")}</ul>` : `<p class="muted small">Nothing due.</p>`;
+    return `<section class="card" aria-labelledby="client-side-d"><header class="card-head"><h2 class="card-title" id="client-side-d">Next dates</h2></header>${body}</section>`;
+  }
 
   async function renderClientHome(el, clientId) {
     el.innerHTML = `<div class="card"><p class="muted small">Loading client…</p></div>`;
@@ -604,30 +636,26 @@
     if (!tabDefs.some(t => t.key === activeTab)) activeTab = defaultTab;
 
     el.innerHTML = `
-      <div class="client-summary">
-        <div class="page-head client-home-head">
-          <div>
-            <a class="rec-back" href="#/clients">${icon("back")}<span class="sr-only">Back to </span>Clients</a>
-            <div class="client-title-row">
-              <h1>${esc(client.name)}</h1>
-              ${A.ui.tag(client.status || "Active", { tone: statusTone(client.status) })}
-            </div>
-            ${client.description ? `<p class="client-home-desc">${esc(client.description)}</p>` : ""}
-          </div>
-          <div class="actions">
+      <section class="card rec-title client-summary" aria-labelledby="client-name">
+        <a class="rec-back" href="#/clients">${icon("back")}<span class="sr-only">Back to </span>Clients</a>
+        <div class="rec-top">
+          <div class="rec-head grow"><span class="avatar sq lg" aria-hidden="true">${esc(A.initials ? A.initials(client.name) : "")}</span><div class="grow">
+            <h1 class="rec-name" id="client-name">${esc(client.name)}</h1>
+            <div class="badges rec-tags">${A.ui.tag(client.status || "Active", { tone: statusTone(client.status) })}<span class="tag neutral plain">${esc(A.plural(r.openCount, "open pursuit"))}</span></div></div></div>
+          <div class="rec-actions" role="group" aria-label="Client actions">
             ${A.db && A.db.financialsByClient ? `<a class="btn ghost" href="#/financial?clientId=${esc(encodeURIComponent(client.id))}">${icon("external")}View in Financials</a>` : ""}
-            ${A.can("create") ? `<button type="button" class="btn" data-action="new-client-pursuit" data-client-id="${esc(client.id)}">${icon("plus")}New pursuit</button>` : ""}
             ${editable ? `<button type="button" class="btn ghost" data-client-edit>${icon("edit")}Edit client</button>` : ""}
+            ${A.can("create") ? `<button type="button" class="btn" data-action="new-client-pursuit" data-client-id="${esc(client.id)}">${icon("plus")}New pursuit</button>` : ""}
           </div>
         </div>
-        <div class="tiles kpi-strip client-kpis" aria-label="Client summary">
-          <div class="tile"><div class="label">Pursuits</div><div class="value">${esc(A.fmtNum(r.pursuitCount))}</div><div class="hint">${esc(A.plural(r.openCount, "open", "open"))}</div></div>
-          <div class="tile"><div class="label">Open pursuits</div><div class="value">${esc(A.fmtNum(r.openCount))}</div><div class="hint">active pipeline</div></div>
-          <div class="tile"><div class="label">${esc(A.valueLabel() === "TCV" ? "Valued TCV" : `${A.valueLabel()} (valued)`)}</div><div class="value">${esc(A.fmtMoney(r.tcvSum))}</div><div class="hint" title="Unvalued pursuits (no value, IDIQ, GWAC or unfunded) are not included in this total">valued only</div></div>
-          <div class="tile"><div class="label">Target $</div><div class="value">${esc(A.fmtMoney(r.targetSum))}</div><div class="hint">${esc(A.valueLabel())} × Target %</div></div>
-          <div class="tile"><div class="label">Next due</div><div class="value">${r.nextDue ? esc(A.fmtDate(r.nextDue)) : "–"}</div><div class="hint">${r.nextDue ? esc(A.fmtLong(r.nextDue)) : "no upcoming deadline"}</div></div>
-        </div>
-      </div>
+        ${client.description ? `<p class="client-home-desc">${esc(client.description)}</p>` : ""}
+        <dl class="rec-nums" aria-label="Client summary">
+          <div><dt>Pursuits</dt><dd>${esc(A.fmtNum(r.pursuitCount))}</dd><dd class="rec-num-hint">${esc(A.plural(r.openCount, "open", "open"))}</dd></div>
+          <div><dt>${esc(A.valueLabel() === "TCV" ? "Valued TCV" : `${A.valueLabel()} (valued)`)}</dt><dd>${esc(A.fmtMoney(r.tcvSum))}</dd><dd class="rec-num-hint" title="Unvalued pursuits (no value, IDIQ, GWAC or unfunded) are not included in this total">valued only</dd></div>
+          <div><dt>Target $</dt><dd>${esc(A.fmtMoney(r.targetSum))}</dd><dd class="rec-num-hint">${esc(A.valueLabel())} × Target %</dd></div>
+          <div><dt>Next due</dt><dd>${r.nextDue ? esc(A.fmtDate(r.nextDue)) : "None"}</dd><dd class="rec-num-hint">${r.nextDue ? esc(A.fmtLong(r.nextDue)) : "No upcoming deadline"}</dd></div>
+        </dl>
+      </section>
       <div class="tabs-row">
         ${A.ui.tabs({
           id: "client-tabs",
@@ -637,8 +665,10 @@
           tabs: tabDefs
         })}
       </div>
+      <div class="client-body" data-client-body>
       <div id="client-tab-panel" role="tabpanel" aria-labelledby="client-tabs-${esc(activeTab)}"></div>
-      ${A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? `<div class="client-ask-ai">${A.aiAssistant.boxHtml("client", client.id)}</div>` : ""}`;
+      <aside class="client-side" aria-label="Summary">${clientContactsCard(client)}${clientDatesCard(client)}
+      ${A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? `<div class="client-ask-ai">${A.aiAssistant.boxHtml("client", client.id)}</div>` : ""}</aside></div>`;
 
     const editBtn = el.querySelector("[data-client-edit]");
     if (editBtn) editBtn.addEventListener("click", () => openClientForm(client, () => renderClientHome(el, client.id), {
@@ -646,8 +676,12 @@
     }));
 
     const panel = el.querySelector("#client-tab-panel");
+    const bodyEl = el.querySelector("[data-client-body]");
+    // The board needs the whole width, so the side cards go under it.
+    const setWide = on => { if (bodyEl) bodyEl.classList.toggle("is-wide", on); };
     const setPursuitsView = mode => {
       pursuitsView = mode === "list" ? "list" : "board";
+      setWide(pursuitsView === "board");
       saveClientPursuitsMode(pursuitsView);
       writeClientTabHash(client.id, "pursuits", pursuitsView);
     };
@@ -664,6 +698,8 @@
       } else if (norm.focus) {
         peopleFocus = norm.focus;
       }
+      setWide(key === "pursuits" && pursuitsView !== "list");
+      if (bodyEl) bodyEl.setAttribute("data-tab", key);
       if (key === "pursuits") renderClientPursuitsTab(panel, client, pursuitsView, setPursuitsView);
       else if (key === "files") renderClientFilesTab(panel, client, el, editable);
       else if (key === "people") renderClientPeople(panel, client, peopleFocus);
@@ -776,7 +812,9 @@
         try {
           const data = await A.clientFiles.loadFiles(client.id);
           if (!filesHost.isConnected) return;
-          const fileOpts = {};
+          // Stay in the folder that was open, so a file just uploaded there is in view.
+          const open = filesHost.querySelector(".cf-folder-chip.is-active"), fid = open ? open.getAttribute("data-cf-folder") : "";
+          const fileOpts = fid && ((data && data.folders) || []).some(f => String(f.id) === fid) ? { folderId: fid } : {};
           filesHost.innerHTML = A.clientFiles.filesSectionHtml(data, client, fileOpts);
           A.clientFiles.bindClientFiles(filesHost.querySelector("[data-client-files]"), client, refreshFiles, fileOpts);
           // The tab count covers uploaded files, so a new upload shows up in it.
@@ -948,7 +986,8 @@
         <td class="hide-sm" data-label="Agency">${esc(p.agency || "")}</td>
         <td class="num" data-label="${esc(A.valueLabel())}">${p.valuation && p.valuation.placeholder ? "Not valued" : esc(A.fmtMoney(p.valuation ? p.valuation.value : 0))}</td>
         <td class="num hide-sm" data-label="Target $">${esc(A.fmtMoney(p.targetDollars || 0))}</td>
-        <td data-label="Due">${p.due ? esc(A.fmtDate(p.due)) : '<span class="muted">—</span>'}</td>
+        <td data-label="Due">${ui.dueCell ? ui.dueCell(p) : p.due ? esc(A.fmtDate(p.due)) : '<span class="muted">No date</span>'}</td>
+        <td data-label="Match">${ui.matchCell ? ui.matchCell(p) : ""}</td>
       </tr>`;
 
     const draw = () => {
@@ -970,7 +1009,7 @@
         const leftover = originalList.filter(p => !used.has(String(p.id)));
         if (leftover.length) sections.push({ title: "Other", rows: leftover });
         tableBody = sections.map(sec =>
-          `<tr class="cr-group-head"><th scope="colgroup" colspan="6">${esc(sec.title)} <span class="muted small">(${esc(A.plural(sec.rows.length, "pursuit"))})</span></th></tr>` +
+          `<tr class="cr-group-head"><th scope="colgroup" colspan="7">${esc(sec.title)} <span class="muted small">(${esc(A.plural(sec.rows.length, "pursuit"))})</span></th></tr>` +
           sec.rows.map(rowHtml).join("")
         ).join("");
       } else {
@@ -983,7 +1022,7 @@
         </div>
         <div id="cr-ai-host" class="cr-ai-host no-print"${aiResult ? "" : " hidden"}>${aiResult ? renderOrganizeResultHtml(aiResult, titleById) : ""}</div>
         <div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Pursuits for ${esc(client.name)}</caption>
-          <thead><tr><th scope="col">Pursuit</th><th scope="col">Stage</th><th scope="col" class="hide-sm">Agency</th><th scope="col" class="num">${esc(A.valueLabel())}</th><th scope="col" class="num hide-sm">Target $</th><th scope="col">Due</th></tr></thead>
+          <thead><tr><th scope="col">Pursuit</th><th scope="col">Stage</th><th scope="col" class="hide-sm">Agency</th><th scope="col" class="num">${esc(A.valueLabel())}</th><th scope="col" class="num hide-sm">Target $</th><th scope="col">Due</th><th scope="col">Match</th></tr></thead>
           <tbody>${tableBody}</tbody></table></div>`;
 
       if (ui.bindRowOpen) ui.bindRowOpen(panel, "open-pursuit");
@@ -1105,7 +1144,7 @@
     } else {
       const sorted = contacts.slice().sort((a, b) => a.name.localeCompare(b.name));
       const rows = sorted.map(c => `<tr>
-          <td><a class="rec-link" href="#/contact/${esc(c.id)}">${esc(c.name)}</a></td>
+          <td><div class="cell-main">${iniTile(c.name)}<a class="rec-link" href="#/contact/${esc(c.id)}">${esc(c.name)}</a></div></td>
           <td data-label="Role">${esc(c.role || "")}</td>
           <td class="hide-sm" data-label="Organization">${esc(c.org || "")}</td>
           <td class="hide-sm" data-label="Email">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
@@ -1185,7 +1224,7 @@
       return `<tr class="${f.done ? "done" : ""}">
           <td><button type="button" class="check-btn" data-action="toggle-followup" data-id="${esc(f.id)}" aria-pressed="${esc(f.done)}" aria-label="${f.done ? "Mark not done" : "Mark done"}: ${esc(f.text)}"${mod ? "" : ' disabled title="Read-only for your role"'}>${icon("check")}</button></td>
           <td data-label="Follow-up">${esc(f.text)}<div class="line2">${bits.join(" · ")}</div></td>
-          <td data-label="Due">${f.done ? `Done ${esc(A.fmtDate(f.doneOn || f.due) || "")}` : (f.due ? esc(A.fmtDate(f.due)) : "")}</td>
+          <td data-label="Due">${f.done ? `Done ${esc(A.fmtDate(f.doneOn || f.due) || "")}` : f.due ? (ui.when ? ui.when(f.due) : esc(A.fmtDate(f.due))) : ""}</td>
           <td class="act">${edit ? `<button type="button" class="icon-btn sm bare" data-action="fu-edit" data-id="${esc(f.id)}" aria-label="Edit follow-up: ${esc(f.text)}" title="Edit">${icon("edit")}</button>` : ""}</td>
         </tr>`;
     }).join("");
@@ -1207,7 +1246,7 @@
         const pur = pursuitById.get(String(pid));
         return pur ? `<a class="rec-link" href="#/pursuit/${esc(pur.id)}">${esc(pur.title)}</a>` : "";
       }).filter(Boolean).join(", ");
-      return `<tr><td><a class="rec-link" href="#/partner/${esc(p.id)}">${esc(p.name)}</a></td><td data-label="Type">${A.ui.tag(p.type, { plain: true })}</td><td data-label="Pursuits">${links}</td></tr>`;
+      return `<tr><td><div class="cell-main">${iniTile(p.name, true)}<a class="rec-link" href="#/partner/${esc(p.id)}">${esc(p.name)}</a></div></td><td data-label="Type">${A.ui.tag(p.type, { plain: true })}</td><td data-label="Pursuits">${links}</td></tr>`;
     }).join("");
     panel.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners on ${esc(client.name)}'s pursuits</caption>
       <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Pursuits</th></tr></thead>
