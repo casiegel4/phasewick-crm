@@ -279,7 +279,7 @@ test("G5: Create adds New client, New roadmap item and New contract with the sam
   assert.deepEqual(quickCreate({ clients: true, caps: {} }), base, "no create permission: nothing new");
   assert.deepEqual(quickCreate({ clients: true, caps: { create: true }, roadmap: false, contracts: false }), ["new-pursuit", "new-client", ...base.slice(1)], "only actions that exist");
   const client = read("client.js");
-  assert.match(client, /let html = quickCreateItems\(\)\.map\(/);
+  assert.match(client, /items = quickCreateItems\(\);/);
   assert.match(client, /\$\("#qc-menu"\)\.innerHTML = html;/);
   assert.match(client, /A\.afterRefresh = \(\) => \{ if \(A\.user\) \{ syncImportMenuItems\(\); renderQuickCreate\(\); \}/, "flags from bootstrap apply after every refresh");
   assert.match(read("clients.js"), /actions\["new-client"\] = \(\) => \{\s*if \(!clientsOn\(\) \|\| !A\.can\("create"\)\) return;/);

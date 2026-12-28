@@ -1794,8 +1794,19 @@
   actions["tp-new"] = (id, el) => tpForm(id, (el && el.dataset && el.dataset.followup) || "");
 
   // ================= CSV import =================
-  const imp = { kind: "partners", filename: "", csv: "", xlsxBase64: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiBusy: false, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, targets: null, busy: false };
-  const STATUS_LABEL = { __proto__: null, new: "New", duplicate: "Duplicate (will be skipped)", problem: "Problem (will be skipped)" };
+  const imp = { kind: "partners", filename: "", csv: "", xlsxBase64: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiBusy: false, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, targets: null, busy: false, at: 0, tab: "new", show: "", sample: [] };
+  const STATUS_LABEL = { __proto__: null, new: "Ready", duplicate: "Already in the CRM", problem: "Needs a fix" };
+  const STATUS_TONE = { __proto__: null, new: "ok", duplicate: "warn", problem: "bad" };
+  // Preview tiles: status, label, note under the count.
+  const IMP_GROUPS = [["new", "Ready", "to add"], ["duplicate", "Already in the CRM", "will be skipped"], ["problem", "Need a fix", "will be skipped"]];
+  const IMP_STEPS = ["Upload file", "Map columns", "Preview", "Confirm"];
+  // The furthest step the loaded file allows. imp.at holds an earlier step the person went back to, or 4 for Confirm.
+  const impStep = () => {
+    const max = imp.preview ? 3 : (imp.csv || imp.xlsxBase64) ? 2 : 1;
+    if (imp.at === 4 && imp.preview && imp.preview.counts.new) return 4;
+    return imp.at && imp.at < max ? imp.at : max;
+  };
+  const impFocus = () => { const h = $("#imp-step-h"); if (h && h.focus) h.focus(); };
   // Same rules as topCaps() and the duplicate check in src/importer.ts.
   const CAP_RULE = "Top three capabilities: map the file's capability columns (Top capability 1, 2 and 3). They are used in the order the columns appear in the file, followed by the Capabilities column in the order written; nothing is ranked for you. A company whose name matches an existing partner (ignoring case and extra spaces) is skipped, not added twice.";
   const canAiImport = () => !!(A.db && A.db.ai && A.db.ai.enabled && A.db.ai.canUse);
@@ -1905,6 +1916,7 @@
           const q = hashNow.split("?")[1] || "";
           try { return new URLSearchParams(q).get("kind") || ""; } catch { return ""; }
         })();
+        if (kindFromHash) { imp.tab = "new"; if (imp.at) imp.at = 0; }
         if (kindFromHash === "linkedin" && canBase) imp.kind = "linkedin";
         else if (kindFromHash === "partners" && canBase) imp.kind = "partners";
         else if (kindFromHash === "contacts" && canBase) imp.kind = "contacts";
@@ -1916,56 +1928,108 @@
       catch (err) { el.innerHTML = errorCard(err.message); return; }
       // linkedin kind needs the flag/targets; fall back if the hash asked for it while unavailable.
       if (imp.kind === "linkedin" && !(canBase && imp.targets && imp.targets.linkedin)) imp.kind = canBase ? "partners" : "pursuits";
-      const step = imp.preview ? 3 : (imp.csv || imp.xlsxBase64) ? 2 : 1;
+      const step = impStep();
       const targets = imp.targets[imp.kind] || [];
       const noun = imp.kind === "partners" ? "partner" : imp.kind === "pursuits" ? "pursuit" : "contact";
-      const linkedinOn = canBase && !!imp.targets.linkedin;
-      const kindOpts = [
-        canBase ? `<option value="partners"${imp.kind === "partners" ? " selected" : ""}>Partners</option>` : "",
-        canBase ? `<option value="contacts"${imp.kind === "contacts" ? " selected" : ""}>Contacts</option>` : "",
-        linkedinOn ? `<option value="linkedin"${imp.kind === "linkedin" ? " selected" : ""}>LinkedIn connections</option>` : "",
-        canOpps && imp.targets.pursuits ? `<option value="pursuits"${imp.kind === "pursuits" ? " selected" : ""}>Opportunities (Pursuits)</option>` : ""
-      ].join("");
+      const kinds = [
+        canBase ? ["partners", "Partners", "partners"] : null,
+        canBase ? ["contacts", "Contacts", "user"] : null,
+        canBase && imp.targets.linkedin ? ["linkedin", "LinkedIn connections", "external"] : null,
+        canOpps && imp.targets.pursuits ? ["pursuits", "Pursuits", "board"] : null
+      ].filter(Boolean);
+      const history = imp.tab === "history";
+      const startOver = `<button type="button" class="btn ghost" data-action="import-reset">Start over</button>`;
+      const back = n => `<button type="button" class="btn ghost" data-action="import-step" data-id="${esc(n)}">Back</button>`;
+      const has = !!(imp.csv || imp.xlsxBase64);
+      const uploadHTML = () => `<section class="card imp-card" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">What are you adding?</h2></div>
+          <fieldset class="imp-kinds" id="imp-kind"><legend class="sr-only">Import into</legend>${kinds.map(([k, label, ic]) =>
+            `<label class="imp-kind-opt"><input type="radio" name="imp-kind" value="${esc(k)}"${imp.kind === k ? " checked" : ""}>${icon(ic)}<span>${esc(label)}</span></label>`).join("")}</fieldset>
+        </section>
+        ${imp.kind === "linkedin" ? `<section class="card imp-card imp-li-help" aria-label="Get your LinkedIn file">
+            <ol class="imp-li-steps"><li>In LinkedIn, open <strong>Settings &amp; Privacy</strong>, then <strong>Data privacy</strong>, then <strong>Get a copy of your data</strong>. Pick <strong>Connections</strong> and request it.</li>
+            <li>LinkedIn emails you a file named <code>Connections.csv</code>.</li><li>Add that file here.</li></ol>
+            <p class="small muted">Emails come only from people who chose to share theirs, so a blank email is normal.</p></section>` : ""}
+        <label class="sr-only" for="imp-file">CSV or Excel (.xlsx) file</label>
+        <div class="dropzone${imp.filename ? " has-file" : ""}" data-dropzone><span class="dz-ic" aria-hidden="true">${icon(imp.filename ? "doc" : "upload")}</span>
+          <span class="dz-text"><strong>${imp.filename ? esc(imp.filename) : `Drop a CSV or Excel (.xlsx) file here or <span class="dz-pick">choose from your computer</span>`}</strong>
+          <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded with ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : "First row must contain column names. Nothing is saved until you confirm."}</span></span>
+          <input id="imp-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="imp-file-help"></div>
+        ${has ? `<div class="imp-nav">${startOver}<button type="button" class="btn" data-action="import-step" data-id="2">Next: map columns</button></div>` : ""}`;
+      const mapHTML = () => {
+        const sampled = imp.sample.some(Boolean);
+        return `<section class="card imp-card" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">Map columns</h2><span class="sub">${esc(imp.filename)}. We guessed from the column names; change any that are wrong.</span></div>
+          ${aiImportBoxHTML(targets)}
+          <div class="map-grid${sampled ? " has-sample" : ""}"><div class="map-head" aria-hidden="true"><span>${esc((typeof APP_NAME === "string" && APP_NAME) || (typeof document !== "undefined" && document.querySelector?.('meta[name="application-name"]')?.content) || "Phasewick")} field</span><span>Column in your file</span>${sampled ? "<span>First value</span>" : ""}<span>Match</span></div>
+          ${targets.map(t => {
+            const at = imp.mapping[t.key], on = at != null, req = t.key === "name" || t.key === "title" || t.required;
+            const pill = on ? (imp.guessed[t.key] === at ? A.ui.tag("Matched", { tone: "ok", title: "Guessed from the column name" }) : A.ui.tag("Chosen", { tone: "info" })) : A.ui.tag(req ? "Needs a column" : "Skipped", { tone: req ? "warn" : "neutral" });
+            return `<div class="map-row"><label class="lbl" for="map-${esc(t.key)}">${esc(t.label)}${req ? ' <span class="req" aria-hidden="true">*</span>' : ""}${t.custom ? ` ${A.ui.tag("Custom", { tone: "info", plain: true, title: t.help || "Custom field" })}` : ""}</label>
+            <div class="map-ctl"><select id="map-${esc(t.key)}" data-map="${esc(t.key)}"><option value="">Do not import</option>${imp.headers.map((h, i) => `<option value="${esc(i)}"${at === i ? " selected" : ""}>${esc(h || `Column ${i + 1}`)}</option>`).join("")}</select></div>
+            ${sampled ? `<span class="map-sample">${on && imp.sample[at] ? `<span class="sr-only">First value: </span>${esc(imp.sample[at])}` : ""}</span>` : ""}<span class="map-pill">${pill}</span></div>`;
+          }).join("")}</div>
+          ${imp.kind === "partners" ? `<p class="small muted imp-note">${esc(CAP_RULE)}</p>` : ""}
+        </section>
+        <div class="imp-nav">${back(1)}${startOver}<button type="button" class="btn" data-action="import-preview"${imp.busy ? " disabled" : ""}>Next: preview</button></div>`;
+      };
       el.innerHTML = `<div class="imp-wrap">
-        <div class="page-head"><div><h1>Import from CSV or Excel</h1><p>Choose a .csv or .xlsx file, map its columns, and review a preview. Nothing is saved until you confirm.</p></div></div>
+        <div class="page-head"><div><h1>Import</h1><p>Add ${canBase ? (canOpps ? "partners, contacts or pursuits" : "partners or contacts") : "pursuits"} from a CSV or Excel file</p></div></div>
+        <div class="tabs-row">${A.ui.tabs({ id: "imp-tabs", label: "Import", selected: imp.tab, panel: "imp-panel", tabs: [{ key: "new", label: "New import" }, { key: "history", label: "Import history", count: imp.batchCount }] })}</div>
+        <div id="imp-panel" role="tabpanel" aria-labelledby="imp-tabs-${esc(imp.tab)}">
+        ${history ? `<section id="imp-batches" aria-label="Import history">${A.ui.skeleton ? A.ui.skeleton("list", { count: 3, label: "Loading import history…" }) : '<p class="muted small">Loading…</p>'}</section>` : `
         ${imp.result ? `<div class="callout ok imp-result" role="status">${icon("checkCircle")}<div class="grow"><strong>Imported ${esc(A.plural(imp.result.added, noun))}.</strong>
           <span class="small"> Skipped ${esc(A.plural(imp.result.skipped, "duplicate"))} and ${esc(A.plural(imp.result.problems, "problem row"))}. Batch <code>${esc(imp.result.batchId)}</code>.</span></div>
           <button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(imp.result.batchId)}">${icon("reset")}Undo this import</button></div>` : ""}
-        <div class="imp-steps">${A.ui.stepper(["Choose file", "Map columns", "Preview and confirm"], step - 1, { label: "Import steps" })}</div>
-        <section class="card imp-card" aria-labelledby="imp-h1">
-          <div class="card-head"><h2 id="imp-h1">1. Choose file</h2></div>
-          <div class="field imp-kind"><label class="lbl" for="imp-kind">Import into</label><select id="imp-kind">${kindOpts}</select></div>
-          ${imp.kind === "linkedin" ? `<div class="callout imp-li-help" role="note"><div class="grow"><strong>Export your LinkedIn connections first</strong>
-            <ol class="imp-li-steps"><li>On LinkedIn: <strong>Settings &amp; Privacy</strong> → <strong>Data privacy</strong> → <strong>Get a copy of your data</strong> → select <strong>Connections</strong> → request the download.</li>
-            <li>Upload the <code>Connections.csv</code> file you receive here.</li></ol>
-            <p class="small muted">Emails are only included for connections who chose to share theirs - a blank email is expected and fine. Nothing is written to the CRM until you review the preview and confirm.</p></div></div>` : ""}
-          <div class="field">
-            <label class="sr-only" for="imp-file">CSV or Excel (.xlsx) file</label>
-            <div class="dropzone${imp.filename ? " has-file" : ""}" data-dropzone><span class="dz-ic" aria-hidden="true">${icon("upload")}</span>
-              <span class="dz-text"><strong>${imp.filename ? esc(imp.filename) : "Drop a CSV or Excel (.xlsx) file here, or choose one"}</strong>
-              <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded · ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : "First row must contain column names."}</span></span>
-              <input id="imp-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="imp-file-help"></div></div>
-        </section>
-        ${step >= 2 ? `<section class="card imp-card" aria-labelledby="imp-h2">
-          <div class="card-head"><h2 id="imp-h2">2. Map columns</h2><span class="sub">We guessed from the column names. Change any that are wrong.</span></div>
-          ${aiImportBoxHTML(targets)}
-          <div class="map-grid"><div class="map-head" aria-hidden="true"><span>${esc((typeof APP_NAME === "string" && APP_NAME) || (typeof document !== "undefined" && document.querySelector?.('meta[name="application-name"]')?.content) || "Phasewick")} field</span><span>Column in your file</span></div>
-          ${targets.map(t => `<div class="map-row"><label class="lbl" for="map-${esc(t.key)}">${esc(t.label)}${t.key === "name" || t.key === "title" || t.required ? ' <span class="req" aria-hidden="true">*</span>' : ""}${t.custom ? ` ${A.ui.tag("Custom", { tone: "info", plain: true, title: t.help || "Custom field" })}` : ""}</label>
-            <div class="map-ctl"><select id="map-${esc(t.key)}" data-map="${esc(t.key)}"><option value="">Do not import</option>${imp.headers.map((h, i) => `<option value="${esc(i)}"${imp.mapping[t.key] === i ? " selected" : ""}>${esc(h || `Column ${i + 1}`)}</option>`).join("")}</select>${imp.mapping[t.key] != null && imp.guessed[t.key] === imp.mapping[t.key] ? A.ui.tag("Matched", { tone: "ok", plain: true, title: "Guessed from the column name" }) : ""}</div></div>`).join("")}</div>
-          ${imp.kind === "partners" ? `<p class="small muted imp-note">${esc(CAP_RULE)}</p>` : ""}
-          <div class="actions imp-actions"><button type="button" class="btn" data-action="import-preview"${imp.busy ? " disabled" : ""}>${icon("search")}Preview import</button>
-            <button type="button" class="btn ghost" data-action="import-reset">Start over</button></div>
-        </section>` : ""}
-        ${step === 3 ? this.previewHTML() : ""}
-        <section class="card" id="imp-batches"><div class="card-head"><h2>Recent imports</h2></div>${A.ui && A.ui.skeleton ? A.ui.skeleton("list", { count: 3, label: "Loading recent imports…" }) : '<p class="muted small">Loading…</p>'}</section></div>`;
-      $("#imp-kind", el).addEventListener("change", e => { imp.kind = e.target.value; imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {}; if (imp.csv || imp.xlsxBase64) { suggest(); runAiImportSuggest(); } A.render(); });
+        <div class="imp-steps">${A.ui.stepper(IMP_STEPS, step - 1, { label: "Import steps" })}</div>
+        ${step === 1 ? uploadHTML() : step === 2 ? mapHTML() : step === 3 ? this.previewHTML(back(2) + startOver) : this.confirmHTML(noun, back(3) + startOver)}`}
+        </div></div>`;
+      const tabs = el.querySelector && el.querySelector('[role="tablist"]');
+      if (tabs) A.ui.bindTabs(tabs, key => {
+        if (key === imp.tab) return;
+        imp.tab = key;
+        A.render();
+        const t = document.getElementById(`imp-tabs-${key}`);
+        if (t) t.focus();
+      });
+      this.batches(el);
+      if (history) return;
+      if (step === 3) {
+        $$("[data-imp-show]", el).forEach(b => b.addEventListener("click", () => {
+          const k = b.dataset.impShow;
+          imp.show = imp.show === k ? "" : k;
+          A.render();
+          const n = $(`[data-imp-show="${k}"]`);
+          if (n && n.focus) n.focus();
+        }));
+        return;
+      }
+      if (step === 4) return;
+      if (step === 2) {
+        $$("[data-map]", el).forEach(s => s.addEventListener("change", () => {
+          imp.mapping[s.dataset.map] = s.value === "" ? null : Number(s.value); imp.preview = null;
+          A.render();
+          const n = document.getElementById(`map-${s.dataset.map}`);
+          if (n) n.focus();
+        }));
+        this.bindAi(el);
+        return;
+      }
+      $("#imp-kind", el).addEventListener("change", e => {
+        imp.kind = e.target.value; imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {};
+        if (imp.csv || imp.xlsxBase64) { suggest(); runAiImportSuggest(); }
+        A.render();
+        const on = $("#imp-kind input:checked");
+        if (on && on.focus) on.focus();
+      });
       $("#imp-file", el).addEventListener("change", e => loadFile(e.target.files[0]));
       const zone = $("[data-dropzone]", el);
       const over = on => zone.classList.toggle("is-over", on);
       ["dragenter", "dragover"].forEach(n => zone.addEventListener(n, e => { e.preventDefault(); over(true); }));
       zone.addEventListener("dragleave", e => { if (!zone.contains(e.relatedTarget)) over(false); });
       zone.addEventListener("drop", e => { e.preventDefault(); over(false); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
-      $$("[data-map]", el).forEach(s => s.addEventListener("change", () => { imp.mapping[s.dataset.map] = s.value === "" ? null : Number(s.value); imp.preview = null; A.render(); }));
+    },
+    bindAi(el) {
       const aiBox = $("#ai-imp-box", el);
       if (aiBox && imp.aiSuggest) {
         const valsShown = (imp.aiSuggest.values || []).filter(v => !v.match || v.confidence < 0.85 || v.createNew);
@@ -2057,44 +2121,53 @@
           }
         });
       }
-      this.batches(el);
     },
-    previewHTML() {
+    previewHTML(nav) {
       const p = imp.preview;
-      const groups = ["new", "duplicate", "problem"];
       const cols = imp.targets[imp.kind].filter(t => imp.mapping[t.key] != null);
       const cellOf = (r, t) => {
         const own = r.values.custom && Object.prototype.hasOwnProperty.call(r.values.custom, t.field);
         const v = t.custom ? (own ? r.values.custom[t.field] : undefined) : r.values[t.key];
         return Array.isArray(v) ? v.join("; ") : typeof v === "boolean" ? (v ? "Yes" : "No") : v == null ? "" : v;
       };
-      const table = (rows, showReason) => `<div class="table-wrap table-card"><table><thead><tr><th scope="col" class="num">Line</th>${cols.map(t => `<th scope="col">${esc(t.label.replace(/ \(.*\)$/, ""))}</th>`).join("")}${showReason ? '<th scope="col">Reason</th>' : ""}</tr></thead><tbody>
-        ${rows.slice(0, 200).map(r => `<tr><td class="num">${esc(A.fmtNum(r.line))}</td>${cols.map(t => `<td>${esc(cellOf(r, t))}</td>`).join("")}${showReason ? `<td class="small">${esc(r.reason)}</td>` : ""}</tr>`).join("")}
-        </tbody></table></div>${rows.length > 200 ? `<p class="small muted">Showing the first 200 of ${esc(A.fmtNum(rows.length))}.</p>` : ""}`;
-      return `<section class="card imp-card" aria-labelledby="imp-h3">
-        <div class="card-head"><h2 id="imp-h3">3. Preview</h2><span class="sub">Nothing has been saved yet.</span></div>
-        <div class="imp-chips" role="group" aria-label="Preview summary">
-          ${A.ui.tag(`${A.fmtNum(p.counts.new)} to add`, { tone: "ok" })}${A.ui.tag(A.plural(p.counts.duplicate, "duplicate"), { tone: "neutral" })}${A.ui.tag(`${A.fmtNum(p.counts.problem)} problem ${p.counts.problem === 1 ? "row" : "rows"}`, { tone: p.counts.problem ? "warn" : "neutral" })}
-          ${p.summary ? `${A.ui.tag(A.plural(p.summary.newCompanies, "new company", "new companies"), { tone: "info" })}${A.ui.tag(A.plural(p.summary.withoutEmail, "row without email"), { tone: "neutral" })}` : ""}
-        </div>
-        ${groups.map(g => { const rows = p.rows.filter(r => r.status === g); return rows.length ? `<details class="imp-group"${g !== "duplicate" ? " open" : ""}><summary><strong>${esc(STATUS_LABEL[g])}</strong> <span class="h-count">${esc(A.fmtNum(rows.length))}</span></summary>${table(rows, g !== "new")}</details>` : ""; }).join("")}
-      </section>
-      <div class="imp-bar" role="region" aria-label="Confirm import">
-        <p class="small imp-bar-note">${p.counts.new ? `${esc(A.plural(p.counts.new, "new row"))} will be added.` : "Nothing new to import."}</p>
-        <div class="actions"><button type="button" class="btn ghost" data-action="import-reset">Start over</button>
-          <button type="button" class="btn" data-action="import-commit"${!p.counts.new || imp.busy ? " disabled" : ""}>${icon("check")}Confirm import</button></div>
-      </div>`;
+      const shown = p.rows.filter(r => !imp.show || r.status === imp.show);
+      return `<h2 id="imp-step-h" class="sr-only" tabindex="-1">Preview</h2>
+        <div class="imp-tiles" role="group" aria-label="Preview summary">${IMP_GROUPS.map(([k, label, note]) => `<button type="button" class="imp-tile is-${esc(k)}${p.counts[k] ? "" : " is-zero"}" data-imp-show="${esc(k)}" aria-pressed="${esc(imp.show === k)}"><span class="imp-tile-l">${esc(label)}</span><strong class="imp-tile-n">${esc(A.fmtNum(p.counts[k]))}</strong><span class="imp-tile-s">${esc(p.counts[k] === 1 ? "row" : "rows")} ${esc(note)}</span></button>`).join("")}</div>
+        ${p.summary ? `<div class="imp-chips">${A.ui.tag(A.plural(p.summary.newCompanies, "new company", "new companies"), { tone: "info" })}${A.ui.tag(A.plural(p.summary.withoutEmail, "row without email"), { tone: "neutral" })}</div>` : ""}
+        ${shown.length ? `<div class="imp-group"><div class="table-wrap table-card"><table><caption class="sr-only">Rows in your file</caption><thead><tr><th scope="col" class="num">Line</th>${cols.map(t => `<th scope="col">${esc(t.label.replace(/ \(.*\)$/, ""))}</th>`).join("")}<th scope="col">Check</th></tr></thead><tbody>
+        ${shown.slice(0, 200).map(r => `<tr><td class="num">${esc(A.fmtNum(r.line))}</td>${cols.map(t => `<td>${esc(cellOf(r, t))}</td>`).join("")}<td class="imp-check">${A.ui.tag(STATUS_LABEL[r.status] || r.status, { tone: STATUS_TONE[r.status] || "neutral" })}${r.reason ? `<div class="line2">${esc(r.reason)}</div>` : ""}</td></tr>`).join("")}
+        </tbody></table></div>${shown.length > 200 ? `<p class="small muted">Showing the first 200 of ${esc(A.fmtNum(shown.length))}. ${imp.show ? "" : "Pick a box above to see only those rows."}</p>` : ""}</div>` : `<p class="muted small">No rows here.</p>`}
+        <div class="imp-bar" role="region" aria-label="Import steps">
+          <p class="small imp-bar-note">${p.counts.new ? `${esc(A.plural(p.counts.new, "new row"))} will be added. Nothing is saved yet.` : "Nothing new to import."}</p>
+          <div class="actions">${nav}<button type="button" class="btn" data-action="import-step" data-id="4"${p.counts.new ? "" : " disabled"}>Next: confirm</button></div>
+        </div>`;
+    },
+    confirmHTML(noun, nav) {
+      const c = imp.preview.counts, what = A.plural(c.new, noun);
+      const fact = (k, v) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`;
+      return `<section class="card imp-card imp-confirm" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">Add ${esc(what)}?</h2></div>
+          <dl class="imp-facts">${fact("File", imp.filename)}${fact(`New ${noun}s`, A.fmtNum(c.new))}${fact("Skipped, already in the CRM", A.fmtNum(c.duplicate))}${fact("Skipped, need a fix", A.fmtNum(c.problem))}</dl>
+          <p class="small muted">You can undo this import later from Import history.</p>
+        </section>
+        <div class="imp-nav">${nav}<button type="button" class="btn" data-action="import-commit"${imp.busy ? " disabled" : ""}>${icon("check")}Add ${esc(what)}</button></div>`;
     },
     async batches(el) {
-      const box = $("#imp-batches", el);
+      const box = $("#imp-batches", el), live = imp.tab === "history";
       try {
         const list = await A.api("GET", "/api/import/batches");
-        if (!box.isConnected) return;
-        box.innerHTML = `<div class="card-head"><h2>Recent imports</h2></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">When</th><th scope="col">Type</th><th scope="col" class="hide-sm">File</th><th scope="col" class="num">Rows</th><th scope="col" class="hide-sm">By</th><th scope="col">Status</th></tr></thead><tbody>
-          ${list.map(b => `<tr><td class="nowrap">${esc(fmtStamp(b.created_at))}<div class="line2"><code>${esc(b.id)}</code></div></td><td>${esc(b.source === "linkedin" ? "LinkedIn connections" : b.kind)}</td><td class="hide-sm">${esc(b.filename)}</td><td class="num">${esc(A.fmtNum(b.row_count))}</td><td class="hide-sm">${esc(b.created_by_email || "")}</td>
-            <td>${b.undone_at ? `<span class="badge">Undone ${esc(fmtStamp(b.undone_at))}</span>` : b.canUndo ? `<button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(b.id)}">${icon("reset")}Undo this import</button>` : '<span class="badge b-green">Imported</span>'}</td></tr>`).join("")}
-          </tbody></table></div>` : `<p class="muted small">No imports yet.</p>`}`;
-      } catch (err) { box.innerHTML = `<div class="card-head"><h2>Recent imports</h2></div><p class="small err-text">${esc(err.message)}</p>`; }
+        imp.batchCount = list.length;
+        const tab = $("#imp-tabs-history", el);
+        if (tab && tab.isConnected && tab.tagName) tab.innerHTML = `Import history <span class="n">${esc(A.fmtNum(list.length))}</span>`;
+        if (!live || !box || !box.isConnected) return;
+        const kindName = b => (b.source === "linkedin" ? "Contacts, from LinkedIn" : String(b.kind).charAt(0).toUpperCase() + String(b.kind).slice(1));
+        const by = b => (b.created_by_email ? `<span class="imp-by"><span class="avatar" aria-hidden="true">${esc(A.initials(b.created_by_email.split("@")[0]))}</span>${esc(b.created_by_email)}</span>` : "");
+        box.innerHTML = list.length ? `<div class="table-wrap table-card"><table class="imp-hist"><caption class="sr-only">Import history</caption><thead><tr><th scope="col">File</th><th scope="col">Added to</th><th scope="col">When</th><th scope="col" class="hide-sm">By</th><th scope="col" class="num">Rows</th><th scope="col">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+          ${list.map(b => `<tr><td><strong>${esc(b.filename || "No file name")}</strong><div class="line2"><code>${esc(b.id)}</code></div></td><td>${esc(kindName(b))}</td><td>${esc(fmtStamp(b.created_at))}</td><td class="hide-sm">${by(b)}</td><td class="num">${esc(A.fmtNum(b.row_count))}</td>
+            <td>${b.undone_at ? `${A.ui.tag("Undone", { tone: "neutral" })}<div class="line2">${esc(fmtStamp(b.undone_at))}</div>` : A.ui.tag("Done", { tone: "ok" })}</td>
+            <td class="act">${!b.undone_at && b.canUndo ? `<button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(b.id)}" aria-label="${esc(`Undo import of ${b.filename || b.id}`)}">${icon("reset")}Undo</button>` : ""}</td></tr>`).join("")}
+          </tbody></table></div>` : `<div class="card">${empty("upload", "No imports yet", "Files you import show up here, and you can undo them.")}</div>`;
+      } catch (err) { if (live && box) box.innerHTML = `<p class="small err-text">${esc(err.message)}</p>`; }
     }
   };
   const suggest = () => {
@@ -2115,6 +2188,7 @@
     const r = new FileReader();
     r.onload = async () => {
       imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {}; imp.aiDecisions = {}; imp.aiValDecisions = {};
+      imp.at = 0; imp.show = ""; imp.sample = [];
       if (isXlsx) {
         const b64 = bytesToBase64(r.result);
         imp.csv = ""; imp.xlsxBase64 = b64; imp.filename = file.name;
@@ -2131,12 +2205,14 @@
           imp.xlsxBase64 = ""; imp.filename = ""; imp.headers = [];
         }
         A.render();
+        impFocus();
         return;
       }
       const text = String(r.result || "");
-      const first = text.replace(/^\uFEFF/, "").split(/\r?\n/)[0] || "";
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/), first = lines[0] || "";
       imp.csv = text; imp.xlsxBase64 = ""; imp.filename = file.name;
       imp.headers = parseHeader(first);
+      imp.sample = parseHeader(lines[1] || "");
       if (!imp.headers.some(Boolean)) { A.toast("That file looks empty."); imp.csv = ""; }
       else {
         // Refetched per file, so custom fields an Admin just added in Settings > Data model can be mapped.
@@ -2145,6 +2221,7 @@
         runAiImportSuggest();
       }
       A.render();
+      impFocus();
     };
     r.onerror = () => A.toast("Could not read that file.");
     if (isXlsx) r.readAsArrayBuffer(file); else r.readAsText(file);
@@ -2167,10 +2244,11 @@
     const body = imp.xlsxBase64
       ? { kind: imp.kind, xlsxBase64: imp.xlsxBase64, mapping: imp.mapping, ...(hasValMap ? { valueMap: imp.valueMap } : {}) }
       : { kind: imp.kind, csv: imp.csv, mapping: imp.mapping, ...(hasValMap ? { valueMap: imp.valueMap } : {}) };
-    try { imp.preview = await A.api("POST", "/api/import/preview", body); }
+    try { imp.preview = await A.api("POST", "/api/import/preview", body); imp.at = 0; imp.show = ""; }
     catch (err) { A.toast(err.message); }
     imp.busy = false;
     A.render();
+    impFocus();
   };
   actions["import-commit"] = async () => {
     imp.busy = true;
@@ -2180,14 +2258,15 @@
       : { kind: imp.kind, csv: imp.csv, mapping: imp.mapping, filename: imp.filename, ...(hasValMap ? { valueMap: imp.valueMap } : {}) };
     try {
       imp.result = await A.api("POST", "/api/import/commit", body);
-      Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null });
+      Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, at: 0, show: "", sample: [] });
       await A.refresh();
       A.announce(`Imported ${A.plural(imp.result.added, "row")}`);
     } catch (err) { A.toast(err.message); }
     imp.busy = false;
     A.render();
   };
-  actions["import-reset"] = () => { Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null }); A.render(); };
+  actions["import-reset"] = () => { Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, at: 0, show: "", sample: [] }); A.render(); impFocus(); };
+  actions["import-step"] = id => { imp.at = Number(id) || 0; A.render(); impFocus(); };
   actions["undo-import"] = id => {
     A.confirm({ title: "Undo this import?", message: `This removes every record added by import <code>${esc(id)}</code>, including any edits made to them since. Other records are not touched.`, confirmLabel: "Undo import",
       onConfirm: async () => {
@@ -2573,12 +2652,14 @@
         if (u.id !== A.user.id && !(u.isOwner && u.active)) items.push(btn(u.active ? "Deactivate" : "Reactivate", `data-action="user-patch" data-email="${esc(u.email)}" data-patch='{"active":${!u.active}}'`, !!u.active));
         return `<div class="row-actions">${items.join("")}</div>`;
       };
-      box.innerHTML = `<div class="table-wrap table-card"><table><caption class="sr-only">Users</caption><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col" class="hide-sm">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
-        ${users.map(u => `<tr><td><div class="user-name"><strong>${esc(u.name)}</strong><span class="user-tags">${u.id === A.user.id ? A.ui.tag("You", { plain: true }) : ""}${A.ui.tag(u.role, { tone: u.role === "Admin" ? "info" : "neutral", plain: true, title: "Role" })}${u.isOwner ? A.ui.tag("Owner", { tone: "info", plain: true, title: "Account owner: sees everyone's activity. Set by whoever runs the server." }) : ""}</span></div><div class="line2">${esc(u.email)}</div></td>
-          <td><select class="role-select" data-role-for="${esc(u.id)}" aria-label="Role for ${esc(u.name)}"${u.isOwner && u.role === "Admin" ? " disabled" : ""}>${USER_ROLES.map(r => `<option${r === u.role ? " selected" : ""}>${r}</option>`).join("")}</select></td>
-          <td class="hide-sm"><div class="user-status">${u.lockedUntil ? A.ui.tag(`Locked until ${new Date(u.lockedUntil).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`, { tone: "bad" }) : u.active ? A.ui.tag("Active", { tone: "ok" }) : A.ui.tag("Deactivated", { tone: "neutral" })}${u.mfa ? A.ui.tag("MFA", { tone: "ok", plain: true, title: "Two-step sign-in is on" }) : ""}${u.sso ? A.ui.tag("SSO", { tone: "info", plain: true, title: "Linked to single sign-on" }) : ""}</div></td>
+      box.innerHTML = `<div class="table-wrap table-card"><table><caption class="sr-only">Users</caption><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${users.map(u => `<tr><td><div class="user-cell"><span class="avatar" aria-hidden="true">${esc(A.initials(u.name))}</span><div><div class="user-name"><strong>${esc(u.name)}</strong><span class="user-tags">${u.id === A.user.id ? A.ui.tag("You", { plain: true }) : ""}${u.isOwner ? A.ui.tag("Owner", { tone: "info", plain: true, title: "Account owner: sees everyone's activity. Set by whoever runs the server." }) : ""}</span></div><div class="line2">${esc(u.email)}</div></div></div></td>
+          <td><select class="role-select is-${esc(String(u.role).toLowerCase())}" data-role-for="${esc(u.id)}" aria-label="Role for ${esc(u.name)}"${u.isOwner && u.role === "Admin" ? " disabled" : ""}>${USER_ROLES.map(r => `<option${r === u.role ? " selected" : ""}>${r}</option>`).join("")}</select></td>
+          <td><div class="user-status">${u.lockedUntil ? A.ui.tag(`Locked until ${new Date(u.lockedUntil).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`, { tone: "bad" }) : u.active ? A.ui.tag("Active", { tone: "ok" }) : A.ui.tag("Deactivated", { tone: "neutral" })}${u.mfa ? A.ui.tag("MFA", { tone: "ok", plain: true, title: "Two-step sign-in is on" }) : ""}${u.sso ? A.ui.tag("SSO", { tone: "info", plain: true, title: "Linked to single sign-on" }) : ""}</div></td>
           <td class="act">${userActs(u)}</td></tr>`).join("")}
         </tbody></table></div>`;
+      const sub = $("#set-users .set-help", el), on = users.filter(u => u.active).length, off = users.length - on;
+      if (sub) sub.textContent = `${SETTINGS_HELP.users} ${A.fmtNum(on)} active${off ? `, ${A.fmtNum(off)} deactivated` : ""}.`;
       $$("[data-role-for]", box).forEach(s => s.addEventListener("change", () => patchUser(s.dataset.roleFor, { role: s.value })));
     },
     async perms(el) {
@@ -3908,7 +3989,9 @@
     $("#qc-wrap").hidden = !can;
     if (!can) return;
     $("#qc-btn").innerHTML = `${icon("plus")}<span class="qc-label">Create</span>${icon("chevronDown", "i caret")}`;
-    let html = quickCreateItems().map(([id, label, ic]) => `<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-qc="${esc(id)}">${icon(ic)}${esc(label)}</button>`).join("");
+    const people = ["new-client", "new-partner", "new-contact"], items = quickCreateItems();
+    const group = (key, label, list) => list.length ? `<div role="group" aria-labelledby="qc-g-${esc(key)}"><div class="menu-group" id="qc-g-${esc(key)}">${esc(label)}</div>${list.map(([id, label, ic]) => `<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-qc="${esc(id)}">${icon(ic)}${esc(label)}</button>`).join("")}</div>` : "";
+    let html = group("work", "Capture", items.filter(x => !people.includes(x[0]))) + `<div class="menu-sep" role="separator"></div>` + group("people", "Relationships", items.filter(x => people.includes(x[0])));
     if (canSeeImportNav()) {
       html += `<div class="menu-sep" role="separator"></div><a class="menu-item" role="menuitem" tabindex="-1" href="#/import" data-qc-import>${icon("download")}Import data</a>`;
     }
@@ -3921,6 +4004,9 @@
     $("#user-btn").setAttribute("aria-label", `Account menu for ${name}`);
     $("#user-name").textContent = name;
     $("#user-role").textContent = role;
+    const ini = $("#user-ini"), mail = $("#user-email");
+    if (ini) ini.textContent = initials;
+    if (mail) mail.textContent = A.user.email || "";
     $('[data-action="logout"]', $("#user-menu")).innerHTML = `${icon("logout")}Sign out`;
     const acct = $("[data-account-link]", $("#user-menu"));
     if (acct) acct.innerHTML = `${icon("lock")}Account security`;

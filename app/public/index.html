@@ -48,12 +48,13 @@
       <div class="menu-wrap" id="user-wrap">
         <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Account menu"><span class="who" id="who"></span></button>
         <div class="menu menu-end" id="user-menu" role="menu" aria-label="Account" hidden>
-          <div class="menu-head"><span class="menu-name" id="user-name"></span><span class="menu-role" id="user-role"></span>{{SAMPLE_BADGE}}</div>
+          <div class="menu-head"><span class="avatar" id="user-ini" aria-hidden="true"></span><span class="menu-who"><span class="menu-name" id="user-name"></span><span class="menu-mail" id="user-email"></span><span class="menu-role" id="user-role"></span>{{SAMPLE_BADGE}}</span></div>
           <span id="user-admin" class="menu-slot"></span>
           <a class="menu-item" role="menuitem" tabindex="-1" href="#/account" data-account-link>Account security</a>
           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="about-privacy" data-about-link>About and privacy</button>
           <a class="menu-item" role="menuitem" tabindex="-1" href="/manual">User manual</a>
           <button type="button" class="menu-item" role="menuitem" tabindex="-1" id="theme-btn">Switch theme</button>
+          <div class="menu-sep" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-action="logout">Sign out</button>
         </div>
       </div>

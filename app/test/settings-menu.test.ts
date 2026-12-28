@@ -22,7 +22,7 @@ const block = /  const CF_TYPES = [^\n]*\n  const cfTypeLabel = [^\n]*\n/.exec(c
 
 type Rec = Record<string, any>;
 function run(hash: string, o: { admin?: boolean; usage?: Rec; users?: Rec[]; matrix?: Rec } = {}) {
-  const App: any = { esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, fmtNum: (n: unknown) => String(n), fmtMoney: (n: number) => `$${n}`, uid: (p: string) => `${p}-1`, views: {}, user: { id: 1 }, demoMode: () => false };
+  const App: any = { esc, icon: (n: string) => `<svg data-i="${n}"></svg>`, fmtNum: (n: unknown) => String(n), fmtMoney: (n: number) => `$${n}`, uid: (p: string) => `${p}-1`, views: {}, user: { id: 1 }, demoMode: () => false, initials: (n: string) => n.slice(0, 1) };
   const win: any = { App, Event: class {}, requestAnimationFrame: (f: () => void) => f() };
   vm.runInContext(kit, vm.createContext({ window: win, document: { getElementById: () => null, addEventListener() {}, removeEventListener() {} }, Date, Intl, String, Array, Object, Number, Set }), { filename: "ui-kit.js" });
   const calls: string[] = [];
@@ -127,7 +127,8 @@ test("Users table-card shows role and status tags, escapes names, and keeps the 
   assert.match(html, /table-wrap table-card/);
   assert.match(html, /Dana &lt;b&gt;Fictional&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>Fictional/);
-  assert.match(html, /<span class="tag info plain" title="Role">Admin<\/span>/);
+  assert.match(html, /<span class="avatar" aria-hidden="true">D<\/span>/);
+  assert.match(html, /<select class="role-select is-admin" data-role-for="1" aria-label="Role for Dana &lt;b&gt;Fictional&lt;\/b&gt;">[\s\S]*?<option selected>Admin<\/option>/, "the role is a pill that opens its list");
   assert.match(html, /<span class="tag ok">Active<\/span>/);
   assert.match(html, /<span class="tag neutral">Deactivated<\/span>/);
   assert.match(html, /data-role-for="1"/);
