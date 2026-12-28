@@ -96,7 +96,7 @@
   const TYPE_ICON = { __proto__: null, Call: "phone", Email: "mail", Meeting: "partners", Task: "checkCircle" };
   const linksHTML = f => {
     const pa = A.get("partner", f.partner), c = A.get("contact", f.contact), p = A.get("pursuit", f.pursuit);
-    const chip = (kind, rec, label, ic) => `<a class="fu-chip" href="#/${kind}/${esc(encodeURIComponent(rec.id))}">${icon(ic)}<span class="sr-only">${kind}: </span>${esc(label)}</a>`;
+    const chip = (kind, rec, label, ic) => `<a class="fu-chip" href="#/${esc(kind)}/${esc(encodeURIComponent(rec.id))}">${icon(ic)}<span class="sr-only">${kind}: </span>${esc(label)}</a>`;
     const out = [pa ? chip("partner", pa, pa.name, "partners") : "", c ? chip("contact", c, c.name, "user") : "", p ? chip("pursuit", p, p.title, "doc") : ""].filter(Boolean);
     return `<div class="fu-links">${out.length ? out.join("") : '<span class="muted">Not linked</span>'}</div>`;
   };
@@ -131,9 +131,9 @@
     if (!rows.length) return "";
     if (key === "done") rows = rows.slice().sort((a, b) => doneDay(b).localeCompare(doneDay(a)));
     const cut = key in showAll && !showAll[key] && !S.q && rows.length > FIRST + 2 ? rows.slice(0, FIRST) : rows;
-    return `<section class="table-wrap table-card fu-group is-${key}" aria-labelledby="fu-g-${key}"><h2 id="fu-g-${key}">${label}<span class="fu-group-n">${esc(A.fmtNum(rows.length))}<span class="sr-only"> follow-ups</span></span></h2>
+    return `<section class="table-wrap table-card fu-group is-${esc(key)}" aria-labelledby="fu-g-${esc(key)}"><h2 id="fu-g-${esc(key)}">${label}<span class="fu-group-n">${esc(A.fmtNum(rows.length))}<span class="sr-only"> follow-ups</span></span></h2>
       <table class="fu-table"><caption class="sr-only">${label} follow-ups</caption><colgroup><col class="fu-c-chk"><col><col class="fu-c-due"><col class="fu-c-owner"><col class="fu-c-act"></colgroup><thead class="sr-only"><tr><th scope="col">Done</th><th scope="col">Follow-up</th><th scope="col">Due</th><th scope="col" class="hide-sm">Owner</th><th scope="col">Actions</th></tr></thead><tbody>${cut.map(rowHTML).join("")}</tbody></table>
-      ${cut.length < rows.length ? `<button type="button" class="link-btn fu-more" data-fu-more="${key}">Show ${esc(A.fmtNum(rows.length - cut.length))} more</button>` : ""}</section>`;
+      ${cut.length < rows.length ? `<button type="button" class="link-btn fu-more" data-fu-more="${esc(key)}">Show ${esc(A.fmtNum(rows.length - cut.length))} more</button>` : ""}</section>`;
   };
   const rowMatch = (f, st) => {
     if (!((!st.scope || isMine(f)) && (st.status === "open" ? !f.done : st.status === "done" ? f.done : true) && (!st.overdue || isLate(f)) && (!st.dueSoon || isDueIn(f, 7)))) return false;

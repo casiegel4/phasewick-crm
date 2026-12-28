@@ -157,8 +157,8 @@
             </div>
           </div></div>
         <div class="cal-toolbar">
-          <button type="button" class="btn ghost cal-step" data-cal-nav="-1" aria-label="Previous ${state.mode}">${icon("back")}</button>
-          <button type="button" class="btn ghost cal-step cal-step-next" data-cal-nav="1" aria-label="Next ${state.mode}">${icon("back")}</button>
+          <button type="button" class="btn ghost cal-step" data-cal-nav="-1" aria-label="Previous ${esc(state.mode)}">${icon("back")}</button>
+          <button type="button" class="btn ghost cal-step cal-step-next" data-cal-nav="1" aria-label="Next ${esc(state.mode)}">${icon("back")}</button>
           <h2 class="cal-range" id="cal-range" aria-live="polite">${esc(label)}</h2>
           <button type="button" class="btn ghost" data-cal-today>Today</button>
         </div>
