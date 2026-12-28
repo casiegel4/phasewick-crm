@@ -502,7 +502,7 @@ body.iq-app .rb-pane h3 { color: var(--iq-ink); font-size: var(--iq-fs-card); li
 .rb-factors .i { width: 12px; height: 12px; }
 .rb-reply { overflow: hidden; border: 1px solid var(--iq-line); border-radius: var(--iq-r); }
 .rb-reply:focus-within { border-color: var(--iq-action); }
-.rb-reply-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--iq-line); background: var(--iq-bg-tint); }
+.rb-reply-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--iq-line); background: var(--iq-surface-sunk); }
 body.iq-app .rb-pane .rb-reply-head h3 { font-size: var(--iq-fs-body); }
 .rb-reply-head h3 label { margin: 0; font: inherit; color: inherit; }
 .rb-reply-state { flex: 1; min-width: 0; }
@@ -540,7 +540,7 @@ body.iq-app .table-wrap.fu-group { max-height: none; overflow: visible; }
 .fu-type .i { width: 16px; height: 16px; }
 .fu-item .fu-text { color: var(--iq-ink); font-weight: 600; }
 .fu-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: var(--iq-fs-label); }
-body.iq-app .fu-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px; border-radius: var(--iq-pill); background: var(--iq-bg-tint); color: var(--iq-ink); font-weight: 600; text-decoration: none; }
+body.iq-app .fu-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px; border-radius: var(--iq-pill); background: var(--iq-surface-sunk); color: var(--iq-ink); font-weight: 600; text-decoration: none; }
 body.iq-app .fu-chip:hover { background: var(--iq-action-soft); color: var(--iq-link); text-decoration: underline; }
 .fu-chip .i { flex: none; width: 12px; height: 12px; }
 .fu-more { margin: 12px 16px; font-weight: 600; }
@@ -583,13 +583,13 @@ body.iq-app .cal-legend-overdue .cal-legend-swatch { border-radius: var(--iq-pil
 .cal-toolbar .cal-step { width: 36px; padding: 0; }
 .cal-step-next .i { transform: scaleX(-1); }
 body.iq-app .cal-grid.cal-month, body.iq-app .cal-week { gap: 0; overflow: hidden; border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); box-shadow: var(--iq-sh-1); }
-body.iq-app .cal-month .cal-dow { padding: 8px 10px; background: var(--iq-bg-tint); color: var(--iq-ink); font-size: var(--iq-fs-label); text-align: left; }
+body.iq-app .cal-month .cal-dow { padding: 8px 10px; background: var(--iq-surface-sunk); color: var(--iq-ink); font-size: var(--iq-fs-label); text-align: left; }
 body.iq-app:not(.iq-auth) #view .cal-day { gap: 6px; min-width: 0; min-height: 120px; padding: 6px 8px 8px; border: 0; border-top: 1px solid var(--iq-line); border-left: 1px solid var(--iq-line); border-radius: 0; background: var(--iq-surface); box-shadow: none; }
 body.iq-app:not(.iq-auth) #view .cal-day:nth-child(7n + 1) { border-left: 0; }
 body.iq-app:not(.iq-auth) #view .cal-day.outside { background: var(--iq-surface-2); }
 body.iq-app:not(.iq-auth) #view :is(.cal-day, .cal-week-col).today { padding: 0; border-radius: 0; background: var(--iq-indigo-50); box-shadow: none; }
 body.iq-app:not(.iq-auth) #view .cal-day.today { padding: 6px 8px 8px; }
-body.iq-app:not(.iq-auth) #view .cal-day:hover { background: var(--iq-bg-tint); }
+body.iq-app:not(.iq-auth) #view .cal-day:hover { background: var(--iq-surface-sunk); }
 body.iq-app:not(.iq-auth) #view .cal-day:is(:hover, :focus-visible) { outline: 2px solid var(--iq-ring); outline-offset: -2px; }
 body.iq-app :is(.cal-day, .cal-week-head) .cal-day-num { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; border-radius: var(--iq-pill); color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; }
 body.iq-app .cal-day.outside .cal-day-num { color: var(--iq-ink-3); }
@@ -621,7 +621,7 @@ body.iq-app .cal-pop .cal-list a { display: block; padding: 0; border: 0; backgr
 body.iq-app .cal-pop .cal-list a:hover { color: var(--iq-link); text-decoration: underline; }
 .cal-pop .cal-item-meta { color: var(--iq-ink-3); font-size: var(--iq-fs-label); font-weight: 400; }
 .cal-pop .cal-late { margin-left: 8px; }
-.cal-pop { max-width: 360px; }
+body.iq-app .cal-pop { max-width: 360px; border-radius: var(--iq-r-lg); box-shadow: var(--iq-sh-3); }
 body.iq-app .modal.cal-pop::backdrop { background: transparent; }
 @media (max-width: 900px) {
   body.iq-app .cal-week { grid-template-columns: minmax(0, 1fr); }
