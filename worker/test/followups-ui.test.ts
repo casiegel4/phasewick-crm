@@ -25,7 +25,7 @@ function load(role: string, caps: Record<string, unknown>, userId = 2) {
     get: (kind: string, id: string) => (({ partner: A.db.partners, contact: A.db.contacts, pursuit: A.db.pursuits, followup: A.db.followups } as any)[kind] || []).find((r: any) => r.id === id),
     can: (perm: string, rec?: any) => { const v = caps[perm]; return v === "own" ? !!rec && rec.createdBy === userId : v === true; },
     fuCompleteRec: (f: any) => (f.ownerUser === userId ? { createdBy: userId } : f), fuOwnerName: (f: any) => f.ownerName,
-    isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s), daysFrom: days, fmtDate: (s: string) => `D:${s}`, fmtNum: (n: unknown) => String(n), plural: (n: number, w: string) => `${n} ${n === 1 ? w : w + "s"}`,
+    isISO: (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s), daysFrom: days, fmtDate: (s: string) => `D:${s}`, fmtLong: (s: string) => `L:${s}`, initials: (n: string) => n.slice(0, 1), fmtNum: (n: unknown) => String(n), plural: (n: number, w: string) => `${n} ${n === 1 ? w : w + "s"}`,
     byDate: (k: string) => (a: any, b: any) => String(a[k]).localeCompare(String(b[k])),
     ui: {
       empty: (_ic: string, t: string) => `<div class="empty">${esc(t)}</div>`, bindFilters() {}, save() {}, bindChips() {}, myTeamId: () => "",
@@ -113,7 +113,7 @@ test("layout: under 901px each row is a card with a grid area for every cell, so
   const row = results.match(/<tr class="[^"]*" data-id="f1">([\s\S]*?)<\/tr>/)![1];
   const cells = [...row.matchAll(/<td class="([^"]+)"/g)].map(m => m[1].split(" ").find(c => c.startsWith("fu-"))!);
   assert.equal((row.match(/<td/g) || []).length, cells.length, "every cell has a class");
-  assert.deepEqual(cells, ["fu-chk", "fu-main", "fu-links", "fu-due", "fu-owner", "fu-act"]);
+  assert.deepEqual(cells, ["fu-chk", "fu-main", "fu-due", "fu-owner", "fu-act"]);
   for (const c of cells) {
     const m = block.match(new RegExp(`\\.fu-table td\\.${c} \\{ grid-area: ([a-z]+);`));
     assert.ok(m && areas.has(m[1]), `${c} has a grid area`);

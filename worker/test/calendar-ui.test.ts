@@ -60,7 +60,7 @@ test("Calendar page: month and week views, overdue class, today highlight", () =
   assert.match(rendered, /cal-month/);
   assert.match(rendered, /class="[^"]*\btoday\b/);
   assert.match(rendered, /\boverdue\b/);
-  assert.match(rendered, /cal-day-panel/);
+  assert.match(rendered, /data-day="2026-11-10" aria-haspopup="dialog" aria-label="Long 2026-11-10, 2 items, 2 overdue"/, "each day opens its list");
   assert.ok(A.buildCalendarEvents(A.db.pursuits, A.db.followups).some((e: any) => e.overdue));
   assert.ok(modeClick, "month/week seg has a click handler");
   modeClick!({ target: { closest: (sel: string) => sel === "[data-cal-mode]" ? { dataset: { calMode: "week" } } : null } });

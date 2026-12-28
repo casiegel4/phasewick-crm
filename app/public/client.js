@@ -33,6 +33,12 @@
   const roleBadge = p => p.role === "Prime" ? `<span class="badge b-blue">Prime</span>`
     : `<span class="badge b-purple">Sub${p.prime && partnerName(p.prime) ? " to " + esc(partnerName(p.prime)) : ""}</span>`;
   const avatar = id => { const m = A.member(id); return `<span class="avatar" title="${esc(m.name)}" aria-hidden="true">${esc(A.initials(m.name))}</span><span class="sr-only">Owner ${esc(m.name)}</span>`; };
+  // Initials for the lists and the board. The tint comes from the name, so one person or company keeps one color.
+  const tintedAvatar = (name, cls = "") => {
+    const tint = Array.from(String(name || "")).reduce((n, c) => n + c.charCodeAt(0), 0) % 5 + 1;
+    return `<span class="${esc(`avatar tint-${tint}${cls ? ` ${cls}` : ""}`)}" title="${esc(name)}" aria-hidden="true">${esc(A.initials(name))}</span>`;
+  };
+  const listCopy = (value, what, who) => `<button type="button" class="icon-btn sm bare cell-copy" data-action="copy-value" data-copy="${esc(value)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()} for ${who}`)}" title="Copy">${icon("copy")}</button>`;
   // Color-tiered deadline urgency classifier (shared by dueHTML, when and key-dates countdown pills).
   const dueTier = n => (n < 0 ? "overdue" : n <= 1 ? "urgent" : n <= 7 ? "soon" : n <= 14 ? "upcoming" : "calm");
   A.dueTier = dueTier;
@@ -87,10 +93,11 @@
       : "";
     return `<span class="badge score ${esc(scoreToneCls(s))}" title="${esc(tip)}">${miniRing}Match ${esc(s.total)}<span class="sr-only">${esc(sr)}</span><span class="score-info" aria-hidden="true">${icon("info")}</span></span>`;
   };
-  // The same score as a plain number, for table columns headed Match.
+  // The same score as a ring, for table columns headed Match.
   const matchCell = p => {
     const s = A.score(p), band = s.band.label.toLowerCase();
-    return `<span class="match-n${s.total < 60 ? " is-low" : ""}" title="${esc(scoreTip(s, band))}">${esc(s.total)}<span class="sr-only">${profileSparse() ? " out of 100, rough guide until your profile is set" : esc(` out of 100, ${band} fit`)}</span></span>`;
+    const sr = `<span class="sr-only">${profileSparse() ? " out of 100, rough guide until your profile is set" : esc(` out of 100, ${band} fit`)}</span>`;
+    return `<span class="match-n${s.total < 60 ? " is-low" : ""}" title="${esc(scoreTip(s, band))}">${A.ui.scoreRing(s.total, sr)}</span>`;
   };
   // The due date as words, for table columns headed Due: the date, then how long is left. Red only when it is late.
   const dueCell = p => {
@@ -109,33 +116,25 @@
   const spLink = (url, label = "SharePoint folder") => (A.isHttpUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(label)}</a>` : "");
   // The server's valuation (src/pipeline.ts): a $1 placeholder reads "Not valued", never as money.
   const valueText = v => (v.placeholder ? "Not valued" : A.money(v.value));
-  // Match score on a record: a horizontal meter (0 to 100, with the Fair and Strong lines marked) and a table of the
-  // factors that add up to it, each with its points, a small bar and the reason.
+  // Match score on a record: the score as a large ring, then each factor that adds up to it with its points, a bar and the reason.
   const whyScore = p => {
     const s = A.score(p);
     const tip = scoreTip(s, s.band.label.toLowerCase());
     const sparse = profileSparse();
     const factors = (s.factors || []).filter(f => SA() || f.key !== "setAside");
     const total = Math.max(0, Math.min(100, Number(s.total) || 0));
-    const tone = scoreRingTone(s, sparse);
-    const meter = `<div class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${esc(total)}" aria-label="${esc(`Match score ${total} of 100`)}">
-        <span class="${esc(`score-meter-fill score-meter-${tone}`)}" style="width:${esc(`${total}%`)}"></span><span class="score-meter-tick" style="left:60%" aria-hidden="true"></span><span class="score-meter-tick" style="left:80%" aria-hidden="true"></span></div>
-      <div class="score-meter-scale" aria-hidden="true"><span>0</span><span class="score-meter-at" style="left:60%">Fair 60</span><span class="score-meter-at" style="left:80%">Strong 80</span><span>100</span></div>`;
     const rows = factors.map(f => {
-      const share = f.weight ? f.points / f.weight : 0;
-      const dotCls = share >= 1 ? "is-ok" : share > 0 ? "is-warn" : "is-muted";
-      return `<tr><th scope="row"><span class="why-lbl"><span class="${esc(`why-factor-dot ${dotCls}`)}" aria-hidden="true"></span>${esc(f.label)}</span><span class="why-reason">${esc(f.reason)}</span></th>
-          <td class="why-bar-cell"><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--w:${esc(share * 100)}%;--bar:${share >= 1 ? "var(--c5)" : share > 0 ? "var(--c4)" : "var(--c6)"}"></span></span></td>
-          <td class="num why-pts">${esc(f.points)}<span class="muted"> / ${esc(f.weight)}</span></td></tr>`;
+      const share = f.weight ? Math.max(0, Math.min(1, f.points / f.weight)) : 0;
+      return `<li class="${share >= 1 ? "is-full" : share > 0 ? "is-part" : "is-none"}"><div class="why-f-top"><span class="why-f-name">${esc(f.label)}</span><span class="why-pts">${esc(f.points)} / ${esc(f.weight)}<span class="sr-only"> points</span></span></div>
+          <span class="why-f-bar" aria-hidden="true"><span style="width:${esc(Math.round(share * 100))}%"></span></span>
+          <p class="why-reason">${esc(f.reason)}</p></li>`;
     }).join("");
     return `<div class="why">
-      <div class="why-head"><div class="grow"><div class="why-total-line"><strong class="${esc(`why-num ${scoreToneCls(s)}`)}">${esc(total)}</strong><span class="muted"> / 100</span>
-          <span class="why-band">${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}</span>
-          <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button></div>
-        ${meter}${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}</div></div>
-      ${factors.length ? `<table class="why-table"><caption class="sr-only">How the match score adds up</caption>
-        <thead><tr><th scope="col">Factor</th><th scope="col"><span class="sr-only">Share of the factor's points</span></th><th scope="col" class="num">Points</th></tr></thead>
-        <tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th><td></td><td class="num why-pts">${esc(total)}<span class="muted"> / 100</span></td></tr></tfoot></table>` : ""}
+      <div class="why-top">${A.ui.scoreRing(total)}
+        <div class="grow"><span class="why-band">${sparse ? "Rough guide" : `${esc(s.band.label)} fit`}</span><p class="small muted">${esc(total)} of 100 points</p></div>
+        <button type="button" class="icon-btn sm bare score-info-btn" title="${esc(tip)}" aria-label="${esc(tip)}">${icon("info")}</button></div>
+      ${sparse ? `<p class="small muted why-unset">${esc(PROFILE_UNSET)}</p>` : ""}
+      ${factors.length ? `<ul class="why-factors" aria-label="How the match score adds up">${rows}</ul>` : ""}
       <div class="why-foot"><button type="button" class="btn ghost sm" data-action="edit-profile">${icon("sliders")}Our profile</button></div></div>`;
   };
   const empty = (ic, title, text, btn = "", sm) => `<div class="empty ${sm ? "sm" : ""}">${sm ? "" : `<div class="empty-icon">${icon(ic)}</div>`}<strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`;
@@ -320,17 +319,30 @@
   A.listMatch = A.listMatch || {};
   A.listMatch.pursuits = pursuitMatches;
 
-  // Compact board card (spec 4.3). The whole card still opens the preview through the title button's overlay; the footer holds two
-  // quick actions, Preview and Move. Move keeps its A.can("edit") gate, and so does dragging.
-  const pcard = p => `<article class="pcard bcard clickable-card${p.priority === "High" && A.isOpen(p) ? " prio-high" : ""}"${A.can("edit", p) ? ' draggable="true"' : ""} data-id="${esc(p.id)}" style="--stage:${esc(A.STAGE_COLOR[p.stage])}">
-      <button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}">${esc(p.title)}</button>
-      <div class="agency">${esc(p.agency)}${p.solicitation ? " · " + esc(p.solicitation) : ""}</div>
-      ${hasPhase(p) ? `<div class="pcard-phase" title="${esc(phaseTitle(p))}">${icon("clock")}${esc(p.phase.label)}</div>` : ""}
-      <div class="badges">${scoreBadge(p)}${roleBadge(p)}${A.db && A.db.clientsEnabled && p.client_name ? `<span class="badge client-chip">${esc(p.client_name)}</span>` : ""}${SA() && p.setAside ? `<span class="badge">${esc(p.setAside)}</span>` : ""}${p.bid === "Pending" && A.isOpen(p) ? '<span class="badge b-amber">Bid decision pending</span>' : ""}${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}</div>
-      <div class="foot"><div class="left">${avatar(p.owner)}${dueHTML(p)}</div>
+  // Board card: match ring, title and agency, then value and owner, a few chips and the due date. The whole card opens the
+  // preview through the title button's overlay, whose tooltip holds the details that do not fit. Preview and Move show on hover
+  // or focus. Move and dragging need edit rights.
+  const pcardTip = p => {
+    const s = A.score(p);
+    return [p.title, p.solicitation ? `Solicitation ${p.solicitation}` : "", hasPhase(p) ? `${phaseTitle(p)} (${A.plural(p.phase.days, "day")})` : "", scoreTip(s, s.band.label.toLowerCase())].filter(Boolean).join("\n");
+  };
+  const pcard = p => {
+    const facts = [p.role === "Sub" && partnerName(p.prime) ? `Sub to ${partnerName(p.prime)}` : p.role, SA() && p.setAside !== "Not applicable" ? p.setAside : ""].filter(Boolean);
+    const valued = p.valuation && !p.valuation.placeholder, owner = A.member(p.owner).name;
+    const chips = `${p.priority === "High" && A.isOpen(p) ? '<span class="badge b-red">High</span>' : ""}${A.db && A.db.clientsEnabled && p.client_name ? `<span class="badge client-chip">${esc(p.client_name)}</span>` : ""}${p.probability && p.probability.pwinSource !== "stage" ? `<span class="badge">${esc(`Pwin ${p.probability.pwin}%`)}</span>` : ""}${p.bid === "Pending" && A.isOpen(p) ? '<span class="badge">Bid decision pending</span>' : ""}`;
+    return `<article class="pcard bcard clickable-card${p.priority === "High" && A.isOpen(p) ? " prio-high" : ""}"${A.can("edit", p) ? ' draggable="true"' : ""} data-id="${esc(p.id)}">
+      <div class="pcard-top">${matchCell(p)}<div class="pcard-id"><button type="button" class="title-btn card-open t" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(pcardTip(p))}">${esc(p.title)}</button>
+        <div class="agency">${esc(p.agency)}</div></div></div>
+      <div class="pcard-money"><span class="${valued ? "pcard-value" : "muted"}">${valued ? esc(A.money(p.valuation.value)) : "Not valued"}</span>${tintedAvatar(owner)}<span class="sr-only">Owner ${esc(owner)}</span></div>
+      ${facts.length ? `<div class="pcard-facts">${esc(facts.join(" · "))}</div>` : ""}
+      ${chips ? `<div class="badges">${chips}</div>` : ""}
+      <div class="foot">${dueCell(p)}
         <div class="bcard-actions" data-stop-card><button type="button" class="icon-btn sm bare" data-action="open-pursuit" data-id="${esc(p.id)}" aria-label="Preview ${esc(p.title)}" title="Preview">${icon("panelRight")}</button>
         ${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="move-pursuit" data-id="${esc(p.id)}" aria-label="Move ${esc(p.title)} to another stage" title="Move to stage">${icon("move")}</button>` : ""}</div></div>
     </article>`;
+  };
+  // The money a lane adds up to; pursuits without a value do not count.
+  const laneValue = cards => cards.reduce((n, p) => n + (p.valuation && !p.valuation.placeholder ? Number(p.valuation.value) || 0 : 0), 0);
   // Cards that count as "due in 7 days" in a lane: open, not yet submitted or pending award, with a real due date.
   const laneDaysLeft = p => (A.isISO(p.due) && countsDown(p) ? A.daysFrom(p.due) : null);
 
@@ -533,15 +545,16 @@
     const rows = dated.map((p, i) => {
       const due = A.utc(p.due), a = scale.pct(starts[i]), b = scale.pct(due), late = countsDown(p) && due < today;
       const award = A.isISO(p.awardDate) && A.utc(p.awardDate) > due ? scale.pct(A.utc(p.awardDate)) : null;
-      const tone = late ? "gt-late" : countsDown(p) ? "rm-warn" : "gt-quiet";
+      const mark = late ? "gt-late" : countsDown(p) ? "is-due" : A.isOpen(p) ? "is-in" : "gt-quiet";
       return {
-        labelHtml: `<span class="gt-text"><button type="button" class="gt-link" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><span class="gt-sub">${esc(p.agency)}</span></span>`,
-        metaHtml: A.ui.stageDot(p.stage),
-        trackHtml: `<span class="gt-bar gt-thin ${esc(tone)}" style="${esc(`left:${a}%;width:${Math.max(0.4, b - a)}%`)}"></span>${award === null ? "" : `<span class="gt-wait" style="${esc(`left:${b}%;width:${award - b}%`)}"></span><span class="gt-mark is-award gt-quiet" style="${esc(`left:${award}%`)}" title="${esc(`Expected award ${A.fmtLong(p.awardDate)}`)}"></span>`}<span class="gt-mark ${esc(tone)}" style="${esc(`left:${b}%`)}" title="${esc(`Response due ${A.fmtLong(p.due)}`)}"></span>` +
-          `<span class="gt-date ${b > 86 ? "is-before" : "is-after"}" style="${esc(b > 86 ? `right:${Math.round((100 - b) * 100) / 100}%` : `left:${b}%`)}">${esc(`${countsDown(p) ? "Due" : `${p.stage}, due`} ${A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {})}${late ? `, ${A.plural(-A.daysFrom(p.due), "day")} late` : ""}`)}</span>`
+        labelHtml: `${matchCell(p)}<span class="gt-text"><button type="button" class="gt-link" data-action="open-pursuit" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button><span class="gt-sub">${esc([p.stage, p.agency].filter(Boolean).join(" · "))}</span></span>`,
+        trackHtml: `<span class="gt-bar gt-thin" data-stage="${esc(p.stage)}" style="${esc(`left:${a}%;width:${Math.max(0.4, b - a)}%`)}"></span>${award === null ? "" : `<span class="gt-wait" style="${esc(`left:${b}%;width:${award - b}%`)}"></span><span class="gt-mark is-award gt-quiet" style="${esc(`left:${award}%`)}" title="${esc(`Expected award ${A.fmtLong(p.awardDate)}`)}"></span>`}<span class="gt-mark ${esc(mark)}" style="${esc(`left:${b}%`)}" title="${esc(`Response due ${A.fmtLong(p.due)}`)}"></span>` +
+          `<span class="gt-date ${b > 86 ? "is-before" : "is-after"}" style="${esc(b > 86 ? `right:${Math.round((100 - b) * 100) / 100}%` : `left:${b}%`)}">${esc(`Due ${A.fmtDate(p.due, Math.abs(A.daysFrom(p.due)) < 300 ? { year: undefined } : {})}${late ? `, ${A.plural(-A.daysFrom(p.due), "day")} late` : ""}`)}</span>`
       };
     });
-    return `<div class="card rm-timeline-card">${A.charts.timeline({ scale, todayMs: today, label: "Pursuit", meta: "Stage", caption: "Pursuits by response due date", groups: [{ rows }] })}</div>${undated ? `<p class="small muted note-gap">${esc(`${A.plural(undated, "pursuit")} with no due date ${undated === 1 ? "is" : "are"} not drawn.`)}</p>` : ""}`;
+    const has = f => dated.some(f), mark = (cls, text) => `<li><span class="gt-mark ${esc(cls)}" aria-hidden="true"></span>${esc(text)}</li>`;
+    const legend = `<ul class="pl-legend" aria-label="What the colors and marks mean">${A.STAGES.filter(s => has(p => p.stage === s)).map(s => `<li><span class="pl-swatch" data-stage="${esc(s)}" aria-hidden="true"></span>${esc(s)}</li>`).join("")}${has(p => countsDown(p) && A.utc(p.due) >= today) ? mark("is-due", "Response due") : ""}${has(p => countsDown(p) && A.utc(p.due) < today) ? mark("gt-late", "Late") : ""}${has(p => A.isOpen(p) && !countsDown(p)) ? mark("is-in", "Response is in") : ""}${has(p => A.isISO(p.awardDate) && p.awardDate > p.due) ? mark("is-award gt-quiet", "Expected award") : ""}<li><span class="pl-today" aria-hidden="true"></span>Today</li></ul>`;
+    return `<div class="card rm-timeline-card pl-timeline">${A.charts.timeline({ scale, todayMs: today, label: "Pursuit", caption: "Pursuits by response due date", groups: [{ rows }] })}</div>${legend}${undated ? `<p class="small muted note-gap">${esc(`${A.plural(undated, "pursuit")} with no due date ${undated === 1 ? "is" : "are"} not drawn.`)}</p>` : ""}`;
   };
 
   A.views.pipeline = {
@@ -563,7 +576,7 @@
         <div class="page-head"><div><h1>Pursuits</h1><p data-pipe-sum></p></div>
           <div class="actions">
             ${A.db && A.db.clientsEnabled ? `<a class="btn ghost" href="#/clients/report">${icon("doc")}All clients report</a>` : ""}
-            ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export</button>` : ""}
+            ${A.can("export") ? `<button type="button" class="btn ghost" data-action="pipe-export-menu" aria-haspopup="menu" aria-expanded="false">${icon("download")}Export${icon("chevronDown")}</button>` : ""}
             ${A.can("create") ? `<button type="button" class="btn" data-action="new-pursuit">${icon("plus")}New pursuit</button>` : ""}
           </div></div>
         ${readOnlyNote()}
@@ -658,10 +671,12 @@
           const fKey = A.user && A.user.id != null ? `bd-pipe-funnel:${A.user.id}` : "";
           let fOpen = false;
           try { fOpen = !!fKey && localStorage.getItem(fKey) === "1"; } catch (e) { fOpen = false; }
+          // Lane headers already show each stage's count and value, so the plain board leaves the strip out.
+          const lanes = pipeMode() === "board" && !(A.db.clientsEnabled && st.groupByClient);
           const openN = fStages.filter(s => s.open).reduce((sum, s) => sum + s.count, 0);
           const openVal = fStages.filter(s => s.open).reduce((sum, s) => sum + s.value, 0);
           const strip = fStages.filter(s => s.open || s.count).map(s => `<li><span class="pipe-strip-k">${esc(s.stage)}</span><span class="pipe-strip-v">${esc(A.fmtNum(s.count))}<small>${esc(s.value > 0 ? A.charts.compactMoney(s.value) : "")}</small></span></li>`).join("");
-          funnelHost.innerHTML = `<details class="card pipe-funnel-card"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum"><ul class="pipe-strip" aria-label="${esc(`Pursuits by stage: ${A.plural(openN, "open pursuit")}${openVal > 0 ? `, ${A.charts.compactMoney(openVal)}` : ""}`)}">${strip}</ul><span class="pipe-funnel-more">Funnel${icon("chevronDown")}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
+          funnelHost.innerHTML = `<details class="card pipe-funnel-card${lanes ? " is-plain" : ""}"${fOpen ? " open" : ""}><summary class="pipe-funnel-sum">${lanes ? "" : `<ul class="pipe-strip" aria-label="${esc(`Pursuits by stage: ${A.plural(openN, "open pursuit")}${openVal > 0 ? `, ${A.charts.compactMoney(openVal)}` : ""}`)}">${strip}</ul>`}<span class="pipe-funnel-more">${lanes ? "Stage funnel" : "Funnel"}${icon("chevronDown")}</span></summary><div class="pipe-funnel-body">${A.charts.pipelineFunnel({ title: "Filtered pipeline stage funnel", stages: fStages, compact: true })}</div></details>`;
           const det = funnelHost.querySelector("details");
           if (det && fKey) det.addEventListener("toggle", () => { try { localStorage.setItem(fKey, det.open ? "1" : "0"); } catch (e) { /* private mode */ } });
         }
@@ -686,7 +701,7 @@
             <td data-label="Stage"${hasPhase(p) ? ` title="${esc(`${phaseTitle(p)} (${A.plural(p.phase.days, "day")})`)}"` : ""}>${A.ui.stageDot(p.stage)}</td><td data-label="Due">${dueCell(p)}</td>
             <td class="num" data-label="${esc(VL())}">${p.valuation && !p.valuation.placeholder ? esc(A.money(p.valuation.value)) : `<span class="muted">Not valued</span>`}</td>
             <td class="hide-sm" data-label="Role and route"${cellTip("Role and route", roleRoute)}>${esc(roleRoute)}</td>
-            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td class="hide-sm" data-label="Owner">${esc(A.member(p.owner).name)}</td><td class="num" data-label="Match">${matchCell(p)}</td>${cfCells("pursuits", p)}</tr>`;
+            ${SA() ? `<td class="hide-sm" data-col="setAside" data-label="Set-aside"${cellTip("Set-aside", p.setAside)}>${esc(p.setAside)}</td>` : ""}<td class="hide-sm" data-label="Owner"${cellTip("Owner", A.member(p.owner).name)}><span class="cell-owner">${tintedAvatar(A.member(p.owner).name, "xs")}<span>${esc(A.member(p.owner).name)}</span></span></td><td class="num" data-label="Match">${matchCell(p)}</td>${cfCells("pursuits", p)}</tr>`;
           }).join("")}
           </tbody></table></div>`;
         applyPipeColsAttr(box, loadPipeCols());
@@ -701,10 +716,12 @@
         bindDnD(box);
         return;
       }
-      box.innerHTML = `<div class="board-wrap"><div class="board">${stages.map(s => {
+      const jump = `<div class="board-jump" role="group" aria-label="Go to a stage">${stages.map((s, i) => `<button type="button" data-go-stage="${esc(s)}" aria-pressed="${esc(i === 0)}">${esc(s)} <span class="n">${esc(A.fmtNum(list.filter(p => p.stage === s).length))}</span></button>`).join("")}</div>`;
+      box.innerHTML = `${jump}<div class="board-wrap"><div class="board">${stages.map(s => {
         const stageList = list.filter(p => p.stage === s);
         const cards = A.db && A.db.clientsEnabled && A.clients && A.clients.sortMainColumn ? A.clients.sortMainColumn(s, stageList) : stageList.sort(A.byDate("due"));
-        const head = { name: s, count: cards.length, due: A.OPEN.includes(s) ? A.ui.dueSoon(cards, laneDaysLeft) : null };
+        const head = { name: s, count: cards.length, due: A.OPEN.includes(s) ? A.ui.dueSoon(cards, laneDaysLeft) : null, value: laneValue(cards) ? A.charts.compactMoney(laneValue(cards)) : "",
+          actionHtml: A.can("create") && A.OPEN.includes(s) ? `<button type="button" class="icon-btn sm bare" data-action="new-pursuit" data-stage="${esc(s)}" aria-label="${esc(`New pursuit in ${s}`)}" title="${esc(`New pursuit in ${s}`)}">${icon("plus")}</button>` : "" };
         return `<section class="col lane" data-stage="${esc(s)}" style="--stage:${esc(A.STAGE_COLOR[s])}" aria-label="${esc(A.ui.laneLabel(head))}">
           ${A.ui.laneHead(head)}
           <div class="col-body lane-body">${cards.map(pcard).join("") || `<div class="col-empty">${filtered ? "No matches" : "No pursuits in this stage"}</div>`}</div>
@@ -715,6 +732,8 @@
     }
   };
 
+  // The stage in view on a phone, kept so a move or a refresh does not jump back to the first one.
+  let boardAt = "";
   // Edge fades and a small caption show only while the board has columns off screen.
   function bindBoardScroll(box) {
     const wrap = $(".board-wrap", box), board = $(".board", box), hint = $(".board-scroll-hint", box);
@@ -725,9 +744,25 @@
       wrap.classList.toggle("can-right", over && board.scrollLeft + board.clientWidth < board.scrollWidth - 2);
       hint.hidden = !over;
     };
-    board.addEventListener("scroll", sync, { passive: true });
+    // On a phone one stage fills the screen, and the buttons above the board go to a stage and mark the one in view.
+    const jump = $(".board-jump", box), lanes = $$(".lane", board);
+    const mark = () => {
+      if (!jump || !jump.offsetParent) return;
+      const at = lanes.reduce((a, b) => (Math.abs(b.offsetLeft - board.scrollLeft) < Math.abs(a.offsetLeft - board.scrollLeft) ? b : a));
+      if (boardAt === at.dataset.stage && jump.dataset.at === boardAt) return;
+      boardAt = jump.dataset.at = at.dataset.stage;
+      $$("[data-go-stage]", jump).forEach(b => {
+        const on = b.dataset.goStage === boardAt;
+        b.setAttribute("aria-pressed", String(on));
+        if (on) jump.scrollLeft = b.offsetLeft - 16;
+      });
+    };
+    const go = stage => { const l = lanes.find(x => x.dataset.stage === stage); if (l) board.scrollLeft = l.offsetLeft; };
+    if (jump) jump.addEventListener("click", e => { const b = e.target.closest("[data-go-stage]"); if (b) go(b.dataset.goStage); });
+    if (jump && jump.offsetParent && boardAt) go(boardAt);
+    board.addEventListener("scroll", () => { sync(); mark(); }, { passive: true });
     window.addEventListener("resize", sync);
-    sync();
+    sync(); mark();
   }
 
   function bindDnD(box) {
@@ -1042,7 +1077,7 @@
     }
     A.ui.menu(btn, items);
   };
-  actions["new-pursuit"] = () => pursuitForm(null);
+  actions["new-pursuit"] = (_id, el) => A.openPursuitForm(null, el && el.dataset && el.dataset.stage ? { stage: el.dataset.stage } : null);
   actions["edit-pursuit"] = id => pursuitForm(A.get("pursuit", id));
   actions["delete-pursuit"] = id => {
     const p = A.get("pursuit", id);
@@ -1152,6 +1187,7 @@
     && (!finClientOn() || !st.clientId || (st.clientId === "unassigned" ? p.client_id == null : String(p.client_id) === String(st.clientId)))
     && A.matches(st.q, p.title, p.agency, p.solicitation, p.vehicle);
   const moneyCell = v => (v ? esc(A.money(v)) : '<span class="muted">Not set</span>');
+  const finTab = () => { const h = String(location.hash || ""), i = h.indexOf("?"); return i < 0 ? "" : new URLSearchParams(h.slice(i + 1)).get("tab") || ""; };
   A.views.financial = {
     title: "Financials",
     render(el) {
@@ -1163,19 +1199,40 @@
         else if (st.clientId && st.clientId !== "unassigned" && !finClientLabel(st.clientId)) st.clientId = "";
       }
       const selectedLabel = byClient && st.clientId ? finClientLabel(st.clientId) : "";
+      // Contracts is the second tab of this page: #/financial?tab=contracts.
+      const onContracts = !!A.contractsPage && finTab() === "contracts";
+      const tabsHtml = A.contractsPage ? `<div class="tabs-row">${A.ui.tabs({ id: "fin-tabs", label: "Financials", selected: onContracts ? "contracts" : "forecast", panel: "fin-panel",
+        tabs: [{ key: "forecast", label: "Forecast" }, { key: "contracts", label: "Contracts", count: ((A.db && A.db.contracts) || []).length }] })}</div>` : "";
+      const bindFinTabs = () => {
+        const list = $("#fin-tabs", el);
+        if (list) A.ui.bindTabs(list, key => {
+          history.replaceState(null, "", key === "contracts" ? "#/financial?tab=contracts" : st.clientId ? `#/financial?clientId=${encodeURIComponent(st.clientId)}` : "#/financial");
+          this.render(el);
+          const tab = $(`#fin-tabs-${key}`, el);
+          if (tab) tab.focus();
+        });
+      };
+      if (onContracts) {
+        el.innerHTML = `<div class="page-head"><div><h1 id="fin-heading">Financials</h1><p>Contracts, their task orders and when each period ends</p></div></div>
+          ${readOnlyNote()}${tabsHtml}<div id="fin-panel" role="tabpanel" aria-labelledby="fin-tabs-contracts">${A.contractsPage()}</div>`;
+        bindFinTabs();
+        return;
+      }
       const headingText = selectedLabel ? `Financials · ${selectedLabel}` : "Financials";
       const periodSeg = `<div class="seg" role="group" aria-label="Breakdown period">${FIN_PERIODS.map(([k, lbl]) => `<button type="button" data-fperiod="${esc(k)}" aria-pressed="${esc(st.period === k)}">${esc(lbl)}</button>`).join("")}</div>`;
       const clientCtl = byClient ? `<div class="fin-head-controls"><label class="fin-client-ctl"><span class="sr-only">Client</span><select id="fin-client-select" aria-label="Client"><option value="">All clients</option>${(A.db.clients || []).map(c => `<option value="${esc(c.id)}"${String(st.clientId) === String(c.id) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="unassigned"${st.clientId === "unassigned" ? " selected" : ""}>Unassigned</option></select></label>${periodSeg}</div>` : periodSeg;
       el.innerHTML = `
-        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>Weighted dollars first, then every pursuit's value</p></div></div>
-        ${readOnlyNote()}
+        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>Total contract value and weighted forecast</p></div></div>
+        ${readOnlyNote()}${tabsHtml}<div id="fin-panel"${tabsHtml ? ' role="tabpanel" aria-labelledby="fin-tabs-forecast"' : ""}>
         <div class="tiles fin-tiles" id="fin-tiles"></div>
+        <dl class="fin-split" id="fin-split"></dl>
         <details class="fin-how"><summary class="fin-how-sum">How these numbers work</summary><p class="small muted fin-note">${esc(FIN_RULE())}</p></details>
         <section class="card fin-breakdown" aria-labelledby="fin-brk-h">
-          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">${esc(VL())}, Target $ &amp; weighted by period</h2><span class="sub">US Federal FY runs Oct 1 – Sep 30 · placed by expected award date</span></div>
+          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">Value by period</h2><span class="sub">Federal fiscal year, Oct 1 to Sep 30, by expected award date</span></div>
             ${clientCtl}</header>
           <div id="fin-breakdown-body">${A.ui && A.ui.skeleton ? A.ui.skeleton("chart", { label: "Loading financial breakdown…" }) : '<p class="muted small">Loading breakdown…</p>'}</div>
         </section>
+        ${byClient ? '<div id="fin-by-client"></div>' : ""}
         <div class="toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search financial rows" placeholder="Search title, agency, number, vehicle" value="${esc(st.q)}"></div>
           ${filterChip("role", "Prime or sub", A.ROLES, st.role, "Prime and sub")}
@@ -1183,7 +1240,8 @@
           <button type="button" class="link-btn small" data-clear hidden>Clear filters</button>
           <span class="result-count" id="fin-count" aria-live="polite"></span>
         </div>
-        <div id="fin-results"></div>${byClient ? '<div id="fin-by-client"></div>' : ""}`;
+        <div id="fin-results"></div></div>`;
+      bindFinTabs();
       const toolbar = el.querySelector(".toolbar");
       const refreshAll = () => { this.results(el); this.loadBreakdown(el); if (byClient) this.loadByClient(el); };
       bindFilters(toolbar, st, refreshAll, { q: "", role: "", closed: false, period: st.period, clientId: st.clientId });
@@ -1231,19 +1289,16 @@
       if (!box.isConnected) return;
       const buckets = Array.isArray(data.buckets) ? data.buckets : [];
       if (!buckets.length) { box.innerHTML = `<p class="muted small">No pursuits in this view yet.</p>`; return; }
-      const chartHtml = A.charts ? A.charts.barChart({
-        title: `${VL()}, Target and weighted dollars by ${st.period === "fy" ? "fiscal year" : st.period}`,
-        series: [{ label: VL(), cls: "chart-bar-a" }, { label: "Target $", cls: "chart-bar-b" }, { label: "Weighted", cls: "chart-bar-c" }],
-        buckets: buckets.map(b => ({ label: b.label, values: [b.tcv, b.targetDollars, b.weighted || 0] })),
-        formatValue: A.fmtMoney
-      }) : "";
+      const top = Math.max(0, ...buckets.map(b => Number(b.tcv) || 0));
+      // The bar repeats the value column as a picture, so screen readers skip it.
+      const bar = b => `<td class="fin-bar-cell" aria-hidden="true"><span class="fin-bar"><span style="width:${esc(top ? Math.round(((Number(b.tcv) || 0) / top) * 1000) / 10 : 0)}%"></span></span></td>`;
       const tot = data.totals || { count: 0, tcv: 0, targetDollars: 0, weighted: 0, placeholders: 0, dueFallbacks: 0 };
       // Pursuits with no expected award date are placed by their response due date; say so, so nobody reads them as award quarters.
       const fallbackNote = tot.dueFallbacks ? `<p class="small muted fin-fallback-note">${esc(`${A.plural(tot.dueFallbacks, "pursuit")} ${tot.dueFallbacks === 1 ? "has" : "have"} no expected award date yet, so ${tot.dueFallbacks === 1 ? "it is" : "they are"} placed by response due date (marked *).`)}</p>` : "";
       const star = b => (b.dueFallbacks ? `<span title="${esc(`${A.plural(b.dueFallbacks, "pursuit")} placed by response due date`)}"> *</span>` : "");
-      box.innerHTML = `<div class="fin-brk-grid"><div class="fin-brk-chart">${chartHtml}</div><div><div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Not valued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
-        buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
-        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>${fallbackNote}</div></div>`;
+      box.innerHTML = `<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table fin-bars"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><td class="fin-bar-cell" aria-hidden="true"></td><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Not valued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
+        buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th>${bar(b)}<td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="fin-bar-cell" aria-hidden="true"></td><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>${fallbackNote}`;
     },
     async loadByClient(el) {
       const host = $("#fin-by-client", el);
@@ -1256,14 +1311,17 @@
       if (!host.isConnected || st.clientId) return;
       const rows = Array.isArray(data && data.clients) ? data.clients : [];
       if (!rows.length) { host.innerHTML = ""; return; }
+      const sumOf = k => Math.round(rows.reduce((n, r) => n + (Number(r[k]) || 0), 0) * 100) / 100;
+      // A client whose pursuits all have no counted value reads "Not valued", not $0.
+      const dollars = (r, n) => (r.count && r.placeholders === r.count ? "" : esc(A.fmtMoney(n || 0)));
       host.innerHTML = `<section class="card fin-by-client" aria-labelledby="fin-by-client-h">
-        <header class="card-head"><div><h2 class="card-title" id="fin-by-client-h">By client</h2></div></header>
-        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Count</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th></tr></thead><tbody>` +
+        <header class="card-head"><div><h2 class="card-title" id="fin-by-client-h">Financials by client</h2></div></header>
+        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th></tr></thead><tbody>` +
         rows.map(r => {
           const cid = r.clientId == null ? "unassigned" : String(r.clientId);
-          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${esc(A.fmtMoney(r.tcv))}</td><td class="num">${esc(A.fmtMoney(r.targetDollars))}</td><td class="num">${esc(A.fmtMoney(r.weighted || 0))}</td></tr>`;
+          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${dollars(r, r.tcv) || `<span class="muted">${esc(unvaluedWord())}</span>`}</td><td class="num">${dollars(r, r.targetDollars)}</td><td class="num">${dollars(r, r.weighted)}</td></tr>`;
         }).join("") +
-        `</tbody></table></div></section>`;
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(sumOf("count")))}</td><td class="num">${esc(A.fmtMoney(sumOf("tcv")))}</td><td class="num">${esc(A.fmtMoney(sumOf("targetDollars")))}</td><td class="num">${esc(A.fmtMoney(sumOf("weighted")))}</td></tr></tfoot></table></div></section>`;
     },
     results(el) {
       const st = S.financial;
@@ -1273,20 +1331,23 @@
       const sum = rows => rows.reduce((n, p) => n + p.valuation.value, 0);
       const sumTarget = rows => rows.reduce((n, p) => n + (Number(p.targetDollars) || 0), 0);
       el.querySelector("#fin-count").textContent = countLabel(list.length, all.length, "pursuit");
-      // FOR-28 F1: compact large dollars in tiles; full value on title / aria-label.
+      // Won pursuits count here whether or not closed ones are listed below.
+      const won = A.db.pursuits.filter(p => p.stage === "Won" && finMatches(p, Object.assign({}, st, { closed: true }))), wonValued = won.filter(p => !p.valuation.placeholder);
+      const total = sum(valued), target = Math.round(sumTarget(valued) * 100) / 100;
+      // The full amount shows where it fits; a narrow card shows the short one. The full value is always on title and aria-label.
       el.querySelector("#fin-tiles").innerHTML = [
-        { label: "Weighted total", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
-        { label: `Valued total (${VL()})`, money: finTileMoney(sum(valued)), hint: `${A.plural(valued.length, "pursuit")} with a value` },
-        { label: "Target $ total", money: finTileMoney(Math.round(sumTarget(valued) * 100) / 100), hint: `${VL()} × Target %` },
-        { label: "As prime", money: finTileMoney(sum(valued.filter(p => p.role === "Prime"))), hint: "total contract value" },
-        { label: "As sub", money: finTileMoney(sum(valued.filter(p => p.role === "Sub"))), hint: "our work-share value" },
-        { label: "Not valued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
+        { label: `Total pipeline ${VL()}`, money: finTileMoney(total), hint: `${A.fmtNum(valued.length)} of ${A.plural(list.length, "pursuit")} valued` },
+        { label: "Weighted forecast", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
+        { label: "Awarded value", money: finTileMoney(sum(wonValued)), hint: won.length ? `${A.fmtNum(wonValued.length)} of ${A.plural(won.length, "won pursuit")} valued` : "No won pursuits" },
+        { label: "Target $ total", money: finTileMoney(target), hint: total ? `${A.fmtNum(Math.round((target / total) * 1000) / 10)}% of ${VL()}, from each Target %` : `${VL()} × Target %` }
       ].map(t => {
         if (t.money) {
-          return `<div class="tile${t.label === "Weighted total" ? " is-lead" : ""}"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}">${esc(t.money.short)}</div><div class="hint">${esc(t.hint)}</div></div>`;
+          return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}"><span class="fin-full">${esc(t.money.full)}</span><span class="fin-short">${esc(t.money.short)}</span></div><div class="hint">${esc(t.hint)}</div></div>`;
         }
-        return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.title || t.label)}">${esc(t.value)}</div><div class="hint">${esc(t.hint)}</div></div>`;
+        return "";
       }).join("");
+      el.querySelector("#fin-split").innerHTML = [["As prime", A.money(sum(valued.filter(p => p.role === "Prime"))), "total contract value"], ["As sub", A.money(sum(valued.filter(p => p.role === "Sub"))), "our work-share value"], ["Not valued", A.fmtNum(held), "no value, IDIQ, GWAC or unfunded"]]
+        .map(([k, v, note]) => `<div><dt>${esc(k)}</dt><dd><strong>${esc(v)}</strong> <span class="muted">${esc(note)}</span></dd></div>`).join("");
       const box = el.querySelector("#fin-results");
       if (!list.length) { box.innerHTML = `<div class="card">${A.db.pursuits.length ? empty("filter", "No pursuits match", "Try clearing a filter or the search.") : empty("chart", "No pursuits yet", "Add a pursuit to give it a value.")}</div>`; return; }
       box.innerHTML = `<div class="table-wrap table-card"><table class="fin-table"><caption class="sr-only">Pursuit values, open pursuits first, highest value first. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Stage</th><th scope="col">Role</th><th scope="col" class="hide-sm">Contract type</th><th scope="col" class="num hide-sm">Total contract value</th><th scope="col" class="num hide-sm">Our work share</th><th scope="col" class="num">Value used</th><th scope="col" class="num hide-sm">Target %</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Pwin</th><th scope="col" class="num">Weighted</th><th scope="col" class="hide-sm">Forecast date</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
@@ -1393,7 +1454,7 @@
       // Sections are the type views. Subcontracts (Sub) show Requested support where the others show Capabilities; the consortium
       // section shows Date joined and Consortium owner in place of the teaming agreement and NDA, and names link to official websites.
       const section = st.type === "Consortium" ? "consortium" : st.type === "Sub" ? "sub" : "";
-      const chips = items => { const more = items.slice(3); return `<div class="tags-cell">${items.slice(0, 3).map(c => `<span class="chip">${esc(c)}</span>`).join("")}${more.length ? `<span class="chip" title="${esc(more.join(", "))}">+${esc(A.fmtNum(more.length))}</span>` : ""}</div>`; };
+      const capsText = items => { const more = items.slice(3); return `<span class="cell-caps">${esc(items.slice(0, 3).join(", "))}${more.length ? ` <span class="muted" title="${esc(more.join(", "))}">${esc(`and ${A.fmtNum(more.length)} more`)}</span>` : ""}</span>`; };
       // FOR-28 PC2: hide empty Capabilities / Requested support columns.
       const showCaps = section === "sub"
         ? list.some(p => (p.requestedSupport || []).length)
@@ -1407,18 +1468,18 @@
         const name = site ? webLink(p.website, p.name) : `<button type="button" class="title-btn" data-action="open-partner" data-id="${esc(p.id)}">${esc(p.name)}</button>`;
         const below = site ? `<div class="line2"><button type="button" class="link-btn small" data-action="open-partner" data-id="${esc(p.id)}">Open record<span class="sr-only"> for ${esc(p.name)}</span></button></div>`
           : section !== "consortium" && A.isHttpUrl(p.sharepoint) ? `<div class="line2 sp-line">${spLink(p.sharepoint, "Partnership folder")}</div>` : "";
-        return `<td><div class="cell-main"><span class="avatar" aria-hidden="true">${esc(A.initials(p.name))}</span><div>${name}${below}${sub ? `<div class="line2">${sub}</div>` : ""}</div></div></td>`;
+        return `<td><div class="cell-main">${tintedAvatar(p.name, "sq")}<div>${name}${below}${sub ? `<div class="line2">${sub}</div>` : ""}</div></div></td>`;
       };
       box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners. Select a name to open ${section === "consortium" ? "the consortium's official website; Open record opens the partner record" : "the partner record"}.</caption><thead><tr>${heads}<th scope="col" class="hide-sm num">Pursued together</th><th scope="col" class="hide-sm num">Open pursuits</th>${cfHeads("partners")}<th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map(p => {
           const n = partnerPursuits(p.id).filter(A.isOpen).length, joint = p.jointPursuits || 0;
           const capsCell = !showCaps ? "" : (section === "sub"
-            ? `<td class="hide-sm" data-label="Requested support">${(p.requestedSupport || []).length ? chips(p.requestedSupport) : '<span class="muted">Not set</span>'}</td>`
-            : `<td class="hide-sm" data-label="Capabilities">${(p.caps || []).length ? chips(p.caps) : '<span class="muted">Not set</span>'}</td>`);
+            ? `<td class="hide-sm" data-label="Requested support">${(p.requestedSupport || []).length ? capsText(p.requestedSupport) : '<span class="muted">Not set</span>'}</td>`
+            : `<td class="hide-sm" data-label="Capabilities">${(p.caps || []).length ? capsText(p.caps) : '<span class="muted">Not set</span>'}</td>`);
           const cells = section === "consortium"
             ? `<td data-label="Consortium type">${p.consortiumType ? esc(p.consortiumType) : '<span class="muted">Not set</span>'}</td><td class="nowrap" data-label="Date joined">${A.isISO(p.dateJoined) ? `<span title="${esc(A.fmtLong(p.dateJoined))}">${esc(A.fmtDate(p.dateJoined))}</span>` : '<span class="muted">Not set</span>'}</td>
               <td class="hide-sm" data-label="Consortium owner">${p.consortiumOwner ? esc(p.consortiumOwner) : '<span class="muted">Not set</span>'}</td>${capsCell}`
-            : `<td data-label="Type">${A.ui.tag(p.type, { plain: true })}</td><td data-label="Teaming agreement">${agrCell(p.ta, TA_TONE[p.ta], p.taExpires)}</td><td class="hide-sm" data-label="NDA">${agrCell(p.nda, NDA_TONE[p.nda], p.ndaExpires)}</td>${capsCell}`;
+            : `<td data-label="Type"><span class="${esc(`type-pill is-${p.type.toLowerCase()}`)}">${esc(p.type)}</span></td><td data-label="Teaming agreement">${agrCell(p.ta, TA_TONE[p.ta], p.taExpires)}</td><td class="hide-sm" data-label="NDA">${agrCell(p.nda, NDA_TONE[p.nda], p.ndaExpires)}</td>${capsCell}`;
           const act = `<td class="act"><div class="act-row">${A.can("edit", p) ? `<button type="button" class="icon-btn sm bare" data-action="edit-partner" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.name)}" title="Edit">${icon("edit")}</button>` : ""}${A.can("delete", p) ? `<button type="button" class="icon-btn sm bare" data-action="delete-partner" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}" title="Delete">${icon("trash")}</button>` : ""}</div></td>`;
           return `<tr class="row-link" data-id="${esc(p.id)}">${nameCell(p)}${cells}
           <td class="hide-sm num" data-label="Pursued together"><span title="${esc(`${A.plural(joint, "pursuit")} with us, open or closed (No-bid not counted)`)}">${esc(A.fmtNum(joint))}</span></td>
@@ -1597,9 +1658,9 @@
       const showOwner = list.some(c => !!c.owner);
       const showClient = clientsOnList && list.some(c => c.client_id != null);
       box.innerHTML = `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Contacts. Select a name to open the contact record.</caption><thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Type</th><th scope="col" class="hide-sm">Email</th><th scope="col" class="hide-sm">Phone</th>${showOwner ? '<th scope="col" class="hide-sm">Owner</th>' : ""}${showClient ? '<th scope="col" class="hide-sm">Client</th>' : ""}${cfHeads("contacts")}<th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
-        ${list.map(c => `<tr class="row-link" data-id="${esc(c.id)}"><td><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">${esc(c.name)}</button><div class="line2">${esc(c.role)}${c.importBatchId ? ' · <span class="badge b-purple">Imported</span>' : ""}${A.db && A.db.linkedinImport && c.linkedinUrl ? ` · <a class="li-list-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${c.name} on LinkedIn`)}" title="LinkedIn">${icon("external")}LinkedIn</a>` : ""}</div></td>
-          <td data-label="Organization">${esc(c.org)}${c.division ? `<div class="line2">${esc(c.division)}</div>` : ""}</td><td data-label="Type">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}</td><td class="hide-sm" data-label="Email">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
-          <td class="hide-sm nowrap" data-label="Phone">${esc(c.phone)}</td>${showOwner ? `<td class="hide-sm" data-label="Owner">${c.owner ? esc(A.member(c.owner).name) : ""}</td>` : ""}${showClient ? `<td class="hide-sm" data-label="Client">${c.client_id ? `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` : ""}</td>` : ""}${cfCells("contacts", c)}
+        ${list.map(c => `<tr class="row-link" data-id="${esc(c.id)}"><td><div class="cell-main">${tintedAvatar(c.name)}<div><button type="button" class="title-btn" data-action="open-contact" data-id="${esc(c.id)}">${esc(c.name)}</button><div class="line2">${esc(c.role)}${c.importBatchId ? ' · <span class="badge b-purple">Imported</span>' : ""}${A.db && A.db.linkedinImport && c.linkedinUrl ? ` · <a class="li-list-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${c.name} on LinkedIn`)}" title="LinkedIn">${icon("external")}LinkedIn</a>` : ""}</div></div></div></td>
+          <td data-label="Organization">${esc(c.org)}${c.division ? `<div class="line2">${esc(c.division)}</div>` : ""}</td><td data-label="Type"><span class="${esc(`type-pill is-${String(c.kind).toLowerCase()}`)}">${esc(c.kind)}</span></td><td class="hide-sm" data-label="Email">${c.email ? `<span class="cell-copyable"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${listCopy(c.email, "Email", c.name)}</span>` : ""}</td>
+          <td class="hide-sm nowrap" data-label="Phone">${c.phone ? `<span class="cell-copyable">${esc(c.phone)}${listCopy(c.phone, "Phone", c.name)}</span>` : ""}</td>${showOwner ? `<td class="hide-sm" data-label="Owner">${c.owner ? esc(A.member(c.owner).name) : ""}</td>` : ""}${showClient ? `<td class="hide-sm" data-label="Client">${c.client_id ? `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` : ""}</td>` : ""}${cfCells("contacts", c)}
           <td class="act">${A.can("delete", c) ? `<button type="button" class="icon-btn sm bare" data-action="delete-contact" data-id="${esc(c.id)}" aria-label="Delete ${esc(c.name)}" title="Delete">${icon("trash")}</button>` : ""}${A.can("edit", c) ? `<button type="button" class="icon-btn sm bare" data-action="edit-contact" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}" title="Edit">${icon("edit")}</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>`;
     }
@@ -1793,8 +1854,19 @@
   actions["tp-new"] = (id, el) => tpForm(id, (el && el.dataset && el.dataset.followup) || "");
 
   // ================= CSV import =================
-  const imp = { kind: "partners", filename: "", csv: "", xlsxBase64: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiBusy: false, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, targets: null, busy: false };
-  const STATUS_LABEL = { __proto__: null, new: "New", duplicate: "Duplicate (will be skipped)", problem: "Problem (will be skipped)" };
+  const imp = { kind: "partners", filename: "", csv: "", xlsxBase64: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiBusy: false, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, targets: null, busy: false, at: 0, tab: "new", show: "", sample: [] };
+  const STATUS_LABEL = { __proto__: null, new: "Ready", duplicate: "Already in the CRM", problem: "Needs a fix" };
+  const STATUS_TONE = { __proto__: null, new: "ok", duplicate: "warn", problem: "bad" };
+  // Preview tiles: status, label, note under the count.
+  const IMP_GROUPS = [["new", "Ready", "to add"], ["duplicate", "Already in the CRM", "will be skipped"], ["problem", "Need a fix", "will be skipped"]];
+  const IMP_STEPS = ["Upload file", "Map columns", "Preview", "Confirm"];
+  // The furthest step the loaded file allows. imp.at holds an earlier step the person went back to, or 4 for Confirm.
+  const impStep = () => {
+    const max = imp.preview ? 3 : (imp.csv || imp.xlsxBase64) ? 2 : 1;
+    if (imp.at === 4 && imp.preview && imp.preview.counts.new) return 4;
+    return imp.at && imp.at < max ? imp.at : max;
+  };
+  const impFocus = () => { const h = $("#imp-step-h"); if (h && h.focus) h.focus(); };
   // Same rules as topCaps() and the duplicate check in src/importer.ts.
   const CAP_RULE = "Top three capabilities: map the file's capability columns (Top capability 1, 2 and 3). They are used in the order the columns appear in the file, followed by the Capabilities column in the order written; nothing is ranked for you. A company whose name matches an existing partner (ignoring case and extra spaces) is skipped, not added twice.";
   const canAiImport = () => !!(A.db && A.db.ai && A.db.ai.enabled && A.db.ai.canUse);
@@ -1904,6 +1976,7 @@
           const q = hashNow.split("?")[1] || "";
           try { return new URLSearchParams(q).get("kind") || ""; } catch { return ""; }
         })();
+        if (kindFromHash) { imp.tab = "new"; if (imp.at) imp.at = 0; }
         if (kindFromHash === "linkedin" && canBase) imp.kind = "linkedin";
         else if (kindFromHash === "partners" && canBase) imp.kind = "partners";
         else if (kindFromHash === "contacts" && canBase) imp.kind = "contacts";
@@ -1915,56 +1988,108 @@
       catch (err) { el.innerHTML = errorCard(err.message); return; }
       // linkedin kind needs the flag/targets; fall back if the hash asked for it while unavailable.
       if (imp.kind === "linkedin" && !(canBase && imp.targets && imp.targets.linkedin)) imp.kind = canBase ? "partners" : "pursuits";
-      const step = imp.preview ? 3 : (imp.csv || imp.xlsxBase64) ? 2 : 1;
+      const step = impStep();
       const targets = imp.targets[imp.kind] || [];
       const noun = imp.kind === "partners" ? "partner" : imp.kind === "pursuits" ? "pursuit" : "contact";
-      const linkedinOn = canBase && !!imp.targets.linkedin;
-      const kindOpts = [
-        canBase ? `<option value="partners"${imp.kind === "partners" ? " selected" : ""}>Partners</option>` : "",
-        canBase ? `<option value="contacts"${imp.kind === "contacts" ? " selected" : ""}>Contacts</option>` : "",
-        linkedinOn ? `<option value="linkedin"${imp.kind === "linkedin" ? " selected" : ""}>LinkedIn connections</option>` : "",
-        canOpps && imp.targets.pursuits ? `<option value="pursuits"${imp.kind === "pursuits" ? " selected" : ""}>Opportunities (Pursuits)</option>` : ""
-      ].join("");
+      const kinds = [
+        canBase ? ["partners", "Partners", "partners"] : null,
+        canBase ? ["contacts", "Contacts", "user"] : null,
+        canBase && imp.targets.linkedin ? ["linkedin", "LinkedIn connections", "external"] : null,
+        canOpps && imp.targets.pursuits ? ["pursuits", "Pursuits", "board"] : null
+      ].filter(Boolean);
+      const history = imp.tab === "history";
+      const startOver = `<button type="button" class="btn ghost" data-action="import-reset">Start over</button>`;
+      const back = n => `<button type="button" class="btn ghost" data-action="import-step" data-id="${esc(n)}">Back</button>`;
+      const has = !!(imp.csv || imp.xlsxBase64);
+      const uploadHTML = () => `<section class="card imp-card" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">What are you adding?</h2></div>
+          <fieldset class="imp-kinds" id="imp-kind"><legend class="sr-only">Import into</legend>${kinds.map(([k, label, ic]) =>
+            `<label class="imp-kind-opt"><input type="radio" name="imp-kind" value="${esc(k)}"${imp.kind === k ? " checked" : ""}>${icon(ic)}<span>${esc(label)}</span></label>`).join("")}</fieldset>
+        </section>
+        ${imp.kind === "linkedin" ? `<section class="card imp-card imp-li-help" aria-label="Get your LinkedIn file">
+            <ol class="imp-li-steps"><li>In LinkedIn, open <strong>Settings &amp; Privacy</strong>, then <strong>Data privacy</strong>, then <strong>Get a copy of your data</strong>. Pick <strong>Connections</strong> and request it.</li>
+            <li>LinkedIn emails you a file named <code>Connections.csv</code>.</li><li>Add that file here.</li></ol>
+            <p class="small muted">Emails come only from people who chose to share theirs, so a blank email is normal.</p></section>` : ""}
+        <label class="sr-only" for="imp-file">CSV or Excel (.xlsx) file</label>
+        <div class="dropzone${imp.filename ? " has-file" : ""}" data-dropzone><span class="dz-ic" aria-hidden="true">${icon(imp.filename ? "doc" : "upload")}</span>
+          <span class="dz-text"><strong>${imp.filename ? esc(imp.filename) : `Drop a CSV or Excel (.xlsx) file here or <span class="dz-pick">choose from your computer</span>`}</strong>
+          <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded with ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : "First row must contain column names. Nothing is saved until you confirm."}</span></span>
+          <input id="imp-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="imp-file-help"></div>
+        ${has ? `<div class="imp-nav">${startOver}<button type="button" class="btn" data-action="import-step" data-id="2">Next: map columns</button></div>` : ""}`;
+      const mapHTML = () => {
+        const sampled = imp.sample.some(Boolean);
+        return `<section class="card imp-card" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">Map columns</h2><span class="sub">${esc(imp.filename)}. We guessed from the column names; change any that are wrong.</span></div>
+          ${aiImportBoxHTML(targets)}
+          <div class="map-grid${sampled ? " has-sample" : ""}"><div class="map-head" aria-hidden="true"><span>${esc((typeof APP_NAME === "string" && APP_NAME) || (typeof document !== "undefined" && document.querySelector?.('meta[name="application-name"]')?.content) || "Phasewick")} field</span><span>Column in your file</span>${sampled ? "<span>First value</span>" : ""}<span>Match</span></div>
+          ${targets.map(t => {
+            const at = imp.mapping[t.key], on = at != null, req = t.key === "name" || t.key === "title" || t.required;
+            const pill = on ? (imp.guessed[t.key] === at ? A.ui.tag("Matched", { tone: "ok", title: "Guessed from the column name" }) : A.ui.tag("Chosen", { tone: "info" })) : A.ui.tag(req ? "Needs a column" : "Skipped", { tone: req ? "warn" : "neutral" });
+            return `<div class="map-row"><label class="lbl" for="map-${esc(t.key)}">${esc(t.label)}${req ? ' <span class="req" aria-hidden="true">*</span>' : ""}${t.custom ? ` ${A.ui.tag("Custom", { tone: "info", plain: true, title: t.help || "Custom field" })}` : ""}</label>
+            <div class="map-ctl"><select id="map-${esc(t.key)}" data-map="${esc(t.key)}"><option value="">Do not import</option>${imp.headers.map((h, i) => `<option value="${esc(i)}"${at === i ? " selected" : ""}>${esc(h || `Column ${i + 1}`)}</option>`).join("")}</select></div>
+            ${sampled ? `<span class="map-sample">${on && imp.sample[at] ? `<span class="sr-only">First value: </span>${esc(imp.sample[at])}` : ""}</span>` : ""}<span class="map-pill">${pill}</span></div>`;
+          }).join("")}</div>
+          ${imp.kind === "partners" ? `<p class="small muted imp-note">${esc(CAP_RULE)}</p>` : ""}
+        </section>
+        <div class="imp-nav">${back(1)}${startOver}<button type="button" class="btn" data-action="import-preview"${imp.busy ? " disabled" : ""}>Next: preview</button></div>`;
+      };
       el.innerHTML = `<div class="imp-wrap">
-        <div class="page-head"><div><h1>Import from CSV or Excel</h1><p>Choose a .csv or .xlsx file, map its columns, and review a preview. Nothing is saved until you confirm.</p></div></div>
+        <div class="page-head"><div><h1>Import</h1><p>Add ${canBase ? (canOpps ? "partners, contacts or pursuits" : "partners or contacts") : "pursuits"} from a CSV or Excel file</p></div></div>
+        <div class="tabs-row">${A.ui.tabs({ id: "imp-tabs", label: "Import", selected: imp.tab, panel: "imp-panel", tabs: [{ key: "new", label: "New import" }, { key: "history", label: "Import history", count: imp.batchCount }] })}</div>
+        <div id="imp-panel" role="tabpanel" aria-labelledby="imp-tabs-${esc(imp.tab)}">
+        ${history ? `<section id="imp-batches" aria-label="Import history">${A.ui.skeleton ? A.ui.skeleton("list", { count: 3, label: "Loading import history…" }) : '<p class="muted small">Loading…</p>'}</section>` : `
         ${imp.result ? `<div class="callout ok imp-result" role="status">${icon("checkCircle")}<div class="grow"><strong>Imported ${esc(A.plural(imp.result.added, noun))}.</strong>
           <span class="small"> Skipped ${esc(A.plural(imp.result.skipped, "duplicate"))} and ${esc(A.plural(imp.result.problems, "problem row"))}. Batch <code>${esc(imp.result.batchId)}</code>.</span></div>
           <button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(imp.result.batchId)}">${icon("reset")}Undo this import</button></div>` : ""}
-        <div class="imp-steps">${A.ui.stepper(["Choose file", "Map columns", "Preview and confirm"], step - 1, { label: "Import steps" })}</div>
-        <section class="card imp-card" aria-labelledby="imp-h1">
-          <div class="card-head"><h2 id="imp-h1">1. Choose file</h2></div>
-          <div class="field imp-kind"><label class="lbl" for="imp-kind">Import into</label><select id="imp-kind">${kindOpts}</select></div>
-          ${imp.kind === "linkedin" ? `<div class="callout imp-li-help" role="note"><div class="grow"><strong>Export your LinkedIn connections first</strong>
-            <ol class="imp-li-steps"><li>On LinkedIn: <strong>Settings &amp; Privacy</strong> → <strong>Data privacy</strong> → <strong>Get a copy of your data</strong> → select <strong>Connections</strong> → request the download.</li>
-            <li>Upload the <code>Connections.csv</code> file you receive here.</li></ol>
-            <p class="small muted">Emails are only included for connections who chose to share theirs - a blank email is expected and fine. Nothing is written to the CRM until you review the preview and confirm.</p></div></div>` : ""}
-          <div class="field">
-            <label class="sr-only" for="imp-file">CSV or Excel (.xlsx) file</label>
-            <div class="dropzone${imp.filename ? " has-file" : ""}" data-dropzone><span class="dz-ic" aria-hidden="true">${icon("upload")}</span>
-              <span class="dz-text"><strong>${imp.filename ? esc(imp.filename) : "Drop a CSV or Excel (.xlsx) file here, or choose one"}</strong>
-              <span class="dz-help" id="imp-file-help">${imp.filename ? `Loaded · ${esc(A.plural(imp.headers.length, "column"))}. Choose another file to replace it.` : "First row must contain column names."}</span></span>
-              <input id="imp-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="imp-file-help"></div></div>
-        </section>
-        ${step >= 2 ? `<section class="card imp-card" aria-labelledby="imp-h2">
-          <div class="card-head"><h2 id="imp-h2">2. Map columns</h2><span class="sub">We guessed from the column names. Change any that are wrong.</span></div>
-          ${aiImportBoxHTML(targets)}
-          <div class="map-grid"><div class="map-head" aria-hidden="true"><span>${esc((typeof APP_NAME === "string" && APP_NAME) || (typeof document !== "undefined" && document.querySelector?.('meta[name="application-name"]')?.content) || "Phasewick")} field</span><span>Column in your file</span></div>
-          ${targets.map(t => `<div class="map-row"><label class="lbl" for="map-${esc(t.key)}">${esc(t.label)}${t.key === "name" || t.key === "title" || t.required ? ' <span class="req" aria-hidden="true">*</span>' : ""}${t.custom ? ` ${A.ui.tag("Custom", { tone: "info", plain: true, title: t.help || "Custom field" })}` : ""}</label>
-            <div class="map-ctl"><select id="map-${esc(t.key)}" data-map="${esc(t.key)}"><option value="">Do not import</option>${imp.headers.map((h, i) => `<option value="${esc(i)}"${imp.mapping[t.key] === i ? " selected" : ""}>${esc(h || `Column ${i + 1}`)}</option>`).join("")}</select>${imp.mapping[t.key] != null && imp.guessed[t.key] === imp.mapping[t.key] ? A.ui.tag("Matched", { tone: "ok", plain: true, title: "Guessed from the column name" }) : ""}</div></div>`).join("")}</div>
-          ${imp.kind === "partners" ? `<p class="small muted imp-note">${esc(CAP_RULE)}</p>` : ""}
-          <div class="actions imp-actions"><button type="button" class="btn" data-action="import-preview"${imp.busy ? " disabled" : ""}>${icon("search")}Preview import</button>
-            <button type="button" class="btn ghost" data-action="import-reset">Start over</button></div>
-        </section>` : ""}
-        ${step === 3 ? this.previewHTML() : ""}
-        <section class="card" id="imp-batches"><div class="card-head"><h2>Recent imports</h2></div>${A.ui && A.ui.skeleton ? A.ui.skeleton("list", { count: 3, label: "Loading recent imports…" }) : '<p class="muted small">Loading…</p>'}</section></div>`;
-      $("#imp-kind", el).addEventListener("change", e => { imp.kind = e.target.value; imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {}; if (imp.csv || imp.xlsxBase64) { suggest(); runAiImportSuggest(); } A.render(); });
+        <div class="imp-steps">${A.ui.stepper(IMP_STEPS, step - 1, { label: "Import steps" })}</div>
+        ${step === 1 ? uploadHTML() : step === 2 ? mapHTML() : step === 3 ? this.previewHTML(back(2) + startOver) : this.confirmHTML(noun, back(3) + startOver)}`}
+        </div></div>`;
+      const tabs = el.querySelector && el.querySelector('[role="tablist"]');
+      if (tabs) A.ui.bindTabs(tabs, key => {
+        if (key === imp.tab) return;
+        imp.tab = key;
+        A.render();
+        const t = document.getElementById(`imp-tabs-${key}`);
+        if (t) t.focus();
+      });
+      this.batches(el);
+      if (history) return;
+      if (step === 3) {
+        $$("[data-imp-show]", el).forEach(b => b.addEventListener("click", () => {
+          const k = b.dataset.impShow;
+          imp.show = imp.show === k ? "" : k;
+          A.render();
+          const n = $(`[data-imp-show="${k}"]`);
+          if (n && n.focus) n.focus();
+        }));
+        return;
+      }
+      if (step === 4) return;
+      if (step === 2) {
+        $$("[data-map]", el).forEach(s => s.addEventListener("change", () => {
+          imp.mapping[s.dataset.map] = s.value === "" ? null : Number(s.value); imp.preview = null;
+          A.render();
+          const n = document.getElementById(`map-${s.dataset.map}`);
+          if (n) n.focus();
+        }));
+        this.bindAi(el);
+        return;
+      }
+      $("#imp-kind", el).addEventListener("change", e => {
+        imp.kind = e.target.value; imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {};
+        if (imp.csv || imp.xlsxBase64) { suggest(); runAiImportSuggest(); }
+        A.render();
+        const on = $("#imp-kind input:checked");
+        if (on && on.focus) on.focus();
+      });
       $("#imp-file", el).addEventListener("change", e => loadFile(e.target.files[0]));
       const zone = $("[data-dropzone]", el);
       const over = on => zone.classList.toggle("is-over", on);
       ["dragenter", "dragover"].forEach(n => zone.addEventListener(n, e => { e.preventDefault(); over(true); }));
       zone.addEventListener("dragleave", e => { if (!zone.contains(e.relatedTarget)) over(false); });
       zone.addEventListener("drop", e => { e.preventDefault(); over(false); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
-      $$("[data-map]", el).forEach(s => s.addEventListener("change", () => { imp.mapping[s.dataset.map] = s.value === "" ? null : Number(s.value); imp.preview = null; A.render(); }));
+    },
+    bindAi(el) {
       const aiBox = $("#ai-imp-box", el);
       if (aiBox && imp.aiSuggest) {
         const valsShown = (imp.aiSuggest.values || []).filter(v => !v.match || v.confidence < 0.85 || v.createNew);
@@ -2056,44 +2181,53 @@
           }
         });
       }
-      this.batches(el);
     },
-    previewHTML() {
+    previewHTML(nav) {
       const p = imp.preview;
-      const groups = ["new", "duplicate", "problem"];
       const cols = imp.targets[imp.kind].filter(t => imp.mapping[t.key] != null);
       const cellOf = (r, t) => {
         const own = r.values.custom && Object.prototype.hasOwnProperty.call(r.values.custom, t.field);
         const v = t.custom ? (own ? r.values.custom[t.field] : undefined) : r.values[t.key];
         return Array.isArray(v) ? v.join("; ") : typeof v === "boolean" ? (v ? "Yes" : "No") : v == null ? "" : v;
       };
-      const table = (rows, showReason) => `<div class="table-wrap table-card"><table><thead><tr><th scope="col" class="num">Line</th>${cols.map(t => `<th scope="col">${esc(t.label.replace(/ \(.*\)$/, ""))}</th>`).join("")}${showReason ? '<th scope="col">Reason</th>' : ""}</tr></thead><tbody>
-        ${rows.slice(0, 200).map(r => `<tr><td class="num">${esc(A.fmtNum(r.line))}</td>${cols.map(t => `<td>${esc(cellOf(r, t))}</td>`).join("")}${showReason ? `<td class="small">${esc(r.reason)}</td>` : ""}</tr>`).join("")}
-        </tbody></table></div>${rows.length > 200 ? `<p class="small muted">Showing the first 200 of ${esc(A.fmtNum(rows.length))}.</p>` : ""}`;
-      return `<section class="card imp-card" aria-labelledby="imp-h3">
-        <div class="card-head"><h2 id="imp-h3">3. Preview</h2><span class="sub">Nothing has been saved yet.</span></div>
-        <div class="imp-chips" role="group" aria-label="Preview summary">
-          ${A.ui.tag(`${A.fmtNum(p.counts.new)} to add`, { tone: "ok" })}${A.ui.tag(A.plural(p.counts.duplicate, "duplicate"), { tone: "neutral" })}${A.ui.tag(`${A.fmtNum(p.counts.problem)} problem ${p.counts.problem === 1 ? "row" : "rows"}`, { tone: p.counts.problem ? "warn" : "neutral" })}
-          ${p.summary ? `${A.ui.tag(A.plural(p.summary.newCompanies, "new company", "new companies"), { tone: "info" })}${A.ui.tag(A.plural(p.summary.withoutEmail, "row without email"), { tone: "neutral" })}` : ""}
-        </div>
-        ${groups.map(g => { const rows = p.rows.filter(r => r.status === g); return rows.length ? `<details class="imp-group"${g !== "duplicate" ? " open" : ""}><summary><strong>${esc(STATUS_LABEL[g])}</strong> <span class="h-count">${esc(A.fmtNum(rows.length))}</span></summary>${table(rows, g !== "new")}</details>` : ""; }).join("")}
-      </section>
-      <div class="imp-bar" role="region" aria-label="Confirm import">
-        <p class="small imp-bar-note">${p.counts.new ? `${esc(A.plural(p.counts.new, "new row"))} will be added.` : "Nothing new to import."}</p>
-        <div class="actions"><button type="button" class="btn ghost" data-action="import-reset">Start over</button>
-          <button type="button" class="btn" data-action="import-commit"${!p.counts.new || imp.busy ? " disabled" : ""}>${icon("check")}Confirm import</button></div>
-      </div>`;
+      const shown = p.rows.filter(r => !imp.show || r.status === imp.show);
+      return `<h2 id="imp-step-h" class="sr-only" tabindex="-1">Preview</h2>
+        <div class="imp-tiles" role="group" aria-label="Preview summary">${IMP_GROUPS.map(([k, label, note]) => `<button type="button" class="imp-tile is-${esc(k)}${p.counts[k] ? "" : " is-zero"}" data-imp-show="${esc(k)}" aria-pressed="${esc(imp.show === k)}"><span class="imp-tile-l">${esc(label)}</span><strong class="imp-tile-n">${esc(A.fmtNum(p.counts[k]))}</strong><span class="imp-tile-s">${esc(p.counts[k] === 1 ? "row" : "rows")} ${esc(note)}</span></button>`).join("")}</div>
+        ${p.summary ? `<div class="imp-chips">${A.ui.tag(A.plural(p.summary.newCompanies, "new company", "new companies"), { tone: "info" })}${A.ui.tag(A.plural(p.summary.withoutEmail, "row without email"), { tone: "neutral" })}</div>` : ""}
+        ${shown.length ? `<div class="imp-group"><div class="table-wrap table-card"><table><caption class="sr-only">Rows in your file</caption><thead><tr><th scope="col" class="num">Line</th>${cols.map(t => `<th scope="col">${esc(t.label.replace(/ \(.*\)$/, ""))}</th>`).join("")}<th scope="col">Check</th></tr></thead><tbody>
+        ${shown.slice(0, 200).map(r => `<tr><td class="num">${esc(A.fmtNum(r.line))}</td>${cols.map(t => `<td>${esc(cellOf(r, t))}</td>`).join("")}<td class="imp-check">${A.ui.tag(STATUS_LABEL[r.status] || r.status, { tone: STATUS_TONE[r.status] || "neutral" })}${r.reason ? `<div class="line2">${esc(r.reason)}</div>` : ""}</td></tr>`).join("")}
+        </tbody></table></div>${shown.length > 200 ? `<p class="small muted">Showing the first 200 of ${esc(A.fmtNum(shown.length))}. ${imp.show ? "" : "Pick a box above to see only those rows."}</p>` : ""}</div>` : `<p class="muted small">No rows here.</p>`}
+        <div class="imp-bar" role="region" aria-label="Import steps">
+          <p class="small imp-bar-note">${p.counts.new ? `${esc(A.plural(p.counts.new, "new row"))} will be added. Nothing is saved yet.` : "Nothing new to import."}</p>
+          <div class="actions">${nav}<button type="button" class="btn" data-action="import-step" data-id="4"${p.counts.new ? "" : " disabled"}>Next: confirm</button></div>
+        </div>`;
+    },
+    confirmHTML(noun, nav) {
+      const c = imp.preview.counts, what = A.plural(c.new, noun);
+      const fact = (k, v) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`;
+      return `<section class="card imp-card imp-confirm" aria-labelledby="imp-step-h">
+          <div class="card-head"><h2 id="imp-step-h" tabindex="-1">Add ${esc(what)}?</h2></div>
+          <dl class="imp-facts">${fact("File", imp.filename)}${fact(`New ${noun}s`, A.fmtNum(c.new))}${fact("Skipped, already in the CRM", A.fmtNum(c.duplicate))}${fact("Skipped, need a fix", A.fmtNum(c.problem))}</dl>
+          <p class="small muted">You can undo this import later from Import history.</p>
+        </section>
+        <div class="imp-nav">${nav}<button type="button" class="btn" data-action="import-commit"${imp.busy ? " disabled" : ""}>${icon("check")}Add ${esc(what)}</button></div>`;
     },
     async batches(el) {
-      const box = $("#imp-batches", el);
+      const box = $("#imp-batches", el), live = imp.tab === "history";
       try {
         const list = await A.api("GET", "/api/import/batches");
-        if (!box.isConnected) return;
-        box.innerHTML = `<div class="card-head"><h2>Recent imports</h2></div>${list.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">When</th><th scope="col">Type</th><th scope="col" class="hide-sm">File</th><th scope="col" class="num">Rows</th><th scope="col" class="hide-sm">By</th><th scope="col">Status</th></tr></thead><tbody>
-          ${list.map(b => `<tr><td class="nowrap">${esc(fmtStamp(b.created_at))}<div class="line2"><code>${esc(b.id)}</code></div></td><td>${esc(b.source === "linkedin" ? "LinkedIn connections" : b.kind)}</td><td class="hide-sm">${esc(b.filename)}</td><td class="num">${esc(A.fmtNum(b.row_count))}</td><td class="hide-sm">${esc(b.created_by_email || "")}</td>
-            <td>${b.undone_at ? `<span class="badge">Undone ${esc(fmtStamp(b.undone_at))}</span>` : b.canUndo ? `<button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(b.id)}">${icon("reset")}Undo this import</button>` : '<span class="badge b-green">Imported</span>'}</td></tr>`).join("")}
-          </tbody></table></div>` : `<p class="muted small">No imports yet.</p>`}`;
-      } catch (err) { box.innerHTML = `<div class="card-head"><h2>Recent imports</h2></div><p class="small err-text">${esc(err.message)}</p>`; }
+        imp.batchCount = list.length;
+        const tab = $("#imp-tabs-history", el);
+        if (tab && tab.isConnected && tab.tagName) tab.innerHTML = `Import history <span class="n">${esc(A.fmtNum(list.length))}</span>`;
+        if (!live || !box || !box.isConnected) return;
+        const kindName = b => (b.source === "linkedin" ? "Contacts, from LinkedIn" : String(b.kind).charAt(0).toUpperCase() + String(b.kind).slice(1));
+        const by = b => (b.created_by_email ? `<span class="imp-by"><span class="avatar" aria-hidden="true">${esc(A.initials(b.created_by_email.split("@")[0]))}</span>${esc(b.created_by_email)}</span>` : "");
+        box.innerHTML = list.length ? `<div class="table-wrap table-card"><table class="imp-hist"><caption class="sr-only">Import history</caption><thead><tr><th scope="col">File</th><th scope="col">Added to</th><th scope="col">When</th><th scope="col" class="hide-sm">By</th><th scope="col" class="num">Rows</th><th scope="col">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+          ${list.map(b => `<tr><td><strong>${esc(b.filename || "No file name")}</strong><div class="line2"><code>${esc(b.id)}</code></div></td><td>${esc(kindName(b))}</td><td>${esc(fmtStamp(b.created_at))}</td><td class="hide-sm">${by(b)}</td><td class="num">${esc(A.fmtNum(b.row_count))}</td>
+            <td>${b.undone_at ? `${A.ui.tag("Undone", { tone: "neutral" })}<div class="line2">${esc(fmtStamp(b.undone_at))}</div>` : A.ui.tag("Done", { tone: "ok" })}</td>
+            <td class="act">${!b.undone_at && b.canUndo ? `<button type="button" class="btn ghost sm" data-action="undo-import" data-id="${esc(b.id)}" aria-label="${esc(`Undo import of ${b.filename || b.id}`)}">${icon("reset")}Undo</button>` : ""}</td></tr>`).join("")}
+          </tbody></table></div>` : `<div class="card">${empty("upload", "No imports yet", "Files you import show up here, and you can undo them.")}</div>`;
+      } catch (err) { if (live && box) box.innerHTML = `<p class="small err-text">${esc(err.message)}</p>`; }
     }
   };
   const suggest = () => {
@@ -2114,6 +2248,7 @@
     const r = new FileReader();
     r.onload = async () => {
       imp.preview = null; imp.result = null; imp.aiSuggest = null; imp.valueMap = {}; imp.aiDecisions = {}; imp.aiValDecisions = {};
+      imp.at = 0; imp.show = ""; imp.sample = [];
       if (isXlsx) {
         const b64 = bytesToBase64(r.result);
         imp.csv = ""; imp.xlsxBase64 = b64; imp.filename = file.name;
@@ -2130,12 +2265,14 @@
           imp.xlsxBase64 = ""; imp.filename = ""; imp.headers = [];
         }
         A.render();
+        impFocus();
         return;
       }
       const text = String(r.result || "");
-      const first = text.replace(/^\uFEFF/, "").split(/\r?\n/)[0] || "";
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/), first = lines[0] || "";
       imp.csv = text; imp.xlsxBase64 = ""; imp.filename = file.name;
       imp.headers = parseHeader(first);
+      imp.sample = parseHeader(lines[1] || "");
       if (!imp.headers.some(Boolean)) { A.toast("That file looks empty."); imp.csv = ""; }
       else {
         // Refetched per file, so custom fields an Admin just added in Settings > Data model can be mapped.
@@ -2144,6 +2281,7 @@
         runAiImportSuggest();
       }
       A.render();
+      impFocus();
     };
     r.onerror = () => A.toast("Could not read that file.");
     if (isXlsx) r.readAsArrayBuffer(file); else r.readAsText(file);
@@ -2166,10 +2304,11 @@
     const body = imp.xlsxBase64
       ? { kind: imp.kind, xlsxBase64: imp.xlsxBase64, mapping: imp.mapping, ...(hasValMap ? { valueMap: imp.valueMap } : {}) }
       : { kind: imp.kind, csv: imp.csv, mapping: imp.mapping, ...(hasValMap ? { valueMap: imp.valueMap } : {}) };
-    try { imp.preview = await A.api("POST", "/api/import/preview", body); }
+    try { imp.preview = await A.api("POST", "/api/import/preview", body); imp.at = 0; imp.show = ""; }
     catch (err) { A.toast(err.message); }
     imp.busy = false;
     A.render();
+    impFocus();
   };
   actions["import-commit"] = async () => {
     imp.busy = true;
@@ -2179,14 +2318,15 @@
       : { kind: imp.kind, csv: imp.csv, mapping: imp.mapping, filename: imp.filename, ...(hasValMap ? { valueMap: imp.valueMap } : {}) };
     try {
       imp.result = await A.api("POST", "/api/import/commit", body);
-      Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null });
+      Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, at: 0, show: "", sample: [] });
       await A.refresh();
       A.announce(`Imported ${A.plural(imp.result.added, "row")}`);
     } catch (err) { A.toast(err.message); }
     imp.busy = false;
     A.render();
   };
-  actions["import-reset"] = () => { Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null }); A.render(); };
+  actions["import-reset"] = () => { Object.assign(imp, { csv: "", xlsxBase64: "", filename: "", headers: [], mapping: {}, guessed: {}, valueMap: {}, aiSuggest: null, aiDecisions: {}, aiValDecisions: {}, preview: null, result: null, at: 0, show: "", sample: [] }); A.render(); impFocus(); };
+  actions["import-step"] = id => { imp.at = Number(id) || 0; A.render(); impFocus(); };
   actions["undo-import"] = id => {
     A.confirm({ title: "Undo this import?", message: `This removes every record added by import <code>${esc(id)}</code>, including any edits made to them since. Other records are not touched.`, confirmLabel: "Undo import",
       onConfirm: async () => {
@@ -2266,8 +2406,26 @@
     return { date: r.at, text: actSummary(r), by: who, avatar: A.initials(who.split("@")[0]), type: ACT_TYPE[r.action] || "other", label: a[0], tone: a[1],
       timeText: fmtStamp(r.at), href: rec ? recordHref(kind, r.entity_id) : dm ? "#/settings/datamodel" : perm ? "#/settings/permissions" : "", linkText: rec ? rec.title || rec.name || "Open record" : dm ? "Data model" : perm ? "Role permissions" : "", extraHtml: changesHTML(r.changes, r) };
   });
-  const actTable = rows => `<div class="table-wrap"><table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What changed</th></tr></thead><tbody>${rows.map(r => { const a = ACTIONS[r.action] || [r.action, ""]; return `<tr><td class="nowrap small">${esc(fmtStamp(r.at))}</td><td class="small">${esc(actorLabel(r))}${r.ip ? `<div class="line2">${esc(r.ip)}</div>` : ""}</td>
-          <td><span class="badge ${esc(a[1])}">${esc(a[0])}</span></td><td>${esc(actSummary(r))}${changesHTML(r.changes, r)}</td></tr>`; }).join("")}</tbody></table></div>`;
+  // What changed, as "Stage: old > new" chips. Long values and lists with no before and after stay under Details.
+  const fieldName = k => { const t = String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1).replace(/ [A-Z](?=[a-z])/g, x => x.toLowerCase()); };
+  const chipVal = v => { const t = typeof v === "boolean" ? (v ? "Yes" : "No") : fmtVal(v); return /^\d{4}-\d{2}-\d{2}$/.test(t) && A.fmtDate ? A.fmtDate(t) || t : t; };
+  const CHIP_MAX = 40;
+  const changeChips = r => {
+    const ch = r.entity === "custom_field" && /^field_/.test(r.action) ? fieldChanges(r) : r.action === "permission_edit" ? permChanges(r) : r.changes;
+    const diffs = Object.entries(ch || {}).filter(([, v]) => v && typeof v === "object" && "from" in v && "to" in v);
+    const all = diffs.length === Object.keys(ch || {}).length;
+    const short = diffs.map(([k, v]) => [r.action === "permission_edit" ? k : fieldName(k), chipVal(v.from), chipVal(v.to)]).filter(([, a, b]) => a.length <= CHIP_MAX && b.length <= CHIP_MAX);
+    const html = short.slice(0, 3).map(([k, a, b]) => `<span class="act-chg"><span class="act-chg-k">${esc(k)}</span><del><span class="sr-only">from </span>${esc(a)}</del>${icon("arrowRight")}<ins><span class="sr-only">to </span>${esc(b)}</ins></span>`).join("");
+    return { html: html ? `<div class="act-chgs">${html}</div>` : "", complete: all && diffs.length <= 3 && short.length === diffs.length };
+  };
+  const ACT_NOUN = { __proto__: null, followup: "Follow-up", response: "Respond-by", seed: "Sample data", saved_search: "Saved view", sam_search: "SAM.gov search" };
+  // The record by name while it still exists, otherwise what kind of thing it was.
+  const actRecord = r => {
+    const kind = ACT_KINDS[r.entity], rec = kind && r.entity_id ? A.get(kind, r.entity_id) : null, type = ACT_NOUN[r.entity] || fieldName(r.entity || "");
+    return rec ? `<a class="rec-link" href="${esc(recordHref(kind, r.entity_id))}">${esc(rec.title || rec.name || "Open record")}</a><div class="line2">${esc(type)}</div>` : `<span class="muted">${esc(type)}</span>`;
+  };
+  const actTable = rows => `<div class="table-wrap"><table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">What changed</th></tr></thead><tbody>${rows.map(r => { const a = ACTIONS[r.action] || [r.action, ""], chips = changeChips(r); return `<tr><td class="nowrap small">${esc(fmtStamp(r.at))}</td><td class="small"><div class="who"><span class="avatar" aria-hidden="true">${esc(A.initials(actorLabel(r).split("@")[0]))}</span><div class="who-t">${esc(actorLabel(r))}${r.ip ? `<div class="line2">${esc(r.ip)}</div>` : ""}</div></div></td>
+          <td><span class="badge ${esc(a[1])}">${esc(a[0])}</span></td><td>${actRecord(r)}</td><td>${esc(actSummary(r))}${chips.html}${chips.complete ? "" : changesHTML(r.changes, r)}</td></tr>`; }).join("")}</tbody></table></div>`;
   let actRows = [];
   A.views.activity = {
     title: "Activity log",
@@ -2572,12 +2730,14 @@
         if (u.id !== A.user.id && !(u.isOwner && u.active)) items.push(btn(u.active ? "Deactivate" : "Reactivate", `data-action="user-patch" data-email="${esc(u.email)}" data-patch='{"active":${!u.active}}'`, !!u.active));
         return `<div class="row-actions">${items.join("")}</div>`;
       };
-      box.innerHTML = `<div class="table-wrap table-card"><table><caption class="sr-only">Users</caption><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col" class="hide-sm">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
-        ${users.map(u => `<tr><td><div class="user-name"><strong>${esc(u.name)}</strong><span class="user-tags">${u.id === A.user.id ? A.ui.tag("You", { plain: true }) : ""}${A.ui.tag(u.role, { tone: u.role === "Admin" ? "info" : "neutral", plain: true, title: "Role" })}${u.isOwner ? A.ui.tag("Owner", { tone: "info", plain: true, title: "Account owner: sees everyone's activity. Set by whoever runs the server." }) : ""}</span></div><div class="line2">${esc(u.email)}</div></td>
-          <td><select class="role-select" data-role-for="${esc(u.id)}" aria-label="Role for ${esc(u.name)}"${u.isOwner && u.role === "Admin" ? " disabled" : ""}>${USER_ROLES.map(r => `<option${r === u.role ? " selected" : ""}>${r}</option>`).join("")}</select></td>
-          <td class="hide-sm"><div class="user-status">${u.lockedUntil ? A.ui.tag(`Locked until ${new Date(u.lockedUntil).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`, { tone: "bad" }) : u.active ? A.ui.tag("Active", { tone: "ok" }) : A.ui.tag("Deactivated", { tone: "neutral" })}${u.mfa ? A.ui.tag("MFA", { tone: "ok", plain: true, title: "Two-step sign-in is on" }) : ""}${u.sso ? A.ui.tag("SSO", { tone: "info", plain: true, title: "Linked to single sign-on" }) : ""}</div></td>
+      box.innerHTML = `<div class="table-wrap table-card"><table><caption class="sr-only">Users</caption><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${users.map(u => `<tr><td><div class="user-cell"><span class="avatar" aria-hidden="true">${esc(A.initials(u.name))}</span><div><div class="user-name"><strong>${esc(u.name)}</strong><span class="user-tags">${u.id === A.user.id ? A.ui.tag("You", { plain: true }) : ""}${u.isOwner ? A.ui.tag("Owner", { tone: "info", plain: true, title: "Account owner: sees everyone's activity. Set by whoever runs the server." }) : ""}</span></div><div class="line2">${esc(u.email)}</div></div></div></td>
+          <td><select class="role-select is-${esc(String(u.role).toLowerCase())}" data-role-for="${esc(u.id)}" aria-label="Role for ${esc(u.name)}"${u.isOwner && u.role === "Admin" ? " disabled" : ""}>${USER_ROLES.map(r => `<option${r === u.role ? " selected" : ""}>${r}</option>`).join("")}</select></td>
+          <td><div class="user-status">${u.lockedUntil ? A.ui.tag(`Locked until ${new Date(u.lockedUntil).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`, { tone: "bad" }) : u.active ? A.ui.tag("Active", { tone: "ok" }) : A.ui.tag("Deactivated", { tone: "neutral" })}${u.mfa ? A.ui.tag("MFA", { tone: "ok", plain: true, title: "Two-step sign-in is on" }) : ""}${u.sso ? A.ui.tag("SSO", { tone: "info", plain: true, title: "Linked to single sign-on" }) : ""}</div></td>
           <td class="act">${userActs(u)}</td></tr>`).join("")}
         </tbody></table></div>`;
+      const sub = $("#set-users .set-help", el), on = users.filter(u => u.active).length, off = users.length - on;
+      if (sub) sub.textContent = `${SETTINGS_HELP.users} ${A.fmtNum(on)} active${off ? `, ${A.fmtNum(off)} deactivated` : ""}.`;
       $$("[data-role-for]", box).forEach(s => s.addEventListener("change", () => patchUser(s.dataset.roleFor, { role: s.value })));
     },
     async perms(el) {
@@ -3264,9 +3424,8 @@
   A.setRecordTab = (kind, id, key) => { recTab[`${kind}:${id}`] = String(key); };
   // o: { kind, id, titleHtml, noteHtml, leftHtml, overviewHtml, tabs ([{ key, label, count, html }] shown after
   //      Overview), activityHtml (leave out for no Activity tab), rightHtml }
-  // Two columns: the title and the tabbed sections on the left, and a right rail with the key facts (leftHtml), then
-  // rightHtml (team, contacts) and the small Ask AI box
-  // (AI_ASSISTANT_ENABLED) at the end.
+  // The title and the tabs run across the page. Under them, the open section on the left and a side column with leftHtml,
+  // rightHtml and the small Ask AI box (AI_ASSISTANT_ENABLED) at the end.
   const askBox = (kind, id) => (A.aiAssistant && typeof A.aiAssistant.boxHtml === "function" ? A.aiAssistant.boxHtml(kind, id) : "");
   const recordPage = o => {
     const extra = (o.tabs || []).concat(o.activityHtml != null ? [{ key: "activity", label: "Activity", html: o.activityHtml }] : []);
@@ -3275,9 +3434,9 @@
       tabs: [{ key: "overview", label: "Overview", panel: "rec-overview" }].concat(extra.map(t => ({ key: t.key, label: t.label, count: t.count, panel: `rec-${t.key}` }))) })}</div>` : "";
     const panel = (key, html) => `<div class="rec-panel" id="rec-${esc(key)}"${hasTabs ? ` role="tabpanel" aria-labelledby="rec-tabs-${esc(key)}"` : ""}${key === tab ? "" : " hidden"}>${html}</div>`;
     return `<div class="record-grid" data-kind="${esc(o.kind)}">
-      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}</div>
-      <div class="rec-main">${tabs}${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
-      <aside class="rec-right" aria-label="Key facts">${o.leftHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
+      <div class="rec-left"><section class="card rec-title" aria-labelledby="rec-name">${backLink(o.kind)}${o.titleHtml}</section>${o.noteHtml || ""}${tabs}</div>
+      <div class="rec-main">${panel("overview", o.overviewHtml)}${extra.map(t => panel(t.key, t.html)).join("")}</div>
+      <aside class="rec-right" aria-label="Summary">${o.leftHtml || ""}${o.rightHtml || ""}${askBox(o.kind, o.id)}</aside></div>`;
   };
   const bindRecord = (el, kind, id, onTab) => {
     A.ui.bindCards(el);
@@ -3346,11 +3505,36 @@
     }).join("");
     return `<section class="card rec-schedule" id="rec-dates" aria-labelledby="rec-dates-h"><div class="sch-head"><h2 id="rec-dates-h">Schedule</h2>${canEdit && set.length < SCHEDULE.length ? `<button type="button" class="link-btn small" data-action="edit-pursuit" data-id="${esc(p.id)}">${set.length ? "Add the missing dates" : "Add dates"}</button>` : ""}</div><ol class="sch">${steps}</ol></section>`;
   };
-  // The four numbers people look for first, beside the title.
-  const recNumbers = p => {
-    const v = p.valuation, held = !v || v.placeholder;
-    const cells = [["Value", v ? valueText(v) : "Not valued"], ["Weighted", held ? "–" : A.fmtMoney(p.weightedValue || 0)], ["Pwin", pwinText(p).split(" ")[0] || "–"], ["Match", `${A.score(p).total}`]];
-    return `<dl class="rec-nums">${cells.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>`;
+  // The numbers people look for first, in one row under the stage steps. A missing Q&A cutoff links to the form for editors.
+  const recNumbers = (p, canEdit) => {
+    const v = p.valuation, held = !v || v.placeholder, pr = p.probability || {};
+    const rel = iso => { const n = A.daysFrom(iso); return n < 0 ? `${A.plural(-n, "day")} late` : n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${A.plural(n, "day")}`; };
+    const hasDue = A.isISO(p.due), days = hasDue && countsDown(p) ? A.daysFrom(p.due) : null, hasQa = A.isISO(p.qaCutoff);
+    const cells = [
+      { k: "Value", v: v ? valueText(v) : "Not valued", hint: esc(held ? (p.totalValue ? `${VL()} ${A.money(p.totalValue)}, not counted` : "Not counted") : `${A.fmtMoney(p.weightedValue || 0)} weighted`) },
+      { k: "Pwin", v: pwinText(p).split(" ")[0] || "Not set", hint: pr.pwinSource === "stage" ? "Stage default" : "" },
+      { k: "Pgo", v: pgoText(p).split(" ")[0] || "Not set", hint: pr.pgoSource === "default" ? "Default" : "" },
+      { k: "Due date", v: hasDue ? A.fmtDay(p.due) : "Not set", hint: days == null ? (hasDue && A.isOpen(p) ? "Response in" : "") : esc(rel(p.due)), cls: days == null ? "" : days < 0 ? "is-late" : days <= 7 ? "is-soon" : "" },
+      { k: "Q&A cutoff", v: hasQa ? A.fmtDay(p.qaCutoff) : "Not set", hint: hasQa ? (A.isOpen(p) ? (A.daysFrom(p.qaCutoff) < 0 ? "Passed" : esc(rel(p.qaCutoff))) : "")
+        : canEdit && A.isOpen(p) ? `<button type="button" class="link-btn" data-action="edit-pursuit" data-id="${esc(p.id)}">Add a date<span class="sr-only"> for the Q&amp;A cutoff</span></button>` : "" }
+    ];
+    return `<dl class="rec-nums">${cells.map(c => `<div${c.cls ? ` class="${esc(c.cls)}"` : ""}><dt>${esc(c.k)}</dt><dd>${esc(c.v)}</dd>${c.hint ? `<dd class="rec-num-hint">${c.hint}</dd>` : ""}</div>`).join("")}</dl>`;
+  };
+
+  // The open stages in order with this pursuit's place marked. Only while it is open; a closed one shows its outcome instead.
+  const stagePath = p => {
+    const at = (A.OPEN || []).indexOf(p.stage);
+    if (at < 0) return "";
+    return `<ol class="rec-path" aria-label="Pipeline stage">${A.OPEN.map((s, i) => `<li class="${i < at ? "is-done" : i === at ? "is-now" : "is-next"}"${i === at ? ' aria-current="step"' : ""}>${i < at ? icon("check") : ""}<span>${esc(s)}</span></li>`).join("")}</ol>`;
+  };
+
+  const copyBtn = (v, what) => `<button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(v)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()}`)}" title="Copy">${icon("copy")}</button>`;
+  // What partner pa brings to pursuit x (one of their capabilities or free text), with an optional write-up link.
+  const contribCell = (pa, x, canEdit) => {
+    if (x.stage === "No-bid") return `<span class="muted small">Not pursued</span>`;
+    const c = (pa.contributions || {})[x.id], edit = canEdit ? `<button type="button" class="icon-btn sm bare" data-action="edit-contribution" data-id="${esc(pa.id)}" data-pursuit="${esc(x.id)}" aria-label="${esc(`${c ? "Edit" : "Add"} the capability ${pa.name} contributed to ${x.title}`)}" title="${c ? "Edit" : "Add"}">${icon(c ? "edit" : "plus")}</button>` : "";
+    const body = c ? `${c.capability ? `<span class="chip">${esc(c.capability)}</span>` : ""}${A.isHttpUrl(c.writeup) ? `<a class="contrib-link small" href="${esc(c.writeup)}" target="_blank" rel="noopener noreferrer">${icon("doc")}Technical write-up</a>` : ""}` : canEdit ? `<span class="not-set">Not set</span>` : `<span class="muted small">None recorded</span>`;
+    return `<div class="contrib-cell"><div class="grow">${body}</div>${edit}</div>`;
   };
 
   A.views.pursuit = {
@@ -3363,13 +3547,17 @@
       const team = [p.prime].concat(p.partners).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
       const contacts = (p.contacts || []).map(id => A.get("contact", id) || { id, name: "", removed: true });
       const primeName = p.role === "Sub" && p.prime ? partnerName(p.prime) : "";
-      const titleHtml = `${recNumbers(p)}<h1 class="rec-name" id="rec-name">${esc(p.title)}</h1>${p.agency ? `<p class="rec-sub">${esc(p.agency)}</p>` : ""}
-        <p class="rec-facts">${A.ui.stageDot(p.stage)}${p.phase && p.phase.days != null ? `<span class="muted" title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}<span>${esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub")}</span><span>${dueCell(p)}</span>${p.source === "SAM.gov" ? `<span class="muted">Imported from SAM.gov</span>` : ""}</p>
-        ${p.solicitation ? `<p class="rec-ident"><span class="muted">Solicitation</span> <span class="mono">${esc(p.solicitation)}</span><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(p.solicitation)}" data-what="Solicitation number" aria-label="Copy solicitation number" title="Copy">${icon("copy")}</button></p>` : ""}
-        ${p.sharepoint ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint)}</p>` : ""}
+      const sub = [p.agency ? esc(p.agency) : "", esc(p.role === "Prime" ? "Prime" : primeName ? `Sub to ${primeName}` : "Sub"),
+        p.solicitation ? `<span class="rec-sol"><span class="sr-only">Solicitation </span>${esc(p.solicitation)}${copyBtn(p.solicitation, "Solicitation number")}</span>` : ""].filter(Boolean).join("<span>·</span>");
+      const path = stagePath(p), at = (A.OPEN || []).indexOf(p.stage);
+      const titleHtml = `<div class="rec-top"><div class="grow"><h1 class="rec-name" id="rec-name">${esc(p.title)}</h1><p class="rec-sub">${sub}</p></div>
+        <span class="rec-fit">${matchCell(p)}</span>
         ${recActions("Pursuit actions", [canEdit ? recAct("edit-pursuit", p.id, "edit", "Edit") : "", canEdit ? recAct("move-pursuit", p.id, "move", "Move stage") : "",
           recAiMenuBtn(p.id),
-          canDel ? recDelete("delete-pursuit", p.id, "Delete") : ""])}`;
+          canDel ? recDelete("delete-pursuit", p.id, "Delete") : ""])}</div>
+        ${path}
+        <p class="rec-facts"><span class="rec-stage">${A.ui.stageDot(p.stage)}</span>${p.phase && p.phase.days != null ? `<span title="${esc(phaseTitle(p))}">${esc(A.plural(p.phase.days, "day"))} in this stage</span>` : ""}${path ? `<span class="rec-step-n" aria-hidden="true">Stage ${esc(at + 1)} of ${esc(A.OPEN.length)}</span>` : ""}${p.sharepoint ? `<span class="rec-sp">${spLink(p.sharepoint)}</span>` : ""}${p.source === "SAM.gov" ? "<span>Imported from SAM.gov</span>" : ""}</p>
+        ${recNumbers(p, canEdit)}`;
       const about = A.ui.props([
         { label: "Agency", html: esc(p.agency) }, { label: "Office or sub-agency", html: esc(p.office) }, { label: "Solicitation", html: esc(p.solicitation) }, { label: "NAICS", html: esc(p.naics) },
         { label: "PSC", html: esc(p.psc) },
@@ -3379,23 +3567,34 @@
         { label: "Vehicle", html: esc(p.vehicle) }, { label: "Owner", html: p.owner ? esc(A.member(p.owner).name) : "" }, { label: "Priority", html: esc(p.priority) },
         { label: "Bid decision", html: p.bid ? esc(p.bid) + (p.bidReason ? `<span class="prop-more">${esc(p.bidReason)}</span>` : "") : "" }
       ], A.db && A.db.clientsEnabled && A.clients ? [{ label: "Client", html: A.clients.pursuitClientControl(p, canEdit) }] : [], (p.source ? [{ label: "Source", html: sourceHTML(p) }] : [])), { editable: canEdit, emptyMode: "toggle" });
-      const teamRows = team.length ? `<ul class="rows mini-rows">${team.map(t => {
+      const editLinks = canEdit ? `<button type="button" class="btn ghost sm" data-action="edit-pursuit" data-id="${esc(p.id)}">${icon("edit")}Edit list</button>` : "";
+      const teamTable = team.length ? `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Partners on ${esc(p.title)} and what each one brings</caption>
+        <thead><tr><th scope="col">Partner</th><th scope="col">Their role</th><th scope="col">Capability contributed</th><th scope="col">Agreement</th><th scope="col">NDA</th></tr></thead><tbody>${team.map(t => {
         const pa = A.get("partner", t);
-        return `<li><span class="avatar sq" aria-hidden="true">${esc(A.initials(pa ? pa.name : "?"))}</span><div class="grow">${pa ? recLink("partner", pa.id, pa.name) : '<span class="muted">Removed partner</span>'}
-          <div class="line2">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</div></div>${pa ? A.ui.tag(pa.type, { plain: true }) : ""}</li>`;
-      }).join("")}</ul>` : `<p class="muted small">No teaming partners yet.</p>`;
-      const contactRows = contacts.length ? `<ul class="rows mini-rows">${contacts.map(c => `<li><span class="avatar" aria-hidden="true">${esc(A.initials(c.name || "?"))}</span><div class="grow">${c.removed ? '<span class="muted">Removed contact</span>' : recLink("contact", c.id, c.name)}
-          ${c.role || c.org ? `<div class="line2">${esc([c.role, c.org].filter(Boolean).join(" · "))}</div>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted small">No contacts linked.</p>`;
+        if (!pa) return `<tr><td><span class="muted">Removed partner</span></td><td data-label="Their role">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</td><td></td><td></td><td></td></tr>`;
+        const mc = mainContact(pa), cons = isConsortium(pa);
+        return `<tr><td>${recLink("partner", pa.id, pa.name)}${mc && mc.name ? `<div class="line2">${esc(mc.name)}</div>` : ""}</td><td data-label="Their role">${t === p.prime ? "Prime on this pursuit" : "Teaming partner"}</td>
+          <td data-label="Capability contributed">${contribCell(pa, p, A.can("edit", pa))}</td>
+          <td data-label="Agreement">${cons || !pa.ta ? "" : A.ui.tag(pa.ta, { tone: TA_TONE[pa.ta] })}</td><td data-label="NDA">${cons || !pa.nda ? "" : A.ui.tag(pa.nda, { tone: NDA_TONE[pa.nda] })}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted small">No teaming partners yet.</p>`;
+      const contactTable = contacts.length ? `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Contacts linked to ${esc(p.title)}</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Email and phone</th></tr></thead><tbody>${contacts.map(c => {
+        if (c.removed) return `<tr><td><span class="muted">Removed contact</span></td><td></td><td></td></tr>`;
+        const tel = telHref(c.phone);
+        return `<tr><td><div class="cell-main"><span class="avatar" aria-hidden="true">${esc(A.initials(c.name || "?"))}</span><div>${recLink("contact", c.id, c.name)}${c.role ? `<div class="line2">${esc(c.role)}</div>` : ""}</div></div></td>
+          <td data-label="Organization">${esc(c.org || "")}</td>
+          <td data-label="Email and phone">${c.email ? `<div class="rec-reach"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</div>` : ""}${c.phone ? `<div class="line2">${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}</div>` : ""}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted small">No contacts linked.</p>`;
       el.innerHTML = recordPage({
         kind: "pursuit", id: p.id, titleHtml,
-        noteHtml: (canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role.")) + recSchedule(p, canEdit),
-        leftHtml: recCard("rec-about", "Key facts", about) + recCapture(p, canEdit) + cfCard("pursuit", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
-        overviewHtml: `${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}
-          ${p.valuation ? recFinancial(p, canEdit) : ""}
-          <div class="rec-scores">${recCard("rec-score", "Match score", whyScore(p))}${recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })}</div>${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
-        tabs: A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : [],
+        noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only pursuits they added." : "Read-only for your role."),
+        overviewHtml: `${recSchedule(p, canEdit)}${recCard("rec-about", "Key facts", about)}
+          ${fuCard("pursuit", p.id, "pursuit", { pursuit: false })}
+          ${p.valuation ? recFinancial(p, canEdit) : ""}${recCapture(p, canEdit)}${cfCard("pursuit", p, canEdit)}${p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""}${A.contractsCard ? A.contractsCard("pursuit", p) : ""}`,
+        tabs: (A.proposalTabHtml ? [{ key: "proposal", label: "Proposal", html: A.proposalTabHtml(p) }] : []).concat([{ key: "people", label: "Partners and contacts", count: team.length + contacts.length,
+          html: recCard("rec-team", "Partner contributions", teamTable, { sub: A.plural(team.length, "partner"), actionsHtml: editLinks }) + recCard("rec-contacts", "Contacts", contactTable, { sub: A.plural(contacts.length, "contact"), actionsHtml: editLinks }) }]),
         activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." })),
-        rightHtml: recCard("rec-team", "Team", teamRows, { sub: A.plural(team.length, "partner") }) + recCard("rec-contacts", "Contacts", contactRows, { sub: A.plural(contacts.length, "contact") })
+        leftHtml: recCard("rec-score", "Match score", whyScore(p)) + recCard("rec-ai", "AI suggestion (not the official score)", `<div class="ai-sugg-host" data-id="${esc(p.id)}">${aiSuggestion(p)}</div>`, { actionsHtml: A.ui.tag("AI", { ai: true, title: "Suggested by AI" }) })
       });
       bindRecord(el, "pursuit", p.id, key => { if (key === "proposal" && A.loadPursuitProposals) A.loadPursuitProposals(el, p); });
       if (A.db && A.db.clientsEnabled && A.clients && A.clients.bindPursuitClientControl) A.clients.bindPursuitClientControl(el);
@@ -3412,15 +3611,15 @@
       document.title = `${p.name} · ${APP_NAME}`;
       const canEdit = A.can("edit", p), canDel = A.can("delete", p), mc = mainContact(p), cons = isConsortium(p);
       const opps = partnerPursuits(p.id).sort((a, b) => (A.isOpen(b) - A.isOpen(a)) || A.byDate("due")(a, b));
-      const joint = p.jointPursuits != null ? p.jointPursuits : opps.filter(x => x.stage !== "No-bid").length, won = opps.filter(x => x.stage === "Won").length, contribs = p.contributions || {};
+      const joint = p.jointPursuits != null ? p.jointPursuits : opps.filter(x => x.stage !== "No-bid").length, wins = opps.filter(x => x.stage === "Won"), won = wins.length, contribs = p.contributions || {};
       const links = [p.sharepoint && A.isHttpUrl(p.sharepoint) ? `<p class="rec-ident rec-sp">${spLink(p.sharepoint, "Partnership folder in SharePoint")}</p>` : "",
         cons && A.isHttpUrl(p.website) ? `<p class="rec-ident rec-web">${webLink(p.website, "Official website")}</p>` : ""].join("");
-      const titleHtml = `<div class="rec-head"><span class="avatar sq lg" aria-hidden="true">${esc(A.initials(p.name))}</span><h1 class="rec-name" id="rec-name">${esc(p.name)}</h1></div>
-        ${links ? `<div class="rec-links">${links}</div>` : ""}
-        <div class="badges rec-tags">${A.ui.tag(p.type, { plain: true })}${cons ? (p.consortiumType ? A.ui.tag(p.consortiumType, { tone: "info" }) : "") : `${A.ui.tag(`TA: ${p.ta}`, { tone: TA_TONE[p.ta] })}${A.ui.tag(`NDA: ${p.nda}`, { tone: NDA_TONE[p.nda] })}`}</div>
-        ${cons ? "" : partnerQuick(p, "rec-quick")}
-        ${recActions("Partner actions", [canEdit ? recAct("edit-partner", p.id, "edit", "Edit") : "",
-          canDel ? recMore("delete-partner", p.id, "Delete partner") : ""])}`;
+      const mail = mc && mc.email ? mc.email : "";
+      const titleHtml = `<div class="rec-top"><div class="rec-head grow"><span class="avatar sq lg" aria-hidden="true">${esc(A.initials(p.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(p.name)}</h1>
+          <div class="badges rec-tags">${p.uei ? `<span class="rec-uei">UEI ${esc(p.uei)}</span>` : ""}${A.ui.tag(p.type, { plain: true })}${cons ? (p.consortiumType ? A.ui.tag(p.consortiumType, { tone: "info" }) : "") : `${A.ui.tag(`TA: ${p.ta}`, { tone: TA_TONE[p.ta] })}${A.ui.tag(`NDA: ${p.nda}`, { tone: NDA_TONE[p.nda] })}`}</div></div></div>
+        ${recActions("Partner actions", [mail ? recLinkAct(`mailto:${mail}`, "mail", "Email") : "", canEdit ? recAct("edit-partner", p.id, "edit", "Edit") : "",
+          canDel ? recMore("delete-partner", p.id, "Delete partner") : ""])}</div>
+        ${links ? `<div class="rec-links">${links}</div>` : ""}`;
       const chipList = items => (items && items.length ? `<span class="chip-list">${items.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</span>` : "");
       const about = A.ui.props([
         { label: "UEI", html: esc(p.uei), copy: p.uei },
@@ -3431,40 +3630,32 @@
       ], { editable: canEdit });
       // Teaming agreement and NDA, each with its expiration or renewal date in the same box. Consortia show their own fields instead.
       const agrBox = (label, status, tone, iso) => `<div class="agr-box"><div class="agr-top"><span class="agr-lbl">${esc(label)}</span>${A.ui.tag(status, { tone })}</div>
-        <div class="agr-date">${A.isISO(iso) ? `<span class="muted">Expires or renews</span><strong>${esc(A.fmtLong(iso))}</strong>${expiryLine(iso, true)}` : `<span class="not-set">No expiration date</span>`}</div></div>`;
+        <div class="agr-date">${A.isISO(iso) ? `<span class="muted">Expires or renews <strong>${esc(A.fmtLong(iso))}</strong></span>${expiryLine(iso, true)}` : `<span class="not-set">No expiration date</span>`}</div></div>`;
       const agreements = cons
         ? recCard("rec-cons", "Consortium", A.ui.props([
           { label: "Consortium name", html: esc(p.name) }, { label: "Consortium type", html: esc(p.consortiumType) },
           { label: "Date joined", html: A.isISO(p.dateJoined) ? esc(A.fmtLong(p.dateJoined)) : "" }, { label: "Consortium owner", html: esc(p.consortiumOwner) },
           { label: "Official website", html: webLink(p.website, "Open website") }], { editable: canEdit }))
-        : recCard("rec-agr", "Agreements", `<div class="agr-grid">${agrBox("Teaming agreement", p.ta, TA_TONE[p.ta], p.taExpires)}${agrBox("NDA", p.nda, NDA_TONE[p.nda], p.ndaExpires)}</div>
+        : recCard("rec-agr", "Agreements", `<div class="agr-grid">${agrBox("Teaming agreement", p.ta, TA_TONE[p.ta], p.taExpires)}${agrBox("NDA", p.nda, NDA_TONE[p.nda], p.ndaExpires)}</div>${partnerQuick(p, "rec-quick")}
           <p class="small muted agr-note">A follow-up is added to Follow-ups due ${esc(A.plural(reminderLead(), "day"))} before an agreement expires.</p>`);
-      // Capability contributed to each joint pursuit (one of their capabilities or free text), with an optional write-up link.
-      const contribCell = x => {
-        if (x.stage === "No-bid") return `<span class="muted small">Not pursued</span>`;
-        const c = contribs[x.id], edit = canEdit ? `<button type="button" class="icon-btn sm bare" data-action="edit-contribution" data-id="${esc(p.id)}" data-pursuit="${esc(x.id)}" aria-label="${esc(`${c ? "Edit" : "Add"} the capability ${p.name} contributed to ${x.title}`)}" title="${c ? "Edit" : "Add"}">${icon(c ? "edit" : "plus")}</button>` : "";
-        const body = c ? `${c.capability ? `<span class="chip">${esc(c.capability)}</span>` : ""}${A.isHttpUrl(c.writeup) ? `<a class="contrib-link small" href="${esc(c.writeup)}" target="_blank" rel="noopener noreferrer">${icon("doc")}Technical write-up</a>` : ""}` : canEdit ? `<span class="not-set">Not set</span>` : `<span class="muted small">None recorded</span>`;
-        return `<div class="contrib-cell"><div class="grow">${body}</div>${edit}</div>`;
-      };
       const table = opps.length ? `<div class="table-wrap table-card rec-table"><table><caption class="sr-only">Pursuits with ${esc(p.name)}, open ones first, by due date, with the capability they contributed</caption>
         <thead><tr><th scope="col">Pursuit</th><th scope="col">Their role</th><th scope="col">Capability contributed</th><th scope="col" class="hide-sm rec-ag">Agency</th><th scope="col">Due</th><th scope="col">Match</th><th scope="col">Stage</th></tr></thead><tbody>
         ${opps.map(x => `<tr${A.isOpen(x) ? "" : ' class="closed"'}><td>${recLink("pursuit", x.id, x.title)}<div class="line2 rec-agency">${esc(x.agency)}</div></td><td>${x.prime === p.id ? "They are prime" : "Teaming partner"}</td>
-          <td>${contribCell(x)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
+          <td>${contribCell(p, x, canEdit)}</td><td class="hide-sm rec-ag">${esc(x.agency)}</td><td>${dueCell(x)}</td><td>${matchCell(x)}</td><td>${A.ui.stageDot(x.stage)}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="muted small">This partner is not on any pursuit yet.</p>`;
-      const pastPerf = recCard("rec-pp", "Past performance", `<h3 class="pp-sub">Current customers</h3>${p.customers && p.customers.length ? chipList(p.customers)
+      const pastPerf = recCard("rec-pp", "Past performance", `${won ? `<h3 class="pp-sub">Won together</h3><ul class="pp-wins">${wins.map(x => `<li>${recLink("pursuit", x.id, x.title)}<span class="small muted">${esc(x.agency)}</span></li>`).join("")}</ul>` : ""}<h3 class="pp-sub">Current customers</h3>${p.customers && p.customers.length ? chipList(p.customers)
           : `<p class="muted small">No current customers recorded.${canEdit ? " Add them from Edit to spot future teaming." : ""}</p>`}
         <div class="pp-stats"><span><strong>${esc(joint)}</strong> pursued together</span><span><strong>${esc(won)}</strong> won together</span><span><strong>${esc(Object.values(contribs).filter(c => c.capability).length)}</strong> with a capability recorded</span></div>`,
         { sub: A.plural((p.customers || []).length, "customer") });
-      const main = mc ? `<div class="mini-contact"><span class="avatar" aria-hidden="true">${esc(A.initials(mc.name || "?"))}</span><div class="grow">${mc.own || !mc.linked ? `<strong>${esc(mc.name || "No name")}</strong>` : recLink("contact", mc.linked.id, mc.linked.name)}
+      const main = mc ? `<div class="mini-contact"><span class="avatar md" aria-hidden="true">${esc(A.initials(mc.name || "?"))}</span><div class="grow">${mc.own || !mc.linked ? `<strong>${esc(mc.name || "No name")}</strong>` : recLink("contact", mc.linked.id, mc.linked.name)}
           ${!mc.own && (mc.linked.role || mc.linked.org) ? `<div class="line2">${esc([mc.linked.role, mc.linked.org].filter(Boolean).join(" · "))}</div>` : ""}${contactLines(mc)}
           ${mc.own && mc.linked ? `<div class="line2">Contact record: ${recLink("contact", mc.linked.id, mc.linked.name)}</div>` : ""}</div></div>` : `<p class="muted small">No main contact set.</p>`;
       el.innerHTML = recordPage({
         kind: "partner", id: p.id, titleHtml,
         noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only partners they added." : "Read-only for your role."),
-        leftHtml: recCard("rec-about", "About this partner", about) + agreements + cfCard("partner", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
+        leftHtml: agreements + recCard("rec-contact", "Main contact", main) + recCard("rec-about", "About this partner", about) + cfCard("partner", p, canEdit) + (p.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(p.notes)}</p>`) : ""),
         overviewHtml: recCard("rec-opps", "Opportunities with this partner", table, { sub: `${A.plural(joint, "pursuit")} together` }) + pastPerf + fuCard("partner", p.id, "partner", { partner: false }) + (A.contractsCard ? A.contractsCard("partner", p) : ""),
-        activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." })),
-        rightHtml: recCard("rec-contact", "Main contact", main)
+        activityHtml: recCard("rec-history", "History", A.ui.timeline(historyItems(p.history), { id: "rec-tl", empty: "No history yet." }))
       });
       bindRecord(el, "partner", p.id);
     }
@@ -3505,18 +3696,15 @@
       document.title = `${c.name} · ${APP_NAME}`;
       const canEdit = A.can("edit", c), canDel = A.can("delete", c), tel = telHref(c.phone);
       const pursuits = contactPursuits(c), partners = contactPartners(c), withLog = A.can("viewActivity");
-      const copyBtn = (v, what) => `<button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="${esc(v)}" data-what="${esc(what)}" aria-label="${esc(`Copy ${what.toLowerCase()}`)}" title="Copy">${icon("copy")}</button>`;
-      const titleHtml = `<div class="rec-head"><span class="avatar lg" aria-hidden="true">${esc(A.initials(c.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(c.name)}</h1>
-          ${c.role || c.org ? `<p class="rec-sub">${esc([c.role, c.org].filter(Boolean).join(" · "))}</p>` : ""}
-          ${c.division ? `<p class="rec-sub rec-division"><span class="muted">Division supported</span> ${esc(c.division)}</p>` : ""}</div></div>
-        <div class="badges rec-tags">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}${c.importBatchId ? A.ui.tag("Imported", { plain: true, title: "Added by CSV import" }) : ""}</div>
-        ${c.email ? `<p class="rec-ident"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</p>` : ""}
-        ${c.phone ? `<p class="rec-ident">${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}${copyBtn(c.phone, "Phone number")}</p>` : ""}
+      const titleHtml = `<div class="rec-top"><div class="rec-head grow"><span class="avatar lg" aria-hidden="true">${esc(A.initials(c.name))}</span><div class="grow"><h1 class="rec-name" id="rec-name">${esc(c.name)}</h1>
+          <div class="rec-line">${c.role || c.org ? `<p class="rec-sub">${esc([c.role, c.org].filter(Boolean).join(" · "))}</p>` : ""}
+          <div class="badges rec-tags">${A.ui.tag(c.kind, { tone: c.kind === "Government" ? "info" : "", plain: c.kind !== "Government" })}${c.importBatchId ? A.ui.tag("Imported", { plain: true, title: "Added by CSV import" }) : ""}</div></div></div></div>
         ${recActions("Contact actions", [c.email ? recLinkAct(`mailto:${c.email}`, "mail", "Email") : "", tel ? recLinkAct(`tel:${tel}`, "phone", "Call") : "",
-          canEdit ? recAct("edit-contact", c.id, "edit", "Edit") : "",
-          canDel ? recMore("delete-contact", c.id, "Delete contact") : ""])}`;
+          canEdit ? recAct("edit-contact", c.id, "edit", "Edit") : "", A.can("create") ? recAct("tp-new", c.id, "plus", "Log touchpoint") : "",
+          canDel ? recMore("delete-contact", c.id, "Delete contact") : ""])}</div>`;
+      const reach = `${c.email ? `<p class="rec-ident">${icon("mail")}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${copyBtn(c.email, "Email address")}</p>` : ""}${c.phone ? `<p class="rec-ident">${icon("phone")}${tel ? `<a href="tel:${esc(tel)}">${esc(c.phone)}</a>` : esc(c.phone)}${copyBtn(c.phone, "Phone number")}</p>` : ""}`;
       const about = A.ui.props([
-        { label: "Type", html: esc(c.kind) }, { label: "Owner", html: c.owner ? esc(A.member(c.owner).name) : "" },
+        { label: "Type", html: esc(c.kind) }, ...(c.division ? [{ label: "Division supported", html: esc(c.division) }] : []), { label: "Owner", html: c.owner ? esc(A.member(c.owner).name) : "" },
         ...(A.db && A.db.clientsEnabled && c.client_id ? [{ label: "Client", html: `<a class="rec-link" href="#/clients/${esc(c.client_id)}">${esc(c.client_name || "")}</a>` }] : []),
         // LinkedIn connections import (LINKEDIN_IMPORT_ENABLED): shown only when the flag is on and the contact has a value.
         ...(A.db && A.db.linkedinImport && c.linkedinUrl ? [{ label: "LinkedIn", html: `<a class="rec-link li-link" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.linkedinUrl)}${icon("external")}</a>` }] : []),
@@ -3529,17 +3717,15 @@
         </tbody></table></div>` : `<p class="muted small">Not linked to any pursuit yet. Add the contact from a pursuit's edit form.</p>`;
       const partnerRows = partners.length ? `<ul class="rows mini-rows">${partners.map(p => `<li><span class="avatar sq" aria-hidden="true">${esc(A.initials(p.name))}</span><div class="grow">${recLink("partner", p.id, p.name)}</div>${A.ui.tag(p.type, { plain: true })}</li>`).join("")}</ul>`
         : `<p class="muted small">No partner lists this contact.</p>`;
-      const pursuitRows = pursuits.length ? `<ul class="rows mini-rows">${pursuits.map(x => `<li><div class="grow">${recLink("pursuit", x.id, x.title)}<div class="line2">${esc(x.agency)}</div></div>${A.ui.stageTag(x.stage)}</li>`).join("")}</ul>`
-        : `<p class="muted small">No linked pursuits.</p>`;
       el.innerHTML = recordPage({
         kind: "contact", id: c.id, titleHtml,
         noteHtml: canEdit || canDel ? "" : recNote(A.user.role === "Member" ? "Members can edit only contacts they added." : "Read-only for your role."),
-        leftHtml: recCard("rec-about", "About", about) + cfCard("contact", c, canEdit) + (c.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(c.notes)}</p>`) : ""),
+        leftHtml: recCard("rec-about", "Details", reach + about) + cfCard("contact", c, canEdit) + (c.notes ? recCard("rec-notes", "Notes", `<p class="notes">${esc(c.notes)}</p>`) : ""),
         overviewHtml: recCard("rec-pursuits", "Linked pursuits", table, { sub: A.plural(pursuits.length, "pursuit") }) +
           fuCard("contact", c.id, "contact", { contact: false }),
         tabs: [{ key: "touchpoints", label: "Touchpoints", count: (c.log || []).length, html: tpCard(c) }],
         activityHtml: withLog ? recCard("rec-history", "Recent activity", `<div id="rec-act-feed"><p class="muted small">Loading…</p></div>`) : null,
-        rightHtml: recCard("rec-partners", "Linked partners", partnerRows, { sub: A.plural(partners.length, "partner") }) + recCard("rec-linked", "Linked pursuits", pursuitRows, { sub: A.plural(pursuits.length, "pursuit") })
+        rightHtml: recCard("rec-partners", "Linked partners", partnerRows, { sub: A.plural(partners.length, "partner") })
       });
       bindRecord(el, "contact", c.id, key => { if (key === "activity") loadContactActivity(el, c); });
       if (withLog && recTab[`contact:${c.id}`] === "activity") loadContactActivity(el, c);
@@ -3899,7 +4085,9 @@
     $("#qc-wrap").hidden = !can;
     if (!can) return;
     $("#qc-btn").innerHTML = `${icon("plus")}<span class="qc-label">Create</span>${icon("chevronDown", "i caret")}`;
-    let html = quickCreateItems().map(([id, label, ic]) => `<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-qc="${esc(id)}">${icon(ic)}${esc(label)}</button>`).join("");
+    const people = ["new-client", "new-partner", "new-contact"], items = quickCreateItems();
+    const group = (key, label, list) => list.length ? `<div role="group" aria-labelledby="qc-g-${esc(key)}"><div class="menu-group" id="qc-g-${esc(key)}">${esc(label)}</div>${list.map(([id, label, ic]) => `<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-qc="${esc(id)}">${icon(ic)}${esc(label)}</button>`).join("")}</div>` : "";
+    let html = group("work", "Capture", items.filter(x => !people.includes(x[0]))) + `<div class="menu-sep" role="separator"></div>` + group("people", "Relationships", items.filter(x => people.includes(x[0])));
     if (canSeeImportNav()) {
       html += `<div class="menu-sep" role="separator"></div><a class="menu-item" role="menuitem" tabindex="-1" href="#/import" data-qc-import>${icon("download")}Import data</a>`;
     }
@@ -3912,6 +4100,9 @@
     $("#user-btn").setAttribute("aria-label", `Account menu for ${name}`);
     $("#user-name").textContent = name;
     $("#user-role").textContent = role;
+    const ini = $("#user-ini"), mail = $("#user-email");
+    if (ini) ini.textContent = initials;
+    if (mail) mail.textContent = A.user.email || "";
     $('[data-action="logout"]', $("#user-menu")).innerHTML = `${icon("logout")}Sign out`;
     const acct = $("[data-account-link]", $("#user-menu"));
     if (acct) acct.innerHTML = `${icon("lock")}Account security`;

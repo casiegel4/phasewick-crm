@@ -22,6 +22,18 @@
   // Sent here by idle sign-out (core.js): say why, so the sign-in page is not a surprise.
   try { if (new URLSearchParams(location.search).get("reason") === "idle") vis($("login-idle"), true); } catch (e) { /* old browser */ }
 
+  // The eye in the password field shows what was typed; it goes back to dots when the form is sent.
+  const eye = $("login-eye");
+  const showPassword = on => {
+    if (!eye) return;
+    form.password.type = on ? "text" : "password";
+    eye.setAttribute("aria-pressed", String(on));
+  };
+  if (eye) {
+    eye.addEventListener("click", () => { showPassword(form.password.type === "password"); form.password.focus(); });
+    form.addEventListener("submit", () => showPassword(false));
+  }
+
   const showError = msg => { errBox.textContent = msg; errBox.hidden = false; };
   const errorIn = (box, msg) => { box.textContent = msg; box.hidden = false; };
   // Only one step of the sign-in shows at a time.
@@ -281,7 +293,7 @@
         res = await post();
         data = await res.json().catch(() => ({}));
       }
-      if (res.ok && data.mfaRequired && mfaForm) { form.password.value = ""; mfaForm.code.value = ""; showStep("mfa", "Two-step sign-in"); mfaForm.code.focus(); btn.disabled = false; btn.textContent = "Sign in"; return; }
+      if (res.ok && data.mfaRequired && mfaForm) { form.password.value = ""; mfaForm.code.value = ""; showStep("mfa", "Enter your code"); mfaForm.code.focus(); btn.disabled = false; btn.textContent = "Sign in"; return; }
       if (res.ok && data.mfaSetupRequired && startEnroll) { form.password.value = ""; btn.disabled = false; btn.textContent = "Sign in"; await startEnroll(); return; }
       if (res.ok) { location.href = "/"; return; }
       // Still refused while a session exists: the server checks against that session's token, so this browser is already signed in.

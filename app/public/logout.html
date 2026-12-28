@@ -28,10 +28,11 @@
   <main class="auth-page">
     <section class="auth-aside" aria-label="About {{APP_NAME}}">
       <div class="auth-aside-main">
-        <img src="/brand/phasewick-mark.svg" alt="" width="104" height="104">
+        <img src="/brand/phasewick-mark-dark.svg" alt="" width="176" height="176">
         <p class="auth-aside-name">{{APP_WORDMARK}}</p>
         <p class="auth-aside-line">Your next follow-up, first.</p>
       </div>
+      <p class="auth-aside-foot">{{APP_NAME}} Pursuit &amp; Proposal Platform</p>
     </section>
     <div class="auth-card card">
       <div class="auth-brand">
@@ -39,7 +40,8 @@
         <div class="brand-name">{{APP_WORDMARK}}</div>
         <p class="auth-tagline">Your next follow-up, first.</p>
       </div>
-      <h1>You are signed out</h1>
+      <span class="auth-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h1>You're signed out</h1>
       <p class="muted auth-note">Your session has ended on this device. Close the browser if you are on a shared computer.</p>
       <p><a class="btn auth-submit" href="/login">Sign in again</a></p>
     </div>

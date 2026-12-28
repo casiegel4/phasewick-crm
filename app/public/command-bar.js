@@ -14,6 +14,7 @@
     pursuits: "Pursuit", partners: "Partner", contacts: "Contact", clients: "Client",
     followups: "Follow-up", responses: "Respond-by", roadmap: "Roadmap", files: "File", activity: "Activity"
   };
+  const KIND_ICON = { __proto__: null, pursuits: "board", partners: "partners", contacts: "user", clients: "partners", followups: "checkCircle", responses: "timer", roadmap: "roadmap", files: "doc", activity: "log" };
   // Extra words so "pursuits", "rfi" or "deadlines" still find the right page.
   const PAGE_WORDS = {
     __proto__: null,
@@ -73,7 +74,7 @@
         // Rows without a link (some activity lines) are left out: every option here must open something.
         const its = (g.items || []).filter(it => typeof it.href === "string" && it.href.startsWith("#/"));
         // Partner sub-lines can carry registration ids; the bar shows the partner name only.
-        if (its.length) out.push({ label: g.label, items: its.map(it => ({ type: "record", key: `rec:${it.href}:${it.id}`, title: it.title, sub: g.type === "partners" ? "" : it.sub || "", kind: KIND[g.type] || "", href: it.href })) });
+        if (its.length) out.push({ label: g.label, items: its.map(it => ({ type: "record", key: `rec:${it.href}:${it.id}`, title: it.title, sub: g.type === "partners" ? "" : it.sub || "", kind: KIND[g.type] || "", icon: KIND_ICON[g.type] || "", href: it.href })) });
       }
     }
     out.push({ label: "", items: [{ type: "all", key: "all", title: `See all results for “${q}”`, icon: "search", kind: "", href: searchHref(q) }] });
@@ -159,6 +160,7 @@
     st.dlg = st.input = st.list = st.status = null;
     if (dlg) {
       if (dlg.open && typeof dlg.close === "function") { try { dlg.close(); } catch (e) { /* already closed */ } }
+      if (A.placeLive) A.placeLive(); // the toasts sit in the open dialog: take them out before it goes
       dlg.remove();
     }
     if (A.placeLive) A.placeLive();
@@ -203,7 +205,7 @@
         <div class="cmdk-field"><span class="cmdk-field-ico" aria-hidden="true">${icon("search")}</span><input type="text" class="cmdk-input" id="cmdk-input" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search records, go to a page, or create something" placeholder="Search, go to a page, or create…" maxlength="80" autocomplete="off" spellcheck="false"><kbd class="cmdk-esc" aria-hidden="true">Esc</kbd></div>
         <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Pages, actions and records"></div>
         <div class="cmdk-status small" role="status" aria-live="polite"></div>
-        <p class="cmdk-hint small" aria-hidden="true">↑ ↓ to move · Enter to open · Esc to close</p>
+        <p class="cmdk-hint small" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
       </div>`;
     document.body.appendChild(dlg);
     st.dlg = dlg;

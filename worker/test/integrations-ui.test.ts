@@ -49,12 +49,12 @@ test("Integrations with no keys: both cards say not connected, every control is 
   await A.integrationsSettings({});
   const html = box.innerHTML as string;
   assert.deepEqual(calls, ["GET /api/integrations"]);
-  assert.match(html, /<h3>SAM\.gov opportunities<\/h3>\s*<div class="ai-status int-status"><span class="lbl">Status<\/span><span class="tag neutral">Not connected – add key<\/span>/);
+  assert.match(html, /<h3>SAM\.gov opportunities<\/h3>\s*<div class="ai-status int-status"><span class="lbl sr-only">Status<\/span><span class="tag neutral">Not connected – add key<\/span>/);
   // FOR-28 G3: no secret names or doc paths on screen.
   assert.match(html, /SAM\.gov is not connected yet\. Ask whoever runs the server to add the SAM\.gov key\./);
   assert.doesNotMatch(html, /SAM_GOV_API_KEY|GOVWIN_|docs\//);
   for (const action of ["sam-search-new", "sam-sync"]) assert.match(html, new RegExp(`data-action="${action}" disabled aria-disabled="true" title="Not connected – add key"`), action);
-  assert.match(html, /<h3>GovWin IQ<\/h3>\s*<div class="ai-status int-status"><span class="lbl">Status<\/span><span class="tag neutral">Not connected<\/span>/);
+  assert.match(html, /<h3>GovWin IQ<\/h3>\s*<div class="ai-status int-status"><span class="lbl sr-only">Status<\/span><span class="tag neutral">Not connected<\/span>/);
   assert.match(html, /data-action="govwin-test" disabled aria-disabled="true"/);
   assert.match(html, /4 settings still missing on the server\. Ask whoever runs the server to finish the setup\./, "a count, never the secret names (FOR-28 G3)");
   await A.actions["sam-sync"]("", { parentNode: null });

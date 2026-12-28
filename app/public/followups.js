@@ -5,7 +5,7 @@
   "use strict";
   const A = window.App;
   const { esc, icon } = A;
-  const { empty, bindFilters, save, countLabel, readOnlyNote, indexTabs, bindIndexTabs, filterChip, toggleChip, when } = A.ui;
+  const { empty, bindFilters, save, countLabel, readOnlyNote, indexTabs, bindIndexTabs, filterChip, toggleChip } = A.ui;
   const actions = A.actions;
   // dueSoon: tile preset + Filters chip for "Due in the next 7 days" (not overdue).
   // Batch 3: q is the shared list search box (tabs never write it).
@@ -15,7 +15,6 @@
   else A.listFilters = { followups: S };
 
   const FU_TYPES = ["Call", "Email", "Meeting", "Task"];
-  const TYPE_TONE = { __proto__: null, Call: "info", Email: "neutral", Meeting: "warn" };
   const followups = () => (A.db && A.db.followups) || [];
   const isLate = f => !f.done && A.isISO(f.due) && A.daysFrom(f.due) < 0;
   const isDueIn = (f, days) => !f.done && A.isISO(f.due) && A.daysFrom(f.due) >= 0 && A.daysFrom(f.due) <= days;
@@ -65,10 +64,23 @@
   };
   actions["fu-new"] = (id, el) => {
     const d = (el && el.dataset) || {}, link = {};
-    for (const k of ["partner", "contact", "pursuit"]) if (d[k]) link[k] = d[k];
+    for (const k of ["partner", "contact", "pursuit", "due"]) if (d[k]) link[k] = d[k];
     fuForm(null, link);
   };
   actions["fu-edit"] = id => { const f = A.get("followup", id); if (f) fuForm(f); };
+  // Changes only the date, with the same edit permission as the full form.
+  actions["fu-reschedule"] = id => {
+    const f = A.get("followup", id);
+    if (!f) return;
+    A.formDialog({
+      title: "Reschedule follow-up", submitLabel: "Save date", intro: f.text, values: { due: f.due },
+      fields: [{ name: "due", label: "New due date", type: "date", required: true }],
+      onSubmit: v => {
+        save(A.api("PUT", `/api/followups/${encodeURIComponent(id)}`, { due: v.due }), `Follow-up moved to ${A.fmtDate(v.due)}`);
+        return false;
+      }
+    });
+  };
   actions["fu-delete"] = id => {
     const f = A.get("followup", id);
     if (!f) return;
@@ -81,26 +93,47 @@
   };
 
   // ---------- page ----------
+  const TYPE_ICON = { __proto__: null, Call: "phone", Email: "mail", Meeting: "partners", Task: "checkCircle" };
   const linksHTML = f => {
     const pa = A.get("partner", f.partner), c = A.get("contact", f.contact), p = A.get("pursuit", f.pursuit);
-    const out = [pa ? `<a href="#/partner/${esc(encodeURIComponent(pa.id))}">${esc(pa.name)}</a>` : "", c ? `<a href="#/contact/${esc(encodeURIComponent(c.id))}">${esc(c.name)}</a>` : "",
-      p ? `<a href="#/pursuit/${esc(encodeURIComponent(p.id))}">${esc(p.title)}</a>` : ""].filter(Boolean);
-    return out.length ? out.join('<span class="muted"> · </span>') : '<span class="muted">Not linked</span>';
+    const chip = (kind, rec, label, ic) => `<a class="fu-chip" href="#/${esc(kind)}/${esc(encodeURIComponent(rec.id))}">${icon(ic)}<span class="sr-only">${kind}: </span>${esc(label)}</a>`;
+    const out = [pa ? chip("partner", pa, pa.name, "partners") : "", c ? chip("contact", c, c.name, "user") : "", p ? chip("pursuit", p, p.title, "doc") : ""].filter(Boolean);
+    return `<div class="fu-links">${out.length ? out.join("") : '<span class="muted">Not linked</span>'}</div>`;
+  };
+  const duePill = f => {
+    if (f.done) return `<span class="fu-pill is-done">Done ${esc(A.fmtDate(f.doneOn || f.due))}</span>`;
+    if (!A.isISO(f.due)) return `<span class="fu-pill">No date</span>`;
+    const n = A.daysFrom(f.due), late = n < 0;
+    return `<span class="fu-pill${late ? " is-late" : n === 0 ? " is-today" : ""}" title="${esc(A.fmtLong(f.due) + (late ? `, ${A.plural(-n, "day")} overdue` : ""))}">${late ? `Overdue · ${esc(A.fmtDate(f.due))}` : n === 0 ? "Today" : n === 1 ? "Tomorrow" : esc(A.fmtDate(f.due, { weekday: "short" }))}</span>`;
   };
   const rowHTML = f => {
-    const done = A.can("edit", A.fuCompleteRec(f)), edit = A.can("edit", f), del = A.can("delete", f);
+    const done = A.can("edit", A.fuCompleteRec(f)), edit = A.can("edit", f), del = A.can("delete", f), owner = A.fuOwnerName(f);
     return `<tr class="${f.done ? "closed" : ""}" data-id="${esc(f.id)}">
       <td class="fu-chk"><button type="button" class="check-btn" data-action="toggle-followup" data-id="${esc(f.id)}" aria-pressed="${esc(f.done)}" aria-label="${f.done ? "Mark not done" : "Mark done"}: ${esc(f.text)}"${done ? "" : ' disabled title="Read-only for your role"'}>${icon("check")}</button></td>
-      <td class="fu-main"><div>${A.ui.tag(f.type, { tone: TYPE_TONE[f.type], plain: !TYPE_TONE[f.type] })}</div><div class="line1 fu-text">${esc(f.text)}</div>${f.notes ? `<div class="line2 fu-notes">${esc(f.notes)}</div>` : ""}</td>
-      <td class="fu-links">${linksHTML(f)}</td>
-      <td class="fu-due">${f.done ? `<span class="when">Done ${esc(A.fmtDate(f.doneOn || f.due))}</span>` : when(f.due)}</td>
-      <td class="hide-sm fu-owner">${esc(A.fuOwnerName(f)) || '<span class="muted">No owner</span>'}</td>
+      <td class="fu-main"><div class="fu-item"><span class="fu-type" title="${esc(f.type)}">${icon(TYPE_ICON[f.type] || "checkCircle")}<span class="sr-only">${esc(f.type)}: </span></span>
+        <div class="grow"><div class="line1 fu-text">${esc(f.text)}</div>${f.notes ? `<div class="line2 fu-notes">${esc(f.notes)}</div>` : ""}${linksHTML(f)}</div></div></td>
+      <td class="fu-due">${duePill(f)}</td>
+      <td class="hide-sm fu-owner">${owner ? `<span class="avatar" aria-hidden="true">${esc(A.initials(owner))}</span><span>${esc(owner)}</span>` : '<span class="muted">No owner</span>'}</td>
       <td class="act fu-act"><div class="act-row">
+        ${edit && !f.done ? `<button type="button" class="btn ghost sm fu-move" data-action="fu-reschedule" data-id="${esc(f.id)}" aria-label="Reschedule: ${esc(f.text)}" title="Reschedule">${icon("calendar")}<span>Reschedule</span></button>` : ""}
         ${f.contact && !f.done && A.get("contact", f.contact) && A.can("create") ? `<button type="button" class="icon-btn sm bare" data-action="tp-new" data-id="${esc(f.contact)}" data-followup="${esc(f.id)}" aria-label="Log touchpoint: ${esc(f.text)}" title="Log touchpoint (completes this follow-up)">${icon("log")}</button>` : ""}
         ${edit ? `<button type="button" class="icon-btn sm bare" data-action="fu-edit" data-id="${esc(f.id)}" aria-label="Edit follow-up: ${esc(f.text)}" title="Edit">${icon("edit")}</button>` : ""}
         ${del ? `<button type="button" class="icon-btn sm bare" data-action="fu-delete" data-id="${esc(f.id)}" aria-label="Delete follow-up: ${esc(f.text)}" title="Delete">${icon("trash")}</button>` : ""}
       </div></td>
     </tr>`;
+  };
+  // Four groups by due date. The two that can grow long start with the first rows and a button for the rest.
+  const GROUPS = [["late", "Overdue"], ["today", "Today"], ["next", "Upcoming"], ["done", "Completed"]];
+  const groupKey = f => (f.done ? "done" : isLate(f) ? "late" : A.isISO(f.due) && A.daysFrom(f.due) === 0 ? "today" : "next");
+  const FIRST = 10, showAll = { next: false, done: false };
+  const doneDay = f => String(f.doneOn || f.due || "");
+  const groupHTML = (key, label, rows) => {
+    if (!rows.length) return "";
+    if (key === "done") rows = rows.slice().sort((a, b) => doneDay(b).localeCompare(doneDay(a)));
+    const cut = key in showAll && !showAll[key] && !S.q && rows.length > FIRST + 2 ? rows.slice(0, FIRST) : rows;
+    return `<section class="table-wrap table-card fu-group is-${esc(key)}" aria-labelledby="fu-g-${esc(key)}"><h2 id="fu-g-${esc(key)}">${label}<span class="fu-group-n">${esc(A.fmtNum(rows.length))}<span class="sr-only"> follow-ups</span></span></h2>
+      <table class="fu-table"><caption class="sr-only">${label} follow-ups</caption><colgroup><col class="fu-c-chk"><col><col class="fu-c-due"><col class="fu-c-owner"><col class="fu-c-act"></colgroup><thead class="sr-only"><tr><th scope="col">Done</th><th scope="col">Follow-up</th><th scope="col">Due</th><th scope="col" class="hide-sm">Owner</th><th scope="col">Actions</th></tr></thead><tbody>${cut.map(rowHTML).join("")}</tbody></table>
+      ${cut.length < rows.length ? `<button type="button" class="link-btn fu-more" data-fu-more="${esc(key)}">Show ${esc(A.fmtNum(rows.length - cut.length))} more</button>` : ""}</section>`;
   };
   const rowMatch = (f, st) => {
     if (!((!st.scope || isMine(f)) && (st.status === "open" ? !f.done : st.status === "done" ? f.done : true) && (!st.overdue || isLate(f)) && (!st.dueSoon || isDueIn(f, 7)))) return false;
@@ -150,7 +183,7 @@
           ${tile("due7", "Due in the next 7 days", due7N, "not overdue yet", false)}
         </div>`;
       el.innerHTML = `
-        <div class="page-head"><div><h1>Follow-ups</h1><p>Calls, emails, meetings and tasks, soonest due first</p></div>
+        <div class="page-head"><div><h1>Follow-ups</h1><p>${esc(A.fmtNum(open.length))} open, ${esc(A.fmtNum(teamLateN))} overdue across the team</p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="fu-new">${icon("plus")}New follow-up</button>` : ""}</div></div>
         ${readOnlyNote()}
         ${presetTiles}
@@ -208,6 +241,16 @@
         refresh = bindIndexTabs(el, toolbar, tabs, update);
         if (A.bindSavedSearchBar) A.bindSavedSearchBar(toolbar, "followups");
       }
+      const box = el.querySelector("#fu-results");
+      if (box.addEventListener) box.addEventListener("click", e => {
+        const more = e.target.closest("[data-fu-more]");
+        if (!more) return;
+        const key = more.dataset.fuMore;
+        showAll[key] = true;
+        this.results(el);
+        const next = box.querySelectorAll(`.fu-group.is-${key} tbody tr`)[FIRST];
+        if (next) next.querySelector("button:not([disabled]), a").focus();
+      });
       update();
     },
     results(el) {
@@ -221,7 +264,9 @@
           : S.status === "open" && !S.scope && !S.overdue && !S.dueSoon ? empty("checkCircle", "You're all caught up", "Every follow-up is done.") : empty("filter", "No follow-ups match", "Try clearing a filter.")}</div>`;
         return;
       }
-      box.innerHTML = `<div class="table-wrap table-card"><table class="fu-table"><caption class="sr-only">Follow-ups, open first, soonest due first</caption><thead><tr><th scope="col"><span class="sr-only">Done</span></th><th scope="col">Follow-up</th><th scope="col">Linked to</th><th scope="col">Due</th><th scope="col" class="hide-sm">Owner</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>${list.map(rowHTML).join("")}</tbody></table></div>`;
+      const by = { late: [], today: [], next: [], done: [] };
+      list.forEach(f => by[groupKey(f)].push(f));
+      box.innerHTML = GROUPS.map(([key, label]) => groupHTML(key, label, by[key])).join("");
     }
   };
 })();

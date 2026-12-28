@@ -18,7 +18,7 @@ const css = read("styles.css");
 const mig040 = fs.readFileSync(path.join(APP_ROOT, "migrations/040_saved_views_responses.sql"), "utf8");
 
 test("B3-CLIENT: summary on top; tabs Pursuits, Files, People, Activity (+ Overview); old hashes alias", () => {
-  assert.match(clients, /class="client-summary"/);
+  assert.match(clients, /class="card rec-title client-summary"/);
   assert.match(clients, /CLIENT_TABS_MAIN = \["pursuits", "files", "people", "activity", "overview"\]/);
   assert.doesNotMatch(clients, /A\.legacy\(|CLIENT_TABS_LEGACY/);
   // tabDefs order (Files / People / Overview).

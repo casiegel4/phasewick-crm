@@ -126,6 +126,8 @@ The logo files are in `public/brand/` and are served without signing in, so the 
 | File | Use |
 |---|---|
 | `phasewick-mark.svg` | The mark: three phase rings and an orange wick with a star, on an indigo tile. Top bar, sign-in and sign-out pages |
+| `phasewick-mark-dark.svg` | The mark without its tile, for the sign-in panel and other indigo surfaces |
+| `auth-rings.svg` | The rings and dots behind the logo on the sign-in panel |
 | `phasewick-logo.svg`, `phasewick-logo-dark.svg` | Mark and wordmark for light or dark backgrounds |
 | `favicon.svg`, `favicon-32.png`, `favicon.ico` | Browser tab icons (the ICO is also served at `/favicon.ico`) |
 | `apple-touch-icon.png` (180 × 180), `icon-512.png` | Home-screen and large icons |

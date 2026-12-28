@@ -63,7 +63,7 @@ const prelude = [
   grab(/^  const partnerQuick = [\s\S]*?: ""\);$/m, "partnerQuick"), grab(/^  const lower = .*$/m, "lower"),
   grab(/^  const contactPartners = [\s\S]*?\.sort\(\(a, b\) => a\.name\.localeCompare\(b\.name\)\);$/m, "contactPartners"), grab(/^  const contactPursuits = .*$/m, "contactPursuits"),
   grab(/^  const when = iso => \{[\s\S]*?\n  \};$/m, "when"), grab(/^  const fuRows = [\s\S]*?\}\)\.join\(""\)\}<\/ul>` : "";$/m, "fuRows"),
-  grab(/^  const countsDown = .*$/m, "countsDown"), grab(/^  const dueCell = [\s\S]*?\n  \};$/m, "dueCell"), grab(/^  const valueText = .*$/m, "valueText"), grab(/^  const pwinText = .*$/m, "pwinText"),
+  grab(/^  const countsDown = .*$/m, "countsDown"), grab(/^  const dueCell = [\s\S]*?\n  \};$/m, "dueCell"), grab(/^  const valueText = .*$/m, "valueText"), grab(/^  const pwinText = .*$/m, "pwinText"), grab(/^  const pgoText = .*$/m, "pgoText"),
   grab(/^  const spLink = .*$/m, "spLink"), grab(/^  \/\/ ---------- partner helpers[\s\S]*?\n  const mainContact = [\s\S]*?\n  \};$/m, "partner helpers"),
 ].join("\n");
 
@@ -199,7 +199,7 @@ test("permission gating: a Viewer sees no Edit, Move, AI or Delete and gets the 
   assert.ok(!MUTATE.test(v), "Viewer: no mutating controls");
   assert.ok(!v.includes("rec-actions") && !v.includes("rec-more"), "the whole action row is left out");
   assert.match(v, /<p class="rec-note small muted"><svg data-i="lock"><\/svg><span>Read-only for your role\.<\/span><\/p>/);
-  assert.ok(!v.slice(v.indexOf('class="rec-main"')).includes("Not set"), "read-only roles do not see empty properties");
+  assert.ok(!v.slice(v.indexOf('id="rec-about"')).includes("Not set"), "read-only roles do not see empty properties");
   const other = wire("Member", DATA(), "#/pursuit/p2").render();
   assert.ok(!MUTATE.test(other) && other.includes("Members can edit only pursuits they added."));
   const own = wire("Member", DATA(), "#/pursuit/p1").render();
@@ -221,24 +221,24 @@ test("about card: filled rows shown; empty rows behind Show empty fields; notes 
   assert.ok(!wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, notes: "" }] }).render().includes('id="rec-notes"'));
 });
 
-test("right rail: Key facts; overview: Match score from whyScore beside a separate AI card titled exactly 'AI suggestion (not the official score)' with its host", () => {
+test("right rail: Match score from whyScore, then a separate AI card titled exactly 'AI suggestion (not the official score)' with its host", () => {
   const html = wire("Admin", DATA()).render();
   const ov = html.slice(html.indexOf('id="rec-overview"'), html.indexOf('id="rec-activity"'));
-  const rail = html.slice(html.indexOf('<aside class="rec-right" aria-label="Key facts">'));
-  assert.ok(rail.includes('id="rec-about"') && !rail.includes('id="rec-score"'));
-  assert.ok(ov.indexOf('id="rec-score"') > 0 && ov.indexOf('id="rec-score"') < ov.indexOf('id="rec-ai"'), "the official score comes before the AI one");
-  assert.match(ov, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
-  assert.match(ov, /<span>AI suggestion \(not the official score\)<\/span><\/button><\/h2><div class="card-actions"><span class="tag ai" title="Suggested by AI">AI<\/span><\/div>/);
-  assert.match(ov, /<div class="ai-sugg-host" data-id="p1"><div class="why ai-sugg" data-ai="p1"><\/div><\/div>/, "ai-score updates this host");
+  const rail = html.slice(html.indexOf('<aside class="rec-right" aria-label="Summary">'));
+  assert.ok(ov.includes('id="rec-about"') && !ov.includes('id="rec-score"'), "key facts are in the main column");
+  assert.ok(rail.indexOf('id="rec-score"') > 0 && rail.indexOf('id="rec-score"') < rail.indexOf('id="rec-ai"'), "the official score comes before the AI one");
+  assert.match(rail, /<span>Match score<\/span>[\s\S]*<div class="why" data-why="p1"><\/div>/);
+  assert.match(rail, /<span>AI suggestion \(not the official score\)<\/span><\/button><\/h2><div class="card-actions"><span class="tag ai" title="Suggested by AI">AI<\/span><\/div>/);
+  assert.match(rail, /<div class="ai-sugg-host" data-id="p1"><div class="why ai-sugg" data-ai="p1"><\/div><\/div>/, "ai-score updates this host");
 });
 
-test("schedule: six steps in order under the title, the next one marked, late and missing dates said in words", () => {
+test("schedule: six steps in order at the top of the overview, the next one marked, late and missing dates said in words", () => {
   const SCHED = { rfiDate: "2026-06-01", rfpDate: "2026-10-01", qaCutoff: "2026-10-20" };
   const days: Record<string, number> = { "2026-06-01": -90, "2026-10-01": -5, "2026-10-20": 4, "2026-11-02": 17 };
   const at = (rec: Rec, d = days) => { const w = wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, ...rec }] }); w.A.daysFrom = (k: string) => d[k]; return w.render(); };
   const html = at(SCHED);
   const sch = /<section class="card rec-schedule" id="rec-dates"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-  assert.ok(html.indexOf('id="rec-dates"') < html.indexOf('class="rec-main"'), "above the tabs");
+  assert.ok(html.indexOf('id="rec-overview"') < html.indexOf('id="rec-dates"') && html.indexOf('id="rec-dates"') < html.indexOf('id="rec-about"'), "first card of the overview");
   assert.deepEqual([...sch.matchAll(/class="sch-k">([^<]+)</g)].map(m => m[1]), ["RFI or sources sought", "Draft RFP", "Final RFP", "Q&amp;A cutoff", "Response due", "Expected award"]);
   assert.equal((sch.match(/aria-current="step"/g) || []).length, 1);
   assert.match(sch, /is-next" aria-current="step">[\s\S]*?Q&amp;A cutoff[\s\S]*?In 4 days/, "the next date is the marked step");
@@ -250,10 +250,10 @@ test("schedule: six steps in order under the title, the next one marked, late an
   assert.ok(!wire("Viewer", DATA()).render().includes("Add the missing dates"));
 });
 
-test("title numbers: value, weighted, Pwin and match, and an unvalued pursuit says so instead of showing $1", () => {
+test("title numbers: value, Pwin, Pgo, due date and Q&A cutoff, and an unvalued pursuit says so instead of showing $1", () => {
   const nums = (rec: Rec) => /<dl class="rec-nums">[\s\S]*?<\/dl>/.exec(wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, ...rec }] }).render())?.[0] ?? "";
   const cells = (h: string) => [...h.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/g)].map(m => [m[1], m[2]]);
-  assert.deepEqual(cells(nums({})), [["Value", "Not valued"], ["Weighted", "–"], ["Pwin", "–"], ["Match", "71"]]);
+  assert.deepEqual(cells(nums({})), [["Value", "Not valued"], ["Pwin", "Not set"], ["Pgo", "Not set"], ["Due date", "Day 2026-11-02"], ["Q&amp;A cutoff", "Not set"]]);
 });
 
 test("tabs: Overview and Activity with tab roles and per-tab panels; Activity holds the month-grouped history with Expand all", () => {
@@ -298,15 +298,15 @@ test("tabs keyboard: arrows move focus and selection, show the matching panel, a
   assert.equal(JSON.stringify(w.api.recTab), '{"pursuit:p1":"activity"}');
 });
 
-test("right column: Team and Contacts cards with counts; removed records read as removed; partner names open their record or preview", () => {
+test("Partners and contacts tab: both cards with counts; removed records read as removed; partner names open their record or preview", () => {
   const html = wire("Admin", DATA()).render();
-  const right = html.slice(html.indexOf('class="rec-right"'));
-  assert.match(right, /<span>Team<\/span><\/button><\/h2><span class="sub">2 partners<\/span>/, "prime listed once");
+  assert.match(html, /data-tab="people"[^>]*>Partners and contacts <span class="n">4<\/span>/);
+  const right = html.slice(html.indexOf('id="rec-people"'), html.indexOf('id="rec-activity"'));
+  assert.match(right, /<span>Partner contributions<\/span><\/button><\/h2><span class="sub">2 partners<\/span>/, "prime listed once");
   assert.match(right, /<span>Contacts<\/span><\/button><\/h2><span class="sub">2 contacts<\/span>/);
   assert.ok(right.indexOf("Northwind Sample LLC") < right.indexOf("Contoso Sample Inc"), "prime first");
   assert.ok(right.includes("Prime on this pursuit") && right.includes("Teaming partner"));
-  assert.ok(right.includes('<span class="tag neutral plain">Prime</span>') && right.includes('<span class="tag neutral plain">Sub</span>'), "partner type tag");
-  assert.ok(right.includes("Removed contact") && right.includes("Contracting officer · Dept. of Examples"));
+  assert.ok(right.includes("Removed contact") && right.includes("Contracting officer") && right.includes("Dept. of Examples") && right.includes('<a href="mailto:riley@example.test">'));
   assert.ok(!right.includes("+ Add") && !/data-action="new-/.test(right), "no add flow in the cards");
   const empty = wire("Admin", { ...DATA(), pursuit: [{ ...PURSUIT, prime: "", partners: [], contacts: [] }] }).render();
   assert.ok(empty.includes("No teaming partners yet.") && empty.includes("No contacts linked."));
@@ -344,14 +344,14 @@ test("partner page: back to Partners, escaped name, type/TA/NDA tags, TA/NDA qui
   assert.ok(html.includes('<span class="tag neutral plain">Prime</span><span class="tag warn">TA: In draft</span><span class="tag ok">NDA: On file</span>'), "status is text plus tone");
   assert.match(html, /<div class="actions rec-quick"><button type="button" class="btn ghost sm" data-action="partner-status" data-id="pa1" data-field="ta" data-value="Signed">/);
   assert.ok(!html.includes('data-field="nda"'), "NDA already on file");
-  assert.match(html, /<div class="rec-actions" role="group" aria-label="Partner actions"><button type="button" class="rec-act" data-action="edit-partner" data-id="pa1">/);
+  assert.match(html, /<div class="rec-actions" role="group" aria-label="Partner actions"><a class="rec-act" href="mailto:riley@example\.test">[\s\S]*?Email<\/span><\/a><button type="button" class="rec-act" data-action="edit-partner" data-id="pa1">/);
   assert.match(html, /role="menuitem" tabindex="-1" data-action="delete-partner" data-id="pa1">[\s\S]*?Delete partner<\/button>/);
   assert.ok(!html.includes('class="rec-note'));
 });
 
 test("partner page permissions: Viewer gets no Edit, Delete or quick fixes and the read-only note; Members only on partners they added", () => {
   const v = wire("Viewer", PDATA(), "#/partner/pa1").render("partner");
-  assert.ok(!MUTATE.test(v) && !v.includes("rec-actions") && !v.includes("rec-quick"));
+  assert.ok(!MUTATE.test(v) && !v.includes("rec-more") && !v.includes("rec-quick"), "a Viewer only gets the Email link");
   assert.ok(v.includes("<span>Read-only for your role.</span>") && !v.includes("Not set"));
   const other = wire("Member", PDATA(), "#/partner/pa2").render("partner");
   assert.ok(!MUTATE.test(other) && other.includes("Members can edit only partners they added."));
@@ -478,8 +478,8 @@ test("contact page: back to Contacts, escaped name, role · org, type tag, email
   assert.ok(!/<Example>|<Org>|<call>|<page>|<email>|<b>Support/.test(html), "no raw markup from record data");
   assert.equal(w.doc.title, "Riley <Example> · Phasewick");
   assert.ok(html.includes('<span class="tag neutral plain">Partner</span><span class="tag neutral plain" title="Added by CSV import">Imported</span>'));
-  assert.match(html, /<p class="rec-ident"><a href="mailto:riley@example\.test">riley@example\.test<\/a><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="riley@example\.test" data-what="Email address" aria-label="Copy email address"/);
-  assert.match(html, /<p class="rec-ident"><a href="tel:5550100100">\(555\) 010-0100<\/a><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="\(555\) 010-0100" data-what="Phone number"/);
+  assert.match(html, /<p class="rec-ident"><svg data-i="mail"><\/svg><a href="mailto:riley@example\.test">riley@example\.test<\/a><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="riley@example\.test" data-what="Email address" aria-label="Copy email address"/);
+  assert.match(html, /<p class="rec-ident"><svg data-i="phone"><\/svg><a href="tel:5550100100">\(555\) 010-0100<\/a><button type="button" class="icon-btn sm bare" data-action="copy-value" data-copy="\(555\) 010-0100" data-what="Phone number"/);
   const row = /<div class="rec-actions" role="group" aria-label="Contact actions">[\s\S]*?<\/div><\/div><\/div>/.exec(html)?.[0] ?? "";
   assert.match(row, /^<div class="rec-actions" role="group" aria-label="Contact actions"><a class="rec-act" href="mailto:riley@example\.test">[\s\S]*?Email<\/span><\/a><a class="rec-act" href="tel:5550100100">[\s\S]*?Call<\/span><\/a><button type="button" class="rec-act" data-action="edit-contact" data-id="c1">/);
   assert.match(row, /data-action="delete-contact" data-id="c1">[\s\S]*?Delete contact<\/button>/);
@@ -522,15 +522,14 @@ test("contact about card and notes: Type, Owner, Added, Updated; overview: Linke
   assert.ok(none.includes("No follow-ups for this contact.") && none.includes("Not linked to any pursuit yet. Add the contact from a pursuit's edit form."));
 });
 
-test("contact right column: Linked partners (by main contact or organization) and Linked pursuits cards, with counts, linking to the record pages", () => {
+test("contact right column: Linked partners (by main contact or organization), with counts; pursuits are listed once, in the overview table", () => {
   const html = wire("Admin", CDATA(), "#/contact/c1").render("contact");
   const right = html.slice(html.indexOf('class="rec-right"'));
   assert.match(right, /<span>Linked partners<\/span><\/button><\/h2><span class="sub">2 partners<\/span>/);
   assert.ok(right.includes('<a class="rec-link" href="#/partner/pa1">Northwind &lt;i&gt;Sample&lt;/i&gt; LLC</a>') && right.includes('<a class="rec-link" href="#/partner/pa2">Riley &lt;Org&gt;</a>'));
-  assert.match(right, /<span>Linked pursuits<\/span><\/button><\/h2><span class="sub">2 pursuits<\/span>/);
-  assert.ok(right.includes('<span class="tag bad">Lost</span>'));
+  assert.equal((html.match(/<span>Linked pursuits<\/span>/g) || []).length, 1);
   const none = wire("Admin", CDATA(), "#/contact/c2").render("contact");
-  assert.ok(none.includes("No partner lists this contact.") && none.includes("No linked pursuits."));
+  assert.ok(none.includes("No partner lists this contact.") && none.includes("Not linked to any pursuit yet."));
 });
 
 test("contact Activity tab exists only with viewActivity; the feed loads once, when the tab is first shown, and renders as the timeline", async () => {

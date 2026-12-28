@@ -12,6 +12,7 @@
 
   const ASSISTANT_ROLES = new Set(["Admin", "Editor", "Manager"]);
   const NOUN = { __proto__: null, client: "client", pursuit: "pursuit", partner: "partner", contact: "contact", pipeline: "pipeline" };
+  const IDEAS = ["What is due in the next 30 days?", "Which pursuits are high priority?", "Sum up my pipeline by stage"];
   let seq = 0;
   let pop = null; // { el, opener, onKey, onDown } for the top-bar box
 
@@ -25,19 +26,27 @@
   function boxHtml(type, id) {
     if (!enabled() || !NOUN[type]) return "";
     const n = ++seq;
-    const idAttr = type === "pipeline" ? "" : ` data-ai-id="${esc(id)}"`;
+    const whole = type === "pipeline", idAttr = whole ? "" : ` data-ai-id="${esc(id)}"`;
+    const out = `<div class="ask-ai-out" data-ai-out aria-live="polite">` +
+        `<p class="ask-ai-q" data-ai-q hidden></p>` +
+        `<p class="ask-ai-msg" data-ai-msg hidden></p>` +
+        `<p class="ask-ai-answer" data-ai-answer hidden></p>` +
+        `<ol class="ask-ai-sources" data-ai-sources aria-label="Records used" hidden></ol>` +
+      `</div>`;
+    // The panel for the whole pipeline reads top to bottom: what it covers, ideas, the answer, then the field.
+    const intro = `<p class="ask-ai-ctx"><span>${icon("board")}Context: your pipeline</span></p>` +
+      `<div class="ask-ai-body"><div class="ask-ai-start"><strong>What do you need to know?</strong>` +
+      `<p>Ask about your pursuits. Answers link to the records they came from, and each question stands alone.</p>` +
+      `<div class="ask-ai-ideas">${IDEAS.map(q => `<button type="button" class="ask-ai-idea" data-ai-idea>${icon("ai")}<span>${esc(q)}</span></button>`).join("")}</div></div>${out}</div>`;
     return `<section class="ask-ai-box" data-ai-box data-ai-type="${esc(type)}"${idAttr} aria-labelledby="ask-ai-h-${esc(n)}">` +
       `<h2 class="ask-ai-h" id="ask-ai-h-${esc(n)}">${icon("ai")}<span>Ask AI</span></h2>` +
+      (whole ? intro : "") +
       `<form class="ask-ai-form" data-ai-form novalidate>` +
         `<label class="sr-only" for="ask-ai-q-${esc(n)}">${esc(placeholder(type).replace(/\.\.\.$/, ""))}</label>` +
         `<input type="text" class="ask-ai-input" id="ask-ai-q-${esc(n)}" data-ai-input maxlength="2000" autocomplete="off" placeholder="${esc(placeholder(type))}">` +
         `<button type="submit" class="btn ask-ai-btn" data-ai-ask>Ask</button>` +
       `</form>` +
-      `<div class="ask-ai-out" data-ai-out aria-live="polite">` +
-        `<p class="ask-ai-msg" data-ai-msg hidden></p>` +
-        `<p class="ask-ai-answer" data-ai-answer hidden></p>` +
-        `<ol class="ask-ai-sources" data-ai-sources aria-label="Records used" hidden></ol>` +
-      `</div>` +
+      (whole ? "" : out) +
       `<p class="ask-ai-note">Uses only records you can see. Answers can be wrong, so check the record.</p>` +
     `</section>`;
   }
@@ -51,6 +60,8 @@
   };
 
   function clear(box) {
+    const asked = box.querySelector("[data-ai-q]");
+    if (asked) { asked.textContent = ""; asked.hidden = true; }
     const ans = box.querySelector("[data-ai-answer]"), list = box.querySelector("[data-ai-sources]"), msg = box.querySelector("[data-ai-msg]");
     if (ans) { ans.textContent = ""; ans.hidden = true; }
     if (list) { list.textContent = ""; list.hidden = true; }
@@ -107,6 +118,8 @@
     if (!q) { showMessage(box, "Type a question first.", "muted"); return; }
     const type = box.dataset.aiType;
     const context = type === "pipeline" ? { type: "pipeline" } : { type, id: type === "client" ? Number(box.dataset.aiId) : box.dataset.aiId };
+    const asked = box.querySelector("[data-ai-q]");
+    if (asked) { asked.textContent = q; asked.hidden = false; }
     setBusy(box, true);
     showMessage(box, "Looking at the records…", "muted");
     try {
@@ -166,8 +179,9 @@
       btn.setAttribute("aria-controls", "ask-ai-pop");
       btn.title = "Ask AI";
       btn.innerHTML = `${icon("ai")}<span class="top-ai-lbl">Ask AI</span>`;
-      const userWrap = document.getElementById("user-wrap");
-      if (userWrap && userWrap.parentNode === topRight) topRight.insertBefore(btn, userWrap);
+      // Before Create, so the bar reads Ask AI, Create, account.
+      const next = ["qc-wrap", "user-wrap"].map(id => document.getElementById(id)).find(n => n && n.parentNode === topRight);
+      if (next) topRight.insertBefore(btn, next);
       else topRight.appendChild(btn);
     }
   }
@@ -190,6 +204,8 @@
     const el = document.createElement("div");
     el.className = "ask-ai-pop";
     el.id = "ask-ai-pop";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Ask AI");
     el.innerHTML = boxHtml("pipeline") +
       `<button type="button" class="icon-btn bare ask-ai-close" data-ai-close aria-label="Close Ask AI" title="Close">${icon("x")}</button>`;
     const onKey = e => {
@@ -203,6 +219,14 @@
       close(false);
     };
     el.addEventListener("click", e => {
+      const idea = e.target && e.target.closest ? e.target.closest("[data-ai-idea]") : null;
+      if (idea) {
+        const box = el.querySelector("[data-ai-box]"), input = box.querySelector("[data-ai-input]");
+        input.value = idea.textContent;
+        input.focus();
+        ask(box);
+        return;
+      }
       if (e.target && e.target.closest && e.target.closest("[data-ai-close]")) close(true);
     });
     document.body.appendChild(el);
