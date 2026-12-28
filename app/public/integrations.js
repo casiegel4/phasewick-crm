@@ -10,7 +10,7 @@
 
   const stamp = iso => A.fmtStamp(iso); // shared date-and-time format (core.js, FOR-28 G13)
   const off = title => ` disabled aria-disabled="true" title="${esc(title)}"`;
-  const status = (label, tone) => `<div class="ai-status int-status"><span class="lbl">Status</span>${A.ui.tag(label, { tone })}</div>`;
+  const status = (label, tone) => `<div class="ai-status int-status"><span class="lbl sr-only">Status</span>${A.ui.tag(label, { tone })}</div>`;
   const setAsideName = code => { const s = ((current && current.sam.setAsides) || []).find(x => x.code === code); return s ? s.label : code; };
 
   const searchRows = (searches, on) => searches.length

@@ -5,7 +5,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
-// Redesign step 11: the CSV import as a three-step stepper (spec 5.7). Runs the real import block of client.js in a node vm
+// Redesign step 11: the CSV import as a four-step stepper (spec 5.7). Runs the real import block of client.js in a node vm
 // against a tiny fake App and DOM (no jsdom), plus read-the-public-files checks for the CSS. API calls are mocked and fictional.
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf8");
@@ -54,7 +54,7 @@ function setup(o: { can?: boolean; preview?: Rec; targets?: Rec } = {}) {
     actions: {} as Rec, $: (sel: string) => (sel === "#imp-kind" ? { addEventListener: (n: string, f: any) => { handlers.kind[n] = f; } } : sel === "#imp-file" ? { addEventListener: (n: string, f: any) => { handlers.file[n] = f; } } : sel === "[data-dropzone]" ? zone : { isConnected: true, innerHTML: "" }),
     $$: (sel: string) => { if (sel !== "[data-map]") return []; mapSelects.length = 0; for (const m of el.innerHTML.matchAll(/data-map="(\w+)"/g)) mapSelects.push({ dataset: { map: m[1] }, value: "", addEventListener: (_n: string, f: any) => { (mapSelects.find(s => s.dataset.map === m[1]) as Rec).fire = f; } }); return mapSelects; },
     FileReader: class { result = ""; onload: () => void = () => {}; onerror: () => void = () => {}; readAsText(f: Rec) { this.result = f.text; this.onload(); } },
-    location: { hash: "#/import" }, URLSearchParams,
+    location: { hash: "#/import" }, URLSearchParams, document: { getElementById: () => null, querySelector: () => null },
     Number, String, Object, Array, Set, Date, Math,
   });
   vm.runInContext(block, ctx, { filename: "client.js" });
@@ -85,12 +85,12 @@ test("step 1: full-width page, ui.stepper with the first step current, and a dro
   assert.doesNotMatch(h, /<ol class="steps"/);
   assert.match(h, /<ol class="stepper" aria-label="Import steps">/);
   assert.equal((h.match(/aria-current="step"/g) || []).length, 1);
-  assert.match(h, /<li class="step current" aria-current="step">[\s\S]*?Choose file/);
+  assert.match(h, /<li class="step current" aria-current="step">[\s\S]*?Upload file/);
   assert.match(h, /<li class="step todo">[\s\S]*?Map columns/);
   assert.match(h, /<div class="dropzone" data-dropzone>[\s\S]*<input id="imp-file" type="file" accept="\.csv,text\/csv,\.xlsx,application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet" aria-describedby="imp-file-help">/);
   assert.match(h, /<label class="sr-only" for="imp-file">CSV or Excel \(\.xlsx\) file<\/label>/);
   assert.doesNotMatch(h, /Fictional data only in Phase 1/);
-  assert.doesNotMatch(h, /2\. Map columns|3\. Preview/);
+  assert.doesNotMatch(h, /class="map-grid|class="imp-tiles/);
   assert.match(css, /\.imp-wrap \{[^}]*max-width: 100%/);
   assert.doesNotMatch(css, /\.imp-wrap \{[^}]*margin: 0 auto/);
   assert.match(css, /\.dropzone input\[type="file"\] \{[^}]*opacity: 0/);
@@ -113,19 +113,20 @@ test("drag over highlights the zone and a drop loads the file like the picker do
   assert.match(css, /\.dropzone\.is-over \{[^}]*var\(--primary-soft\)/);
 });
 
-test("step 2: stepper marks step 1 done with a check, mapping rows are two columns, and guessed fields carry a Matched tag", async () => {
+test("step 2: stepper marks step 1 done with a check, mapping rows show the first value, and guessed fields carry a Matched tag", async () => {
   const t = setup();
   await t.render();
   await t.pick("fict <img src=x onerror=alert(1)>.csv", CSV);
   const h = t.el.innerHTML;
-  assert.match(h, /<li class="step done">[\s\S]*?<svg data-i="check"><\/svg>[\s\S]*?Choose file<span class="sr-only"> \(completed\)<\/span>/);
+  assert.match(h, /<li class="step done">[\s\S]*?<svg data-i="check"><\/svg>[\s\S]*?Upload file<span class="sr-only"> \(completed\)<\/span>/);
   assert.match(h, /<li class="step current" aria-current="step">[\s\S]*?Map columns/);
   assert.equal((h.match(/class="map-row"/g) || []).length, 3);
-  assert.match(h, /<div class="map-head" aria-hidden="true"><span>Phasewick field<\/span><span>Column in your file<\/span><\/div>/);
+  assert.match(h, /<div class="map-head" aria-hidden="true"><span>Phasewick field<\/span><span>Column in your file<\/span><span>First value<\/span><span>Match<\/span><\/div>/);
   // Organization -> name and UEI -> uei are guessed, City is not in the file
   const rows = h.split('class="map-row"').slice(1);
   assert.match(rows[0], /Matched/); assert.match(rows[1], /Matched/); assert.doesNotMatch(rows[2], /Matched/);
   assert.equal((h.match(/>Matched</g) || []).length, 2);
+  assert.match(rows[0], /First value: <\/span>Fictional Co</); assert.match(rows[2], />Skipped</);
   assert.match(h, /<option value="0" selected>Organization<\/option>/);
   assert.doesNotMatch(h, /<img src=x/);
   assert.match(h, /&lt;img src=x onerror=alert\(1\)&gt;\.csv/);
@@ -145,7 +146,7 @@ test("changing a guessed field drops its Matched tag; picking one by hand never 
   assert.equal(t.state().mapping.city, 2);
 });
 
-test("step 3: summary chips, preview in table-cards, and a sticky bar with Confirm import (primary) and Start over", async () => {
+test("steps 3 and 4: count tiles, one preview table, a sticky bar, then a confirm step that adds the rows", async () => {
   const t = setup();
   await t.render();
   await t.pick("a.csv", CSV);
@@ -153,30 +154,41 @@ test("step 3: summary chips, preview in table-cards, and a sticky bar with Confi
   const h = t.el.innerHTML;
   const call = t.calls.find(c => c.u === "/api/import/preview")!;
   assert.equal(call.m, "POST"); assert.deepEqual(Object.keys(call.body!).sort(), ["csv", "kind", "mapping"]);
-  assert.match(h, /<li class="step done">[\s\S]*Map columns[\s\S]*<li class="step current" aria-current="step">[\s\S]*Preview and confirm/);
+  assert.match(h, /<li class="step done">[\s\S]*Map columns[\s\S]*<li class="step current" aria-current="step">[\s\S]*Preview/);
   assert.match(h, /role="group" aria-label="Preview summary"/);
-  assert.match(h, /<span class="tag ok">2 to add<\/span>/);
-  assert.match(h, /<span class="tag neutral">1 duplicate<\/span>/);
-  assert.match(h, /<span class="tag warn">1 problem row<\/span>/);
+  const tile = (k: string, n: number) => new RegExp(`data-imp-show="${k}" aria-pressed="false">[\\s\\S]*?<strong class="imp-tile-n">${n}</strong>`);
+  assert.match(h, tile("new", 2)); assert.match(h, tile("duplicate", 1)); assert.match(h, tile("problem", 1));
+  assert.match(h, /<span class="tag ok">Ready<\/span>/);
+  assert.match(h, /<span class="tag warn">Already in the CRM<\/span><div class="line2">Already exists<\/div>/);
+  assert.match(h, /<span class="tag bad">Needs a fix<\/span><div class="line2">Name is required<\/div>/);
   assert.match(h, /<div class="table-wrap table-card">/);
   assert.match(h, /Fictional Co &lt;b&gt;/);
   assert.doesNotMatch(h, /Fictional Co <b>/);
-  const bar = /<div class="imp-bar"[\s\S]*$/.exec(h)![0].split('<section class="card" id="imp-batches"')[0];
+  const bar = /<div class="imp-bar"[\s\S]*$/.exec(h)![0];
   assert.match(bar, /2 new rows will be added\./);
   assert.match(bar, /<button type="button" class="btn ghost" data-action="import-reset">Start over<\/button>/);
-  assert.match(bar, /<button type="button" class="btn" data-action="import-commit">[\s\S]*Confirm import<\/button>/);
-  assert.doesNotMatch(bar, /data-action="import-commit" disabled/);
+  assert.match(bar, /<button type="button" class="btn" data-action="import-step" data-id="4">Next: confirm<\/button>/);
+  assert.doesNotMatch(h, /import-commit/, "nothing can be saved from the preview");
+  t.actions["import-step"]("4");
+  const c = t.el.innerHTML;
+  assert.match(c, /<h2 id="imp-step-h" tabindex="-1">Add 2 partners\?<\/h2>/);
+  assert.match(c, /<button type="button" class="btn" data-action="import-commit">[\s\S]*Add 2 partners<\/button>/);
+  assert.ok(!t.calls.some(x => x.u === "/api/import/commit"), "opening the confirm step saves nothing");
+  t.actions["import-step"]("3");
+  assert.match(t.el.innerHTML, /class="imp-tiles"/, "Back keeps the preview");
   assert.match(css, /\.imp-bar \{[^}]*position: sticky; bottom: 0/);
 });
 
-test("Confirm import is disabled when nothing is new, and a zero-problem summary is not a warning", async () => {
+test("the confirm step is out of reach when nothing is new, and a zero-problem count is not a warning", async () => {
   const t = setup({ preview: { counts: { new: 0, duplicate: 2, problem: 0 }, rows: [{ line: 2, status: "duplicate", values: { name: "Dup" }, reason: "Already exists" }] } });
   await t.render();
   await t.pick("a.csv", CSV);
   await t.actions["import-preview"]();
-  assert.match(t.el.innerHTML, /data-action="import-commit" disabled>/);
+  assert.match(t.el.innerHTML, /data-action="import-step" data-id="4" disabled>/);
   assert.match(t.el.innerHTML, /Nothing new to import\./);
-  assert.match(t.el.innerHTML, /<span class="tag neutral">0 problem rows<\/span>/);
+  assert.match(t.el.innerHTML, /class="imp-tile is-problem is-zero"/);
+  t.actions["import-step"]("4");
+  assert.doesNotMatch(t.el.innerHTML, /import-commit/);
 });
 
 test("commit sends the same request as before and ends in a success alert with the batch id and Undo this import", async () => {
@@ -194,7 +206,7 @@ test("commit sends the same request as before and ends in a success alert with t
   assert.match(h, /Imported 2 partners\./);
   assert.match(h, /Batch <code>imp_fict01<\/code>/);
   assert.match(h, /data-action="undo-import" data-id="imp_fict01">[\s\S]*Undo this import/);
-  assert.match(h, /<li class="step current" aria-current="step">[\s\S]*?Choose file/);
+  assert.match(h, /<li class="step current" aria-current="step">[\s\S]*?Upload file/);
   assert.doesNotMatch(h, /imp-bar/);
   assert.equal(JSON.stringify(t.state().guessed), "{}");
 });
@@ -207,7 +219,7 @@ test("Start over clears the file, mapping and guesses", async () => {
   await new Promise(r => setImmediate(r));
   const s = t.state();
   assert.equal(s.csv, ""); assert.equal(JSON.stringify(s.guessed), "{}"); assert.equal(JSON.stringify(s.mapping), "{}");
-  assert.doesNotMatch(t.el.innerHTML, /2\. Map columns/);
+  assert.doesNotMatch(t.el.innerHTML, /class="map-grid/);
 });
 
 test("old step list and tile markup are gone, and the drop zone respects reduced motion", () => {
@@ -242,7 +254,7 @@ test("custom field targets: a Custom tag and required mark in step 2, typed valu
 
 // Regression: #/import?kind=... preselects the kind once per navigation, so the "Import into" dropdown can change it.
 const LI_TARGETS = { ...TARGETS, linkedin: [{ key: "firstName", label: "First name", synonyms: ["first name"] }] };
-const selectedKind = (html: string) => (html.match(/<option value="(\w+)" selected>/) || [])[1];
+const selectedKind = (html: string) => (html.match(/name="imp-kind" value="(\w+)" checked>/) || [])[1];
 const flush = () => new Promise(r => setImmediate(r));
 
 test("import ?kind= query preselects once: changing Import into survives re-renders", async () => {

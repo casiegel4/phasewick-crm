@@ -293,7 +293,7 @@
         res = await post();
         data = await res.json().catch(() => ({}));
       }
-      if (res.ok && data.mfaRequired && mfaForm) { form.password.value = ""; mfaForm.code.value = ""; showStep("mfa", "Two-step sign-in"); mfaForm.code.focus(); btn.disabled = false; btn.textContent = "Sign in"; return; }
+      if (res.ok && data.mfaRequired && mfaForm) { form.password.value = ""; mfaForm.code.value = ""; showStep("mfa", "Enter your code"); mfaForm.code.focus(); btn.disabled = false; btn.textContent = "Sign in"; return; }
       if (res.ok && data.mfaSetupRequired && startEnroll) { form.password.value = ""; btn.disabled = false; btn.textContent = "Sign in"; await startEnroll(); return; }
       if (res.ok) { location.href = "/"; return; }
       // Still refused while a session exists: the server checks against that session's token, so this browser is already signed in.
