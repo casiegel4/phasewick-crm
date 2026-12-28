@@ -158,6 +158,17 @@
     });
   };
 
+  const ENTITY_LABEL = { __proto__: null, pursuits: "Pursuits", partners: "Partners", contacts: "Contacts", followups: "Follow-ups", responses: "Respond-by" };
+  /** The person's saved views from every list, for the side of the Search page. Each opens its list with those filters. */
+  A.savedViewsCard = () => {
+    const list = searches();
+    return `<section class="card sv-card" aria-labelledby="sv-h"><h2 class="sv-h" id="sv-h">Saved views</h2>${list.length ? `<ul class="sv-list">${list.map(s => {
+      const ids = matchIdsFor(s.entity, s.filters), fresh = newMatchCount(s, ids);
+      return `<li><button type="button" class="sv-open" data-ss-open="${esc(s.id)}">${icon("pin")}<span class="sv-name">${esc(s.name)}<span class="line2">${esc(ENTITY_LABEL[s.entity] || "")}${fresh ? `, ${esc(A.fmtNum(fresh))} new` : ""}</span></span><span class="sv-n">${esc(A.fmtNum(ids.length))}<span class="sr-only"> ${ids.length === 1 ? "match" : "matches"}</span></span></button></li>`;
+    }).join("")}</ul>` : `<p class="muted small">Save a view on Pursuits, Partners, Contacts, Follow-ups or Respond-by and it shows here.</p>`}</section>`;
+  };
+  A.openSavedView = id => { const s = searches().find(x => x.id === id); if (s) openSaved(s); };
+
   // Keep bootstrap cache fresh after refresh().
   const prevRefresh = A.refresh;
   A.refresh = async () => {

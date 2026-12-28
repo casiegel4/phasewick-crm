@@ -13,7 +13,9 @@
   // Tags only know the shared tones, so Completed reads as a plain neutral tag there.
   const tagTone = s => (STATUS_TONE[s] === "done" ? "neutral" : STATUS_TONE[s] || "neutral");
 
-  const st = { scope: "company", cocom: "", platform: "", items: [], canEditCompany: false, canEditMine: false, loaded: false };
+  const st = { scope: "company", items: [], canEditCompany: false, canEditMine: false, loaded: false };
+  // Kept apart from st, so Clear filters resets only these.
+  const flt = { cocom: "", platform: "", status: "" };
   let flowDestroy = null;
   const destroyFlow = () => { if (flowDestroy) { try { flowDestroy(); } catch (e) { /* ignore */ } flowDestroy = null; } };
   // Flow is iqsig-only (A.db.roadmapFlow from ROADMAP_FLOW_ENABLED). Timeline stays the default;
@@ -38,7 +40,7 @@
     const scope = isEdit ? rec.scope : opts.scope || st.scope;
     const vals = isEdit
       ? Object.assign({}, rec)
-      : { pursuitId: "", platform: "", cocom: st.cocom || "INDOPACOM", startDate: A.TODAY, endDate: A.addDays(A.TODAY, 180), status: "Planned", notes: "" };
+      : { pursuitId: "", platform: "", cocom: flt.cocom || "INDOPACOM", startDate: A.TODAY, endDate: A.addDays(A.TODAY, 180), status: "Planned", notes: "" };
     A.formDialog({
       title: isEdit ? "Edit roadmap item" : `New ${scope === "mine" ? "personal " : "company "}roadmap item`,
       submitLabel: isEdit ? "Save changes" : "Add item",
@@ -99,6 +101,10 @@
   // Timeline date window: "recent" (45 days back from today, the default) or "all" (from the earliest start date).
   const rangeMode = () => (A.prefs.rmRange === "all" ? "all" : "recent");
 
+  // The server filters by COCOM and platform; status is filtered here.
+  const shown = () => (flt.status ? st.items.filter(i => i.status === flt.status) : st.items);
+  const filtered = () => !!(flt.cocom || flt.platform || flt.status);
+
   // How the timeline is grouped: platform (default), COCOM or status. Saved per browser.
   const GROUPS = { __proto__: null, platform: "Platform", cocom: "COCOM", status: "Status" };
   const groupMode = () => (GROUPS[A.prefs.rmGroup] ? A.prefs.rmGroup : "platform");
@@ -110,7 +116,7 @@
   function renderTimeline(items, editable) {
     if (!items.length) {
       return `<div class="card">${A.ui.empty("roadmap", "No roadmap items yet",
-        st.cocom || st.platform ? "Try clearing a filter to see more items." : "Add a capability milestone to map platforms across COCOMs.",
+        filtered() ? "Try clearing a filter to see more items." : "Add a capability milestone to map platforms across COCOMs.",
         editable ? `<button type="button" class="btn" data-rm-action="new">${icon("plus")}Add roadmap item</button>` : "")}</div>`;
     }
     const todayMs = A.utc(A.TODAY), range = rangeMode(), by = groupMode();
@@ -131,7 +137,8 @@
     const srTable = `<table class="sr-only"><caption>Capability roadmap items</caption><thead><tr><th scope="col">COCOM</th><th scope="col">Platform</th><th scope="col">Pursuit</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead><tbody>` +
       items.map(i => `<tr><td>${esc(i.cocom)}</td><td>${esc(i.platform)}</td><td>${esc(i.pursuitTitle || "None")}</td><td>${esc(`${i.startDate} to ${i.endDate}`)}</td><td>${esc(i.status)}</td></tr>`).join("") +
       `</tbody></table>`;
-    return `<div class="card rm-timeline-card">${A.charts.timeline({ scale, todayMs, label: "Item", meta: "Status", caption: `Roadmap timeline by ${GROUPS[by]}`, groups })}${srTable}</div>`;
+    const key = `<ul class="rm-key">${STATUSES.filter(n => items.some(i => i.status === n)).map(n => `<li><span class="${esc(`rm-sw rm-${STATUS_TONE[n] || "neutral"}`)}" aria-hidden="true"></span>${esc(n)}</li>`).join("")}${groups.some(g => g.rows.some(r => r.trackHtml.includes("rm-award"))) ? `<li><span class="rm-sw rm-sw-award" aria-hidden="true"></span>Expected award</li>` : ""}<li><span class="rm-sw rm-sw-today" aria-hidden="true"></span>Today</li></ul>`;
+    return `<div class="${esc(`card rm-timeline-card rm-by-${by}`)}">${A.charts.timeline({ scale, todayMs, label: "Item", meta: "Status", caption: `Roadmap timeline by ${GROUPS[by]}`, groups })}${srTable}</div>${key}`;
   }
 
   // One item: its name, what the grouping doesn't already say, its status, and a bar with its dates.
@@ -149,21 +156,24 @@
       ? `<a class="gt-link" href="${esc(`#/pursuit/${encodeURIComponent(it.pursuitId)}`)}" title="${esc(name)}">${esc(name)}</a>`
       : `<span class="gt-link is-plain" title="${esc(name)}">${esc(name)}</span>`;
     const acts = editable ? `<span class="gt-acts"><button type="button" class="icon-btn sm bare" data-rm-action="edit" data-id="${esc(it.id)}" aria-label="${esc(`Edit ${name}`)}" title="Edit">${icon("edit")}</button><button type="button" class="icon-btn sm bare" data-rm-action="delete" data-id="${esc(it.id)}" aria-label="${esc(`Delete ${name}`)}" title="Delete">${icon("trash")}</button></span>` : "";
+    // The linked pursuit's expected award date, when it is inside the window.
+    const pursuit = it.pursuitId && A.get ? A.get("pursuit", it.pursuitId) : null, award = pursuit && A.isISO(pursuit.awardDate) ? A.utc(pursuit.awardDate) : NaN;
+    const mark = award >= scale.minMs && award <= scale.maxMs ? `<span class="rm-award" style="left:${esc(scale.pct(award))}%" title="${esc(`Expected award ${A.fmtDate(pursuit.awardDate) || pursuit.awardDate}`)}"></span>` : "";
     const lbl = `<span class="${esc(`gt-date is-${where}`)}"${pos}>${esc(dates)}</span>`;
     return {
       labelHtml: `<span class="gt-text">${nameHtml}${more ? `<span class="gt-sub">${esc(more)}</span>` : ""}<span class="gt-when">${esc(dates)}</span></span>${acts}`,
       metaHtml: `<span class="stage-dot rm-${esc(tone)}">${esc(it.status)}</span>`,
-      trackHtml: `<span class="${esc(`gt-bar rm-${tone}${clipped ? " is-clipped" : ""}`)}" style="${esc(`left:${left}%;width:${width}%`)}" title="${esc(tip)}">${where === "in" ? lbl : ""}</span>${where === "in" ? "" : lbl}`
+      trackHtml: `<span class="${esc(`gt-bar rm-${tone}${clipped ? " is-clipped" : ""}`)}" style="${esc(`left:${left}%;width:${width}%`)}" title="${esc(tip)}">${where === "in" ? lbl : ""}</span>${where === "in" ? "" : lbl}${mark}`
     };
   }
 
   function renderBoard(items, editable) {
     if (!items.length) {
       return `<div class="card">${A.ui.empty("roadmap", "No roadmap items yet",
-        st.cocom || st.platform ? "Try clearing a filter to see more items." : "Add a capability milestone to see it on the COCOM board.",
+        filtered() ? "Try clearing a filter to see more items." : "Add a capability milestone to see it on the COCOM board.",
         editable ? `<button type="button" class="btn" data-rm-action="new">${icon("plus")}Add roadmap item</button>` : "")}</div>`;
     }
-    const cols = st.cocom ? [st.cocom] : COCOMS.filter(c => items.some(i => i.cocom === c));
+    const cols = flt.cocom ? [flt.cocom] : COCOMS.filter(c => items.some(i => i.cocom === c));
     return `<div class="rm-board">${cols.map(c => {
       const cards = items.filter(i => i.cocom === c);
       return `<section class="col rm-col" aria-label="${esc(`${c}, ${A.plural(cards.length, "item")}`)}">` +
@@ -185,13 +195,13 @@
       const seg = (label, attr, now, list) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([k, text, ic]) => `<button type="button" data-rm-${attr}="${esc(k)}" aria-pressed="${esc(String(now === k))}">${ic ? icon(ic) : ""}${esc(text)}</button>`).join("")}</div>`;
       el.innerHTML = `
         <div class="page-head"><div><h1>Roadmap</h1><p>Platforms and pursuits across the combatant commands (COCOMs)</p></div>
-          <div class="actions" id="rm-head-acts"></div></div>
+          <div class="actions rm-head">${seg("Roadmap layout", "mode", mode, [["timeline", "Timeline", "clock"], ["board", "Board", "board"]].concat(flowEnabled() ? [["flow", "Flow", "roadmap"]] : []))}<span class="rm-head-acts" id="rm-head-acts"></span></div></div>
         ${A.ui.readOnlyNote()}
         <div class="toolbar rm-tools">
           ${seg("Roadmap scope", "scope", st.scope, [["company", "Company"], ["mine", "Mine"]])}
-          ${seg("Roadmap layout", "mode", mode, [["timeline", "Timeline", "clock"], ["board", "Board", "board"]].concat(flowEnabled() ? [["flow", "Flow", "roadmap"]] : []))}
-          <div class="search-in">${icon("search")}<input type="search" data-filter="platform" aria-label="Filter by platform" placeholder="Filter by platform" value="${esc(st.platform)}"></div>
-          ${A.ui.filterChip("cocom", "COCOM", COCOMS, st.cocom, "All COCOMs")}
+          <div class="search-in">${icon("search")}<input type="search" data-filter="platform" aria-label="Filter by platform" placeholder="Filter by platform" value="${esc(flt.platform)}"></div>
+          ${A.ui.filterChip("cocom", "COCOM", COCOMS, flt.cocom, "All COCOMs")}
+          ${A.ui.filterChip("status", "Status", STATUSES, flt.status, "All")}
           <button type="button" class="link-btn small" data-clear hidden>Clear filters</button>
           <span class="rm-time-tools" data-rm-time${mode === "timeline" ? "" : " hidden"}><label class="fchip"><span class="fchip-lbl">Group by</span><select data-rm-group aria-label="Group the timeline by">${Object.keys(GROUPS).map(k => `<option value="${esc(k)}"${k === groupMode() ? " selected" : ""}>${esc(GROUPS[k])}</option>`).join("")}</select></label>
           ${seg("Timeline dates", "range", rangeMode(), [["recent", "From today"], ["all", "All dates"]])}</span>
@@ -200,7 +210,7 @@
         <div id="rm-results"><div class="card"><p class="muted">Loading…</p></div></div>`;
 
       const toolbar = $(".toolbar", el);
-      A.ui.bindFilters(toolbar, st, () => this.load(el), { cocom: "", platform: "" });
+      A.ui.bindFilters(toolbar, flt, () => this.load(el));
       A.ui.bindChips(toolbar);
       toolbar.querySelector("[data-rm-group]").addEventListener("change", e => { A.prefs.rmGroup = e.target.value; A.savePrefs(); this.draw(el); });
 
@@ -248,8 +258,8 @@
       const box = $("#rm-results", el);
       if (!box) return;
       const qs = new URLSearchParams({ scope: st.scope });
-      if (st.cocom) qs.set("cocom", st.cocom);
-      if (st.platform) qs.set("platform", st.platform);
+      if (flt.cocom) qs.set("cocom", flt.cocom);
+      if (flt.platform) qs.set("platform", flt.platform);
       let data;
       try { data = await A.api("GET", `/api/roadmap?${qs.toString()}`); }
       catch (err) { if (box.isConnected) box.innerHTML = A.ui.errorCard(err.message); return; }
@@ -264,21 +274,21 @@
       const box = $("#rm-results", el), acts = $("#rm-head-acts", el), count = $("#rm-count", el);
       if (!box || !box.isConnected) return;
       destroyFlow();
-      const editable = canWriteCurrent();
+      const editable = canWriteCurrent(), items = shown();
       if (acts) acts.innerHTML = editable ? `<button type="button" class="btn" data-rm-action="new">${icon("plus")}Add roadmap item</button>` : "";
-      if (count) count.textContent = A.plural(st.items.length, "item");
+      if (count) count.textContent = A.plural(items.length, "item");
       const mode = resolveMode();
       if (mode === "flow") {
-        if (!st.items.length) {
+        if (!items.length) {
           box.innerHTML = `<div class="card">${A.ui.empty("roadmap", "No roadmap items yet",
-            st.cocom || st.platform ? "Try clearing a filter to see more items." : "Add a capability milestone to see the flow across platforms and COCOMs.",
+            filtered() ? "Try clearing a filter to see more items." : "Add a capability milestone to see the flow across platforms and COCOMs.",
             editable ? `<button type="button" class="btn" data-rm-action="new">${icon("plus")}Add roadmap item</button>` : "")}</div>`;
         } else {
-          box.innerHTML = A.roadmapFlow.renderFlow(st.items, { editable, statusTone: STATUS_TONE, cocomOrder: COCOMS });
+          box.innerHTML = A.roadmapFlow.renderFlow(items, { editable, statusTone: STATUS_TONE, cocomOrder: COCOMS });
           flowDestroy = A.roadmapFlow.mountFlow(box, { editable, statusTone: STATUS_TONE, cocomOrder: COCOMS });
         }
       } else {
-        box.innerHTML = mode === "board" ? renderBoard(st.items, editable) : renderTimeline(st.items, editable);
+        box.innerHTML = mode === "board" ? renderBoard(items, editable) : renderTimeline(items, editable);
       }
     }
   };

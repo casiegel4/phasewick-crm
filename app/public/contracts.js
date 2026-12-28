@@ -1,4 +1,4 @@
-// Contracts and task orders, shown on pursuit and partner pages. Data and permissions come from the server. A task order is
+// Contracts and task orders, shown on pursuit and partner pages and in the Contracts tab of Financials. Data and permissions come from the server. A task order is
 // part of its contract, so adding, editing or deleting one needs edit rights on the contract. Loaded after client.js.
 (function () {
   "use strict";
@@ -132,5 +132,35 @@
     const add = A.can("create") ? `<button type="button" class="btn ghost sm ct-add" data-action="contract-new" data-${field}="${esc(rec.id)}">${icon("plus")}Add contract</button>` : "";
     const body = list.length ? `<ul class="rows ct-list">${list.map(c => itemHTML(c, field)).join("")}</ul>` : `<p class="muted small">No contracts for this ${esc(field)}.</p>`;
     return A.ui.card({ id: "rec-contracts", title: "Contracts and task orders", bodyHtml: body + add, collapsible: true, sub: A.plural(list.length, "contract") });
+  };
+
+  // ---------- Contracts tab on the Financials page ----------
+  const isLive = c => c.status === "Active" || c.status === "Option period";
+  const fullDay = iso => (A.isISO(iso) ? A.fmtDate(iso, { year: "numeric" }) || iso : "");
+  /** Every contract: three number cards, then a table. Each opens on the pursuit or partner it belongs to. */
+  A.contractsPage = () => {
+    const list = contracts().slice().sort((a, b) => isLive(b) - isLive(a) || String(a.popEnd || "9999").localeCompare(String(b.popEnd || "9999")) || String(a.number).localeCompare(String(b.number)));
+    const add = A.can("create") ? `<button type="button" class="btn ghost" data-action="contract-new">${icon("plus")}Add contract</button>` : "";
+    if (!list.length) return `<div class="card">${A.ui.empty("doc", "No contracts yet", "Contracts you win or join as a sub show here with their task orders.", add)}</div>`;
+    const live = list.filter(isLive), orders = list.reduce((n, c) => n + (c.taskOrders || []).length, 0);
+    const next = live.filter(c => A.isISO(c.popEnd) && c.popEnd >= A.TODAY).sort((a, b) => a.popEnd.localeCompare(b.popEnd))[0];
+    const tile = (label, value, hint) => `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="hint">${esc(hint)}</div></div>`;
+    const link = (kind, rec) => `<a class="rec-link" href="${esc(href(kind, rec.id))}">${esc(rec.title || rec.name)}</a>`;
+    const rows = list.map(c => {
+      const pursuit = A.get("pursuit", c.pursuit), partner = A.get("partner", c.partner), n = (c.taskOrders || []).length;
+      const home = pursuit ? href("pursuit", pursuit.id) : partner ? href("partner", partner.id) : "";
+      const canEdit = A.can("edit", c), canDel = A.can("delete", c);
+      return `<tr><td>${home ? `<a class="rec-link" href="${esc(home)}">${esc(c.number)}</a>` : `<strong>${esc(c.number)}</strong>`}<div class="line2">${esc([c.vehicle, A.plural(n, "task order")].filter(Boolean).join(" · "))}</div></td>
+        <td data-label="Pursuit">${pursuit ? `${link("pursuit", pursuit)}${pursuit.agency ? `<div class="line2">${esc(pursuit.agency)}</div>` : ""}` : '<span class="muted">None</span>'}</td>
+        <td data-label="Partner">${partner ? link("partner", partner) : '<span class="muted">None</span>'}</td>
+        <td class="num" data-label="Value">${esc(money(c.value)) || '<span class="muted">Not set</span>'}</td>
+        <td data-label="Period">${c.popStart || c.popEnd ? esc(`${fullDay(c.popStart) || "Not set"} to ${fullDay(c.popEnd) || "not set"}`) : '<span class="muted">Not set</span>'}</td>
+        <td data-label="Status">${A.ui.tag(c.status, { tone: TONE[c.status], plain: !TONE[c.status] })}</td>
+        <td class="act"><div class="act-row">${canEdit ? iconBtn("contract-edit", c.id, "edit", `Edit contract: ${c.number}`) : ""}${canDel ? iconBtn("contract-delete", c.id, "trash", `Delete contract: ${c.number}`) : ""}</div></td></tr>`;
+    }).join("");
+    return `<div class="tiles ct-tiles">${tile("Active contracts", A.fmtNum(live.length), `of ${A.plural(list.length, "contract")}`)}${tile("Task orders", A.fmtNum(orders), "across all contracts")}${tile("Next period ends", next ? fullDay(next.popEnd) : "None", next ? next.number : "No active contract has an end date ahead")}</div>
+      <div class="table-wrap table-card"><table class="list-table ct-table"><caption class="sr-only">Contracts, active first, soonest end date first. Select a number to open its pursuit or partner.</caption>
+        <thead><tr><th scope="col">Contract</th><th scope="col">Pursuit</th><th scope="col">Partner</th><th scope="col" class="num">Value</th><th scope="col">Period</th><th scope="col">Status</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${add ? `<div class="block-gap">${add}</div>` : ""}`;
   };
 })();

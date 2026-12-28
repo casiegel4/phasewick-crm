@@ -104,7 +104,7 @@ test("toggle: saves the pref, flips aria-pressed, redraws the same rows as the e
   assert.deepEqual(w.saved, [{ actMode: "table" }]);
   assert.deepEqual(w.btns.map(b => b.pressed), ["false", "true"]);
   const table = w.box.innerHTML;
-  assert.ok(table.includes('<table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What changed</th></tr></thead>'));
+  assert.ok(table.includes('<table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">What changed</th></tr></thead>'));
   assert.equal((table.match(/<tr><td class="nowrap small">/g) || []).length, 2, "one row per entry");
   assert.ok(table.includes('<div class="line2">203.0.113.5</div>') && table.includes("Range &lt;b&gt;1&lt;/b&gt;") && !table.includes("tl-item"));
   assert.equal(w.calls.length, 1, "no refetch");
