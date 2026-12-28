@@ -224,8 +224,8 @@ body.iq-app:not(.iq-auth) .whats-new { margin: 0 var(--iq-s-3) var(--iq-s-2); bo
 @media (max-width: 760px) { body.iq-app:not(.iq-auth) .whats-new { margin: 0 12px 12px; } }
 
 /* The notes under the page line up with it. */
-body.iq-app:not(.iq-auth) :is(.foot-note, .footer) { max-width: none; padding-right: var(--iq-s-3); padding-left: var(--iq-s-3); }
-@media (max-width: 760px) { body.iq-app:not(.iq-auth) :is(.foot-note, .footer) { padding-right: 12px; padding-left: 12px; } }
+body.iq-app:not(.iq-auth) .footer { max-width: none; padding-right: var(--iq-s-3); padding-left: var(--iq-s-3); }
+@media (max-width: 760px) { body.iq-app:not(.iq-auth) .footer { padding-right: 12px; padding-left: 12px; } }
 
 /* ---------- print: ink on paper, no bar ---------- */
 @media print {

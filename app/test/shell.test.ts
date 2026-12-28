@@ -41,12 +41,11 @@ test("top bar has Create, the Sample data badge, account menu with the theme swi
   assert.doesNotMatch(topbar, /<\/header>[\s\S]+whats-new/, "What's new is not in the bar");
 });
 
-test("the Sample data note stays in the page footer; the AI disclosure is behind one short About and privacy link", () => {
+test("the page footer has no Sample data note; the AI disclosure is behind one short About and privacy link", () => {
   const foot = /<div class="page-foot">[\s\S]*?<\/footer>/.exec(index)?.[0] ?? "";
-  // The note itself is a renderPage placeholder (see pr8-lows.test.ts) so it only shows up on the demo instance.
-  assert.match(foot, /\{\{SAMPLE_FOOTNOTE\}\}/);
+  assert.doesNotMatch(foot, /sample|fictional/i);
   // FOR-28 G2: the footer shows nothing long; the full text is kept word for word in the About and privacy template.
-  assert.match(foot, /<footer class="footer">\{\{APP_NAME\}\}\{\{FOOTER_DATA_NOTE\}\} <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy<\/button><\/footer>/);
+  assert.match(foot, /<footer class="footer">\{\{APP_NAME\}\} · <button type="button" class="link-btn footer-about" data-action="about-privacy" aria-haspopup="dialog">About and privacy<\/button><\/footer>/);
   assert.match(index, /<template id="about-privacy-tpl"><p class="about-privacy-text">\{\{APP_NAME\}\} makes no outside calls unless an Admin enables AI help, which sends pasted notice text or pursuit details to Anthropic or OpenRouter\. With a SAM\.gov key set, it also pulls public notices from SAM\.gov\.<\/p><\/template>/);
   assert.doesNotMatch(index, /side-foot|class="sidebar"|class="app"/);
 });

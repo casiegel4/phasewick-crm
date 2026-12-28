@@ -266,7 +266,6 @@ html.is-scrolling {
 .viewer select { height: var(--ctl); border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface); padding: 0 var(--sp-2); }
 #view { padding: var(--sp-6) var(--sp-8) 40px; outline: none; flex: 1; }
 .page-foot { border-top: 1px solid var(--line-2); }
-.foot-note { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-4) var(--sp-8) 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .footer { padding: var(--sp-2) var(--sp-8) var(--sp-6); font-size: 12px; color: var(--faint); }
 .gsearch { position: relative; flex: 1; max-width: 460px; }
 .gsearch > .i, .gsearch > .gs-icon .i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
@@ -878,7 +877,7 @@ dialog.modal::backdrop, dialog.cmdk::backdrop { background: rgba(15, 20, 30, .45
 @media (max-width: 1180px) {
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #view { padding: var(--sp-6) var(--sp-6) 40px; }
-  .foot-note, .footer { padding-left: var(--sp-6); padding-right: var(--sp-6); }
+  .footer { padding-left: var(--sp-6); padding-right: var(--sp-6); }
 }
 @media (max-width: 900px) {
   /* Single column: the rail becomes an off-canvas drawer opened from the top bar. */
@@ -895,7 +894,6 @@ dialog.modal::backdrop, dialog.cmdk::backdrop { background: rgba(15, 20, 30, .45
   .scrim { z-index: 44; }
   .gsearch { order: 3; flex: 1 1 100%; max-width: none; }
   #view { padding: var(--sp-5) var(--sp-4) var(--sp-8); }
-  .foot-note { padding: var(--sp-3) var(--sp-4) 0; }
   .footer { padding: var(--sp-2) var(--sp-4) var(--sp-6); }
   .board { grid-auto-columns: minmax(260px, 78vw); }
   .rb-next { grid-template-columns: 1fr; }
@@ -1016,7 +1014,7 @@ dialog.modal::backdrop, dialog.cmdk::backdrop { background: rgba(15, 20, 30, .45
 .auth-submit { width: 100%; height: 40px; justify-content: center; margin-top: var(--sp-1); }
 .auth-forgot { align-self: center; margin-top: var(--sp-2); }
 .auth-foot { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-4); border-top: 1px solid var(--line-2); }
-.auth-foot .sample-badge { margin-right: 4px; vertical-align: 1px; }
+.auth-foot:not(:has(> :not([hidden]))) { display: none; }
 .auth-notice { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface-2); color: var(--text); font-size: var(--fs-meta); line-height: var(--lh-meta); }
 .auth-notice p { margin: 0; }
 .auth-notice p + p { margin-top: var(--sp-2); }
@@ -1137,7 +1135,6 @@ code { font-size: 12px; background: var(--surface-3); padding: 1px 5px; border-r
 @media (max-width: 1180px) { .whats-new { margin: var(--sp-5) var(--sp-6) 0; } }
 @media (max-width: 900px) { .whats-new { margin: var(--sp-4) var(--sp-4) 0; } .whats-new + #view { padding-top: var(--sp-4); } }
 @media (max-width: 560px) { .whats-new li { flex-direction: column; gap: 0; } }
-.demo-footer { margin-top: 2px; text-align: center; font-weight: 600; letter-spacing: .02em; }
 
 /* ---------- whole-card click targets ----------
    The card's title button (.card-open) stretches an invisible overlay over its card, so a click anywhere

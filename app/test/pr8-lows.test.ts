@@ -15,21 +15,21 @@ test("renderPage replaces placeholders in a single pass: an app name that looks 
   const page = (await app.inject({ method: "GET", url: "/login" })).body;
   assert.ok(page.includes("<title>Sign in · {{PUBLIC_URL}}</title>"), "the name stays literal in the title");
   assert.ok(!page.includes("<title>Sign in · https://crm.example.test"), "no second expansion");
-  const { app: app2 } = await setup({ appName: "A {{DEMO_FOOTER}} {{APP_NAME}} B", demoMode: true });
+  const { app: app2 } = await setup({ appName: "A {{SAMPLE_BADGE}} {{APP_NAME}} B", demoMode: true });
   const page2 = (await app2.inject({ method: "GET", url: "/login" })).body;
-  assert.ok(page2.includes("<title>Sign in · A {{DEMO_FOOTER}} {{APP_NAME}} B</title>"));
-  assert.equal((page2.match(/demo-footer/g) || []).length, 1, "only the template's own placeholder expands");
+  assert.ok(page2.includes("<title>Sign in · A {{SAMPLE_BADGE}} {{APP_NAME}} B</title>"));
+  assert.doesNotMatch(page2, /sample-badge/, "a placeholder inside the name is never expanded");
 });
 
-test("sample-data badge, foot-note and login note render only in demo mode (DEMO_MODE=1), with identical markup to before; DEMO_MODE unset or 0 hides them", async () => {
+test("the Sample data badge renders only in demo mode (DEMO_MODE=1), and no page carries a sample-data note at the bottom; DEMO_MODE unset or 0 hides them", async () => {
   // FOR-28 G3: demo wording shows only when config.demoMode is true.
   const { app: demo } = await setup({ demoMode: true });
   const demoAdmin = await login(demo, ADMIN);
   const demoHome = (await demoAdmin.get("/")).body;
   assert.match(demoHome, /<span class="sample-badge" title="Every name, agency, partner and number here is made up"><span class="sb-text">Sample<span class="sb-more"> data<\/span><\/span><\/span>/);
-  assert.match(demoHome, /<p class="foot-note"><span class="sample-badge" title="Every name, agency, partner and number here is made up">Sample data<\/span> Phase 1 runs on fictional data only\. Do not enter real records\.<\/p>/);
+  assert.doesNotMatch(demoHome, /foot-note|Phase 1 runs on fictional data/);
   const demoLogin = (await demo.inject({ method: "GET", url: "/login" })).body;
-  assert.match(demoLogin, /<p class="small muted"><span class="sample-badge">Sample data<\/span> Phase 1 uses fictional data only\.<\/p>/);
+  assert.doesNotMatch(demoLogin, /sample-badge|fictional data/i);
   assert.ok(!demoHome.includes("{{"), "no unfilled placeholders");
   assert.ok(!demoLogin.includes("{{"), "no unfilled placeholders");
 
@@ -87,11 +87,11 @@ test("after a permissions save or reset the client re-reads /api/auth/me and red
   assert.match(client, /run\("POST", "\/api\/permissions\/reset"\)/);
 });
 
-test("footer and form intros: the 'fictional data' claim shows only in demo mode (DEMO_MODE=1) and is dropped otherwise", async () => {
+test("form intros: the 'fictional data' claim shows only in demo mode (DEMO_MODE=1) and is dropped otherwise", async () => {
   // FOR-28 G3: bootstrap carries demoMode only when it is on, and every demo intro reads A.demoMode().
   const { app: demo } = await setup({ demoMode: true });
   const d = await login(demo, ADMIN);
-  assert.ok((await d.get("/")).body.includes("<footer class=\"footer\">Phasewick · Phase 1, fictional data. <button"));
+  assert.ok((await d.get("/")).body.includes("<footer class=\"footer\">Phasewick · <button"));
   assert.equal((await d.get("/api/bootstrap")).json().demoMode, true);
   for (const overrides of [{}, { sampleNotices: false }]) {
     const { app: live } = await setup(overrides);

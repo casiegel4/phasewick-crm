@@ -95,7 +95,7 @@ test("What's new reads the fixture file, newest first, for signed-in users only"
   assert.deepEqual(loadWhatsNew(""), []);
 });
 
-test("APP_NAME brands the login page and header; DEMO_MODE adds the login footer", async () => {
+test("APP_NAME brands the login page and header; DEMO_MODE adds no note to the login page", async () => {
   const plain = (await setup()).app;
   const login1 = await plain.inject({ method: "GET", url: "/login" });
   assert.equal(login1.statusCode, 200);
@@ -108,7 +108,7 @@ test("APP_NAME brands the login page and header; DEMO_MODE adds the login footer
   const { app } = await setup({ appName: "Acme <Pipeline>", demoMode: true });
   const page = (await app.inject({ method: "GET", url: "/login" })).body;
   assert.match(page, /<div class="brand-name">Acme &lt;Pipeline&gt;<\/div>/);
-  assert.match(page, /Demo on fictional data/);
+  assert.doesNotMatch(page, /fictional data/);
   const res = await tryLogin(app, ADMIN, PW);
   const sid = String(res.headers["set-cookie"]).match(/iqsig_sid=([^;]+)/)![1];
   const home = (await app.inject({ method: "GET", url: "/", cookies: { iqsig_sid: sid } })).body;

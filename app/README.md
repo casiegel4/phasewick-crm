@@ -94,7 +94,7 @@ Sign in as `admin@example.com` (or the address in `SEED_ADMIN_EMAIL`) with the p
 
 ## Hosting a demo for an outside viewer
 
-1. Set `APP_NAME` (optional, defaults to "Phasewick") and `DEMO_MODE=1` so the sign-in page says "Demo on fictional data". Cookies are `Secure` when `PUBLIC_URL` is https (or when `COOKIE_SECURE=true`); set `COOKIE_SECURE=false` only for plain-http local use. Set `PUBLIC_URL` (for example `https://crm.example.com`) so a shared sign-in link shows the preview card.
+1. Set `APP_NAME` (optional, defaults to "Phasewick") and `DEMO_MODE=1` so the account menu shows a "Sample data" badge and forms ask for made-up details. Cookies are `Secure` when `PUBLIC_URL` is https (or when `COOKIE_SECURE=true`); set `COOKIE_SECURE=false` only for plain-http local use. Set `PUBLIC_URL` (for example `https://crm.example.com`) so a shared sign-in link shows the preview card.
 2. Create Ray's account as a Manager, with the password set in the shell only:
    `CREATE_USER_PASSWORD='a-long-passphrase' npm run create-user -- --email ray@example.com --role manager --name "Ray"`
    With `AUTO_SEED=1`, the `SEED_VIEWER_EMAIL`, `SEED_VIEWER_PASSWORD` and `SEED_VIEWER_NAME` login is created as a Manager too (the variable names are unchanged so existing host settings keep working).
