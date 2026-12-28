@@ -30,7 +30,7 @@ test("charts.js: barChart and horizontalBarChart produce accessible, escaped inl
   });
   assert.match(bar, /<svg class="chart-svg" viewBox="0 0 \d+ \d+"[^>]*role="img" aria-label="/);
   assert.ok(bar.includes("<title>TCV &amp; Target &lt;script&gt;alert(1)&lt;/script&gt;</title>"));
-  assert.ok(bar.includes('<table class="sr-only">'));
+  assert.ok(bar.includes('<div class="sr-only"><table>'));
   assert.ok(bar.includes("FY2027 &lt;b&gt;") && !bar.includes("<b>") && !bar.includes("<script>"));
   assert.ok(!/NaN|Infinity|https?:\/\/|onclick=/i.test(bar));
 
@@ -43,7 +43,7 @@ test("charts.js: barChart and horizontalBarChart produce accessible, escaped inl
     ]
   });
   assert.match(hbar, /<svg class="chart-svg"[^>]*role="img" aria-label="/);
-  assert.ok(hbar.includes('<table class="sr-only">'));
+  assert.ok(hbar.includes('<div class="sr-only"><table>'));
   assert.ok(hbar.includes("chart-bar-muted"));
   assert.ok(hbar.includes("Won &lt;img onerror=1&gt;") && !hbar.includes("<img"));
   assert.ok(!/NaN|Infinity|https?:\/\/|onclick=/i.test(hbar));

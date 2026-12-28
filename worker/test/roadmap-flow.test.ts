@@ -161,7 +161,7 @@ test("renderFlow: escapes hostile strings, no raw URLs/handlers, one edge path p
   assert.ok(html.includes('role="button"'), "platform/COCOM nodes are role=button");
   assert.ok(html.includes('aria-pressed="false"'), "pinnable nodes start unpressed");
   assert.ok(html.includes('role="group" aria-label="Roadmap flow diagram"'));
-  assert.ok(html.includes('<table class="sr-only">'), "screen-reader data table present");
+  assert.ok(html.includes('<div class="sr-only"><table>'), "screen-reader data table present");
   assert.ok(!/NaN|Infinity/.test(html));
 
   const readOnly = F.renderFlow(items, { editable: false, statusTone: STATUS_TONE, cocomOrder: COCOMS });

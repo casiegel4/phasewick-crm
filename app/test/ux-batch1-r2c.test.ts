@@ -38,7 +38,7 @@ test("R1: roadmap edit/delete icons show on hover, focus-within and coarse point
 test("R2: a roadmap row has its name, status and dates in words; Today is marked; the view starts near today", () => {
   const rm = read("roadmap.js");
   assert.match(rm, /labelHtml: `<span class="gt-text">/);
-  assert.match(rm, /metaHtml: `<span class="stage-dot rm-/, "the status is a word beside the row, so there is no legend to decode");
+  assert.match(rm, /metaHtml: statusPill\(it\.status\)/, "the status is a word beside the row, so there is no legend to decode");
   assert.match(rm, /A\.charts\.monthRange\(s, e\)/);
   assert.match(read("charts.js"), /class="gt-today"/);
   assert.match(rm, /recentMin = todayMs - 45 \* 864e5/);

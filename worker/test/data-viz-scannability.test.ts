@@ -57,7 +57,7 @@ test("pipelineFunnel: renders centered tapered SVG funnel, conversion %, closed 
   assert.equal((html.match(/<polygon class="funnel-stage-bar /g) || []).length, 2);
   assert.ok(html.includes("50% of Identified"));
   assert.ok(html.includes("<strong>Win rate</strong> 75%"));
-  assert.ok(html.includes('<table class="sr-only">'));
+  assert.ok(html.includes('<div class="sr-only"><table>'));
   assert.ok(!/NaN|Infinity|https?:\/\/|onclick=/i.test(html));
 });
 
