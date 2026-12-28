@@ -2,8 +2,8 @@
    shared styles.css. Every IQ Sig component sheet (iq-shell.css, iq-components.css,
    iq-dashboard.css) reads these --iq-* tokens and nothing from the shared sheets.
 
-   Palette: one slim deep indigo bar across the top (--iq-band), indigo primary buttons (--iq-action), orange only for
-   "now" and the Create button (--iq-cta). The page is a light gray (--iq-bg) and everything on it sits in white panels
+   Palette (Phasewick redesign guide): one deep indigo bar across the top (--iq-band, #1b1443), violet primary buttons
+   and links (--iq-action, #6338f0), orange only for "now" and the Create button (--iq-cta, #f95e08). The page is a light gray (--iq-bg) and everything on it sits in white panels
    (--iq-surface) with a thin border, so content starts right under the bar and fills the window. One typeface, Figtree,
    for titles, text and figures on one scale (--iq-fs-*); spacing on an 8px grid (--iq-s-*).
    Contrast targets (WCAG AA), checked by app/test/palette-contrast.test.ts: text 4.5:1 on the surface it sits on,
@@ -12,111 +12,111 @@
 body.iq-app {
   /* Band: the deep indigo top bar. Text and controls on it use only these. Orange here means "now": the page you are on,
      and counts that need attention. */
-  --iq-band: #1f1845;
-  --iq-band-2: #2b2260;
-  --iq-band-line: #40367f;
-  --iq-band-control: #7a6fc0;
+  --iq-band: #1b1443;
+  --iq-band-2: #2c2362;
+  --iq-band-line: #3d3184;
+  --iq-band-control: #8478cf;
   --iq-band-ink: #ffffff;
-  --iq-band-muted: #bdb5e8;
-  --iq-band-now: #ff9a50;
+  --iq-band-muted: #c2baeb;
+  --iq-band-now: #ff7a2b;
   --iq-band-bad: #ff9d8f;
-  --iq-band-ring: #ff9a50;
+  --iq-band-ring: #ff7a2b;
   --iq-band-btn: #ffffff;
-  --iq-band-btn-hover: #e4dffa;
-  --iq-on-band-btn: #1f1845;
+  --iq-band-btn-hover: #e6e0ff;
+  --iq-on-band-btn: #1b1443;
 
   /* Surfaces: a light gray page, white panels on it */
-  --iq-bg: #f3f3f8;
-  --iq-bg-tint: #ebeaf3;
+  --iq-bg: #f8f9fc;
+  --iq-bg-tint: #f0f1f7;
   --iq-surface: #ffffff;
-  --iq-surface-2: #f9f9fc;
-  --iq-surface-sunk: #f0f0f7;
-  --iq-rail: #1f1845;
-  --iq-rail-active: #3b3280;
-  --iq-line: #e2e2ec;
-  --iq-line-strong: #cbcbdc;
-  --iq-control-line: #85839f;
+  --iq-surface-2: #fafafd;
+  --iq-surface-sunk: #f0f1f7;
+  --iq-rail: #1b1443;
+  --iq-rail-active: #3d3184;
+  --iq-line: #e5e7eb;
+  --iq-line-strong: #c9cdda;
+  --iq-control-line: #858a9e;
 
   /* Text */
-  --iq-ink: #1a1733;
-  --iq-ink-2: #4b4867;
-  --iq-ink-3: #5f5c7b;
+  --iq-ink: #1b1443;
+  --iq-ink-2: #4a4763;
+  --iq-ink-3: #5b6072;
 
   /* Brand */
-  --iq-indigo-900: #1b1540;
-  --iq-indigo-800: #2b2250;
-  --iq-indigo-700: #3a2f72;
-  --iq-indigo-600: #4a3d9a;
-  --iq-indigo-500: #6656c4;
-  --iq-indigo-200: #d9d2fb;
+  --iq-indigo-900: #120d30;
+  --iq-indigo-800: #1b1443;
+  --iq-indigo-700: #4a27c9;
+  --iq-indigo-600: #5525d6;
+  --iq-indigo-500: #6338f0;
+  --iq-indigo-200: #cfc4fd;
   --iq-indigo-100: #efeaff;
   --iq-indigo-50: #f7f5ff;
-  /* One orange: the Phasewick logo orange. The sidebar marker, chart highlights and the shared --orange all use it. */
-  --iq-orange: #ef7b2b;
-  --iq-orange-ink: #a8520a;
-  --iq-orange-soft: #fff1e3;
+  /* One orange: the orange of the logo's star and stem. The sidebar marker, chart highlights and the shared --orange all use it. */
+  --iq-orange: #f95e08;
+  --iq-orange-ink: #a33a04;
+  --iq-orange-soft: #ffebdd;
 
   /* Sign-in brand panel: deep indigo with light text and an orange marker */
-  --iq-rail-bg: #1f1845;
-  --iq-rail-ink: #dcd8f4;
-  --iq-rail-muted: #a9a2db;
-  --iq-rail-hover: #2f2766;
-  --iq-rail-active-bg: #3b3280;
+  --iq-rail-bg: #1b1443;
+  --iq-rail-ink: #e0dbf7;
+  --iq-rail-muted: #c2baeb;
+  --iq-rail-hover: #2c2362;
+  --iq-rail-active-bg: #3d3184;
   --iq-rail-active-ink: #ffffff;
-  --iq-rail-line: #3a3270;
+  --iq-rail-line: #3d3184;
   --iq-rail-ring: #ffffff;
   --iq-rail-marker: var(--iq-orange);
 
   /* Key call to action: orange with dark ink */
-  --iq-cta: #e06a17;
-  --iq-cta-hover: #ec7a2a;
-  --iq-on-cta: #1b1033;
+  --iq-cta: #f95e08;
+  --iq-cta-hover: #ff7a2b;
+  --iq-on-cta: #1b1443;
 
   /* Roles */
-  --iq-action: var(--iq-indigo-700);
-  --iq-action-hover: var(--iq-indigo-800);
+  --iq-action: var(--iq-indigo-500);
+  --iq-action-hover: #5229d8;
   --iq-on-action: #ffffff;
   --iq-action-soft: var(--iq-indigo-100);
   --iq-link: var(--iq-indigo-600);
-  --iq-ring: #4a3d9a;
+  --iq-ring: #6338f0;
 
   /* Status (text on its soft fill is 4.5:1 or better) */
-  --iq-ok: #1d7a51; --iq-ok-soft: #e3f4ec;
-  --iq-warn: #8a5a00; --iq-warn-soft: #fdf3dc;
-  --iq-bad: #b93434; --iq-bad-soft: #fbe9e9;
-  --iq-info: #2765a8; --iq-info-soft: #e3effa;
-  --iq-neutral: #5a5f73; --iq-neutral-soft: #eeeff5;
+  --iq-ok: #166534; --iq-ok-soft: #dcfce7;
+  --iq-warn: #92400e; --iq-warn-soft: #fef3c7;
+  --iq-bad: #b91c1c; --iq-bad-soft: #fee2e2;
+  --iq-info: #1d4ed8; --iq-info-soft: #dbeafe;
+  --iq-neutral: #475069; --iq-neutral-soft: #eff1f6;
 
   /* Destructive actions (Delete, Discard, Restore backup, Reset MFA): solid red with white text, or red text on the
      panel for the quiet version. Invalid fields use the same red for their border. */
-  --iq-danger: #b93434;
-  --iq-danger-hover: #9a2a2a;
+  --iq-danger: #b91c1c;
+  --iq-danger-hover: #991b1b;
   --iq-on-danger: #ffffff;
-  --iq-danger-ink: #b93434;
-  --iq-danger-soft: #fbe9e9;
+  --iq-danger-ink: #b91c1c;
+  --iq-danger-soft: #fee2e2;
 
-  /* Charts: one indigo ramp, orange marks the newest or highlighted value */
-  --iq-chart-1: #3a2f72;
-  --iq-chart-2: #6656c4;
-  --iq-chart-3: #9d90e6;
-  --iq-chart-4: #c9c1f4;
-  --iq-chart-track: #ececf6;
+  /* Charts: one violet ramp, orange marks the newest or highlighted value */
+  --iq-chart-1: #4a27c9;
+  --iq-chart-2: #7a55f2;
+  --iq-chart-3: #b9a6fa;
+  --iq-chart-4: #d6cbfd;
+  --iq-chart-track: #e9eaf2;
   --iq-chart-hi: var(--iq-orange);
 
-  /* Pipeline funnel: six steps of the same indigo ramp, darkest at the first stage, and the number color that reads on
+  /* Pipeline funnel: six steps of the same violet ramp, darkest at the first stage, and the number color that reads on
      each step (4.5:1). Neighboring steps differ by at least 1.25:1 so stages stay easy to tell apart. */
   --iq-funnel-1: var(--iq-chart-1);
-  --iq-funnel-2: #4f42a3;
+  --iq-funnel-2: #6338f0;
   --iq-funnel-3: var(--iq-chart-2);
-  --iq-funnel-4: #8073d6;
+  --iq-funnel-4: #9b80f7;
   --iq-funnel-5: var(--iq-chart-3);
-  --iq-funnel-6: #bdb3f0;
+  --iq-funnel-6: #d6cbfd;
   --iq-on-funnel-1: #ffffff;
   --iq-on-funnel-2: #ffffff;
   --iq-on-funnel-3: #ffffff;
-  --iq-on-funnel-4: #1b1033;
-  --iq-on-funnel-5: #1b1033;
-  --iq-on-funnel-6: #1b1033;
+  --iq-on-funnel-4: #1b1443;
+  --iq-on-funnel-5: #1b1443;
+  --iq-on-funnel-6: #1b1443;
 
   /* Shape and depth */
   --iq-r-xs: 4px;
@@ -124,20 +124,20 @@ body.iq-app {
   --iq-r: 8px;
   --iq-r-lg: 12px;
   --iq-pill: 999px;
-  --iq-sh-1: 0 1px 2px rgba(27, 21, 64, .05);
-  --iq-sh-2: 0 1px 2px rgba(27, 21, 64, .05), 0 6px 18px rgba(27, 21, 64, .06);
-  --iq-sh-3: 0 12px 32px rgba(27, 21, 64, .14);
+  --iq-sh-1: 0 1px 2px rgba(27, 20, 67, .04);
+  --iq-sh-2: 0 1px 2px rgba(27, 20, 67, .04), 0 6px 18px rgba(27, 20, 67, .06);
+  --iq-sh-3: 0 12px 32px rgba(27, 20, 67, .16);
 
   /* Type scale (Figtree, whole pixels; line heights on the 4px half-step) */
   --iq-font: "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   --iq-fs-hero: 28px;  --iq-lh-hero: 36px;
   --iq-fs-page: 22px;  --iq-lh-page: 28px;
   --iq-fs-title: 18px; --iq-lh-title: 24px;
-  --iq-fs-card: 16px;  --iq-lh-card: 24px;
+  --iq-fs-card: 15px;  --iq-lh-card: 22px;
   --iq-fs-body: 14px;  --iq-lh-body: 20px;
   --iq-fs-small: 13px; --iq-lh-small: 20px;
   --iq-fs-label: 12px; --iq-lh-label: 16px;
-  --iq-fs-kpi: 26px;   --iq-lh-kpi: 32px;
+  --iq-fs-kpi: 28px;   --iq-lh-kpi: 34px;
 
   /* Spacing on an 8px grid (--iq-s-half is the one 4px step, for tight inline gaps) */
   --iq-s-half: 4px;
@@ -155,52 +155,52 @@ body.iq-app {
 
 [data-theme="dark"] body.iq-app,
 html[data-theme="dark"] body.iq-app {
-  --iq-band: #120e2b;
-  --iq-band-2: #241d50;
-  --iq-band-line: #372e6c;
+  --iq-band: #1b1443;
+  --iq-band-2: #2c2362;
+  --iq-band-line: #3d3184;
 
-  --iq-bg: #12111f;
-  --iq-bg-tint: #1a1830;
-  --iq-surface: #1b1a2b;
-  --iq-surface-2: #201f33;
-  --iq-surface-sunk: #252439;
-  --iq-rail: #120e2b;
-  --iq-rail-active: #2c2658;
+  --iq-bg: #120f21;
+  --iq-bg-tint: #1a172e;
+  --iq-surface: #1b182e;
+  --iq-surface-2: #201d36;
+  --iq-surface-sunk: #28243f;
+  --iq-rail: #1b1443;
+  --iq-rail-active: #3d3184;
 
-  --iq-rail-bg: #120e2b;
-  --iq-rail-ink: #d6d2ef;
-  --iq-rail-muted: #a49dd3;
-  --iq-rail-hover: #211c44;
-  --iq-rail-active-bg: #2c2658;
+  --iq-rail-bg: #1b1443;
+  --iq-rail-ink: #e0dbf7;
+  --iq-rail-muted: #c2baeb;
+  --iq-rail-hover: #2c2362;
+  --iq-rail-active-bg: #3d3184;
   --iq-rail-active-ink: #ffffff;
-  --iq-rail-line: #2a2452;
+  --iq-rail-line: #3d3184;
   --iq-rail-ring: #ffffff;
   --iq-rail-marker: var(--iq-orange);
 
-  --iq-cta: #ff9a50;
-  --iq-cta-hover: #ffad70;
-  --iq-on-cta: #1b1033;
-  --iq-line: #2d2b45;
-  --iq-line-strong: #3f3c5e;
-  --iq-control-line: #6f6c93;
+  --iq-cta: #ff7a2b;
+  --iq-cta-hover: #ff9250;
+  --iq-on-cta: #1b1443;
+  --iq-line: #302b4b;
+  --iq-line-strong: #443e66;
+  --iq-control-line: #77729b;
 
-  --iq-ink: #ecebf7;
-  --iq-ink-2: #b6b3cf;
-  --iq-ink-3: #a19ebe;
+  --iq-ink: #edebf8;
+  --iq-ink-2: #bab6d3;
+  --iq-ink-3: #a4a0c1;
 
-  --iq-indigo-200: #4a4380;
-  --iq-indigo-100: #2a2540;
-  --iq-indigo-50: #221f36;
-  --iq-orange: #ff9a50;
-  --iq-orange-ink: #ffb27a;
-  --iq-orange-soft: #3a2a18;
+  --iq-indigo-200: #4d3f91;
+  --iq-indigo-100: #2d2550;
+  --iq-indigo-50: #241f3f;
+  --iq-orange: #ff7a2b;
+  --iq-orange-ink: #ffb07d;
+  --iq-orange-soft: #3f2413;
 
-  --iq-action: #a99cf0;
-  --iq-action-hover: #c4baf7;
-  --iq-on-action: #1b1033;
-  --iq-action-soft: #2a2540;
-  --iq-link: #b3a8f3;
-  --iq-ring: #a99cf0;
+  --iq-action: #a48bff;
+  --iq-action-hover: #bba8ff;
+  --iq-on-action: #1b1443;
+  --iq-action-soft: #2d2550;
+  --iq-link: #b6a4ff;
+  --iq-ring: #a48bff;
 
   --iq-ok: #5fcf98; --iq-ok-soft: #173528;
   --iq-warn: #f0c060; --iq-warn-soft: #3a2f15;
@@ -210,26 +210,26 @@ html[data-theme="dark"] body.iq-app {
 
   --iq-danger: #f08a8a;
   --iq-danger-hover: #f5a5a5;
-  --iq-on-danger: #1b1033;
+  --iq-on-danger: #1b1443;
   --iq-danger-ink: #f08a8a;
   --iq-danger-soft: #3d1d20;
 
-  --iq-chart-1: #a99cf0;
-  --iq-chart-2: #8577dc;
-  --iq-chart-3: #6457b4;
-  --iq-chart-4: #463d84;
-  --iq-chart-track: #29273f;
+  --iq-chart-1: #c4b5ff;
+  --iq-chart-2: #8a6bfa;
+  --iq-chart-3: #5d3bcb;
+  --iq-chart-4: #472ba0;
+  --iq-chart-track: #2c2846;
   --iq-chart-hi: var(--iq-orange);
 
   --iq-funnel-1: var(--iq-chart-1);
-  --iq-funnel-2: #9587e8;
-  --iq-funnel-3: #8473de;
-  --iq-funnel-4: #6656bf;
-  --iq-funnel-5: #54489f;
-  --iq-funnel-6: #443b7c;
-  --iq-on-funnel-1: #1b1033;
-  --iq-on-funnel-2: #1b1033;
-  --iq-on-funnel-3: #1b1033;
+  --iq-funnel-2: #a48bff;
+  --iq-funnel-3: var(--iq-chart-2);
+  --iq-funnel-4: #7450e8;
+  --iq-funnel-5: var(--iq-chart-3);
+  --iq-funnel-6: #472ba0;
+  --iq-on-funnel-1: #1b1443;
+  --iq-on-funnel-2: #1b1443;
+  --iq-on-funnel-3: #1b1443;
   --iq-on-funnel-4: #ffffff;
   --iq-on-funnel-5: #ffffff;
   --iq-on-funnel-6: #ffffff;

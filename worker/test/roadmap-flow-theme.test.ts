@@ -14,7 +14,7 @@ function rmfBlock(css: string): string {
 }
 
 /** Literal light-theme / UA-default paints that must not appear in Flow CSS (not CSS keywords like white-space). */
-const FORBIDDEN_PAINT = /#fff(?:fff)?\b|#ffffff\b|#000(?:000)?\b|#1b2033\b|(?<![-\w])white(?![-\w])|(?<![-\w])black(?![-\w])|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\)|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)/i;
+const FORBIDDEN_PAINT = /#fff(?:fff)?\b|#ffffff\b|#000(?:000)?\b|#1b2033\b|#1b1443\b|(?<![-\w])white(?![-\w])|(?<![-\w])black(?![-\w])|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\)|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)/i;
 
 test("Flow CSS (.rmf-*) uses tokens/currentColor for node, edge, marker, and SVG text paints", () => {
   const block = rmfBlock(read("styles.css"));

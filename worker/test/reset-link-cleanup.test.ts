@@ -61,10 +61,10 @@ test("reset link: an Admin reset voids a link requested earlier, and other peopl
   assert.equal((await tryLogin(app, "ed@example.com", reset.json().tempPassword)).statusCode, 200);
 });
 
-test("notification emails: the button uses Phasewick indigo", () => {
+test("notification emails: the button uses Phasewick violet", () => {
   const items = [{ id: "f1", text: "Call", due: "2026-12-11", type: "Call" }];
   const pw = { appName: "Phasewick", publicUrl: "https://crm.example.test" };
   for (const html of [renderFollowupEmail(pw, "Ed", "2026-12-11", items).html, renderPasswordResetEmail(pw, "Ed", "https://crm.example.test/login#reset=x").html]) {
-    assert.match(html, /background:#3b3fb6/);
+    assert.match(html, /background:#6338f0/);
   }
 });

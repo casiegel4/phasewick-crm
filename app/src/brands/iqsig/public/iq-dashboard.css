@@ -2,9 +2,9 @@
    fill the window. Loaded only by the iqsig build. */
 
 /* ---------- the numbers: one panel, one line per number ---------- */
-.home-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 12px; padding: 0; list-style: none; border: 1px solid var(--iq-line); border-radius: var(--iq-r); background: var(--iq-surface); }
+.home-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 12px; padding: 0; list-style: none; border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); box-shadow: var(--iq-sh-1); }
 .home-kpis > li + li { border-left: 1px solid var(--iq-line); }
-.home-kpi { display: block; min-height: 84px; padding: 10px var(--iq-pad); border-radius: var(--iq-r); color: var(--iq-ink); text-decoration: none; }
+.home-kpi { display: block; min-height: 84px; padding: 10px var(--iq-pad); border-radius: var(--iq-r-lg); color: var(--iq-ink); text-decoration: none; }
 a.home-kpi:hover { background: var(--iq-indigo-50); }
 .home-kpi:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: -2px; box-shadow: none; }
 .home-kpi-k, .home-kpi-h { display: block; overflow: hidden; color: var(--iq-ink-3); font-size: var(--iq-fs-small); line-height: var(--iq-lh-small); text-overflow: ellipsis; white-space: nowrap; }

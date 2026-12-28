@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 BRAND = Path(__file__).resolve().parent.parent / "public" / "brand"
-NAVY = "#2b2250"
+NAVY = "#1b1443"
 
 
 def chrome_bin() -> str:
@@ -57,11 +57,11 @@ def render_square(svg_name: str, tmp: Path, bg: str = "transparent") -> Image.Im
 
 OG_CSS = """
 body { font-family: Manrope, "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #f4f1ff;
-  background: radial-gradient(1100px 560px at 12% 0%, #43367f 0%, #2b2250 48%, #1d173a 100%); }
+  background: radial-gradient(1100px 560px at 12% 0%, #3d3184 0%, #1b1443 52%, #120d30 100%); }
 .card { position: relative; width: 1200px; height: 630px; display: flex; flex-direction: column; justify-content: center; padding: 0 110px 40px; box-sizing: border-box; }
 .logo svg { display: block; width: 640px; height: auto; position: relative; }
-.rule { width: 60px; height: 4px; border-radius: 2px; background: #ff8a3d; margin: 34px 0 0 171px; }
-.tag { margin: 22px 0 0 171px; font-size: 38px; font-weight: 500; letter-spacing: .01em; color: #d6d0f0; }
+.rule { width: 60px; height: 4px; border-radius: 2px; background: #ff7a2b; margin: 34px 0 0 160px; }
+.tag { margin: 22px 0 0 160px; font-size: 38px; font-weight: 500; letter-spacing: .01em; color: #c2baeb; }
 .waves { position: absolute; left: 0; bottom: 0; width: 1200px; height: 220px; }
 """
 OG_WAVES = """<svg class="waves" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
