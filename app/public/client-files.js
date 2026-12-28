@@ -57,10 +57,11 @@
     return opts.join("");
   }
 
+  const EXT_KIND = { __proto__: null, pdf: "pdf", docx: "doc", txt: "doc", md: "doc", xlsx: "sheet", csv: "sheet", pptx: "slides" };
   function extBadge(name) {
     const ext = extOf(name);
     const label = ext ? ext.toUpperCase() : "FILE";
-    return `<span class="cf-ext" aria-hidden="true">${icon("doc")}<span class="cf-ext-lbl">${esc(label)}</span></span>`;
+    return `<span class="cf-ext is-${esc(EXT_KIND[ext] || "other")}" aria-hidden="true"><span class="cf-ext-lbl">${esc(label)}</span></span>`;
   }
 
   function openMoveDialog(file, folders, refresh) {
@@ -108,10 +109,11 @@
     });
 
     const activeFolder = folderFilter ? folders.find(f => String(f.id) === String(folderFilter)) : null;
+    const countOf = n => `${Number(n) || 0} ${Number(n) === 1 ? "file" : "files"}`;
     const folderChips = [
-      `<button type="button" class="cf-folder-chip${folderFilter === "" ? " is-active" : ""}" data-cf-folder="" aria-pressed="${folderFilter === "" ? "true" : "false"}">Root</button>`,
+      `<button type="button" class="cf-folder-chip${folderFilter === "" ? " is-active" : ""}" data-cf-folder="" aria-pressed="${folderFilter === "" ? "true" : "false"}">${icon("folder")}<span class="cf-folder-name">Root</span> <span class="muted">${esc(countOf(files.filter(f => f.folderId == null || f.folderId === "").length))}</span></button>`,
       ...folders.map(f =>
-        `<button type="button" class="cf-folder-chip${String(folderFilter) === String(f.id) ? " is-active" : ""}" data-cf-folder="${esc(f.id)}" aria-pressed="${String(folderFilter) === String(f.id) ? "true" : "false"}">${esc(f.name)} <span class="muted">(${esc(f.fileCount)})</span></button>`
+        `<button type="button" class="cf-folder-chip${String(folderFilter) === String(f.id) ? " is-active" : ""}" data-cf-folder="${esc(f.id)}" aria-pressed="${String(folderFilter) === String(f.id) ? "true" : "false"}">${icon("folder")}<span class="cf-folder-name">${esc(f.name)}</span> <span class="muted">${esc(countOf(f.fileCount))}</span></button>`
       )
     ].join("");
     const folderMore = editable && activeFolder
@@ -131,7 +133,7 @@
           return `<tr class="cf-row" data-cf-file="${esc(f.id)}">
             <td class="cf-name" data-label="Name"><div class="cf-name-cell">${extBadge(name)}<span class="cf-filename">${esc(name)}</span></div></td>
             <td class="num cf-meta" data-label="Size">${esc(fmtBytes(f.size))}</td>
-            <td class="cf-meta" data-label="Uploaded by">${esc(f.uploadedByName || "—")}</td>
+            <td class="cf-meta" data-label="Uploaded by">${f.uploadedByName ? `<span class="cf-by">${A.initials ? `<span class="avatar" aria-hidden="true">${esc(A.initials(f.uploadedByName))}</span>` : ""}${esc(f.uploadedByName)}</span>` : "Not recorded"}</td>
             <td class="cf-meta" data-label="Updated">${f.updatedAt ? esc(A.fmtDate ? A.fmtDate(String(f.updatedAt).slice(0, 10)) : String(f.updatedAt).slice(0, 10)) : "—"}</td>
             <td class="act-row cf-acts">${acts.join("")}</td>
           </tr>`;
@@ -145,18 +147,18 @@
     const used = Number(limits.usedBytes) || 0;
     const maxTotal = Number(limits.maxTotalBytes) || (1024 * 1024 * 1024);
 
-    return `<div class="card client-files-card" data-client-files="${esc(client.id)}">
+    return `<div class="client-files-card" data-client-files="${esc(client.id)}">
       <div class="card-h client-files-head">
         <div>
           <h2>Files</h2>
-          <p class="small muted">Stored on this instance · ${esc(fmtBytes(used))} of ${esc(fmtBytes(maxTotal))} used</p>
+          <p class="small muted">${esc(fmtBytes(used))} of ${esc(fmtBytes(maxTotal))} used</p>
         </div>
-        <div class="actions client-files-acts">
-          ${editable ? `<button type="button" class="btn ghost sm" data-cf-new-folder>${icon("plus")}New folder</button>
-            <button type="button" class="btn sm" data-cf-upload>${icon("upload")}Upload</button>
-            <input type="file" class="sr-only" data-cf-file accept="${esc(EXT_ACCEPT)}" multiple>` : ""}
-        </div>
+        ${editable ? `<div class="actions client-files-acts"><button type="button" class="btn ghost sm" data-cf-new-folder>${icon("plus")}New folder</button></div>` : ""}
       </div>
+      ${editable ? `<div class="cf-drop" data-cf-drop>${icon("upload")}
+        <p><strong>Drop files here</strong> or <button type="button" class="link-btn" data-cf-upload>choose from your computer</button></p>
+        <p class="small muted">${activeFolder ? `They go into ${esc(activeFolder.name)}. ` : ""}Up to ${esc(fmtBytes(MAX_FILE))} each.</p>
+        <input type="file" class="sr-only" data-cf-file accept="${esc(EXT_ACCEPT)}" multiple tabindex="-1" aria-label="Choose files to upload"></div>` : ""}
       <div class="client-files-folders" role="toolbar" aria-label="Folders">
         <div class="cf-folder-row">${folderChips}${folderMore}</div>
       </div>
@@ -527,12 +529,10 @@
       }
     });
 
-    root.addEventListener("change", async e => {
-      const input = e.target.closest("[data-cf-file]");
-      if (!input || !root.contains(input) || !input.files || !input.files.length) return;
-      // Copy before clearing: resetting input.value empties the live FileList in browsers.
-      const files = [...input.files];
-      input.value = "";
+    let sending = false;
+    const sendFiles = async files => {
+      if (sending || !files.length) return;
+      sending = true;
       try {
         await uploadFiles(client.id, folderId || null, files, (msg, pct) => setProgress(msg, false, pct));
         setProgress("");
@@ -541,7 +541,35 @@
       } catch (err) {
         setProgress(err.message || "Upload failed.", true, 100);
       }
+      sending = false;
+    };
+
+    root.addEventListener("change", async e => {
+      const input = e.target.closest("[data-cf-file]");
+      if (!input || !root.contains(input) || !input.files || !input.files.length) return;
+      // Copy before clearing: resetting input.value empties the live FileList in browsers.
+      const files = [...input.files];
+      input.value = "";
+      await sendFiles(files);
     });
+
+    const drop = root.querySelector("[data-cf-drop]");
+    if (drop) {
+      const hasFiles = e => !!e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
+      drop.addEventListener("dragover", e => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        drop.classList.add("is-over");
+      });
+      drop.addEventListener("dragleave", e => { if (!drop.contains(e.relatedTarget)) drop.classList.remove("is-over"); });
+      drop.addEventListener("drop", e => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        drop.classList.remove("is-over");
+        sendFiles([...e.dataTransfer.files]);
+      });
+    }
   }
 
   A.clientFiles = {
