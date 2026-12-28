@@ -451,3 +451,23 @@ body.iq-app #view .rb-st.is-sent { background: var(--iq-ok-soft); color: var(--i
   .rec-path li > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (forced-colors: active) { .rec-path li { clip-path: none; border: 1px solid CanvasText; } .rec-path .is-now { border-width: 3px; } }
+
+/* ===== Respond-by, follow-ups and calendar ===== */
+
+/* ----- end: Respond-by, follow-ups and calendar ----- */
+
+/* ===== Pursuit board and timeline, partner and contact lists ===== */
+
+/* ----- end: Pursuit board and timeline, partner and contact lists ----- */
+
+/* ===== Record pages, clients and files ===== */
+
+/* ----- end: Record pages, clients and files ----- */
+
+/* ===== Proposals, financials, roadmap, search and activity log ===== */
+
+/* ----- end: Proposals, financials, roadmap, search and activity log ----- */
+
+/* ===== Settings, import, sign-in steps, menus and Ask AI ===== */
+
+/* ----- end: Settings, import, sign-in steps, menus and Ask AI ----- */
