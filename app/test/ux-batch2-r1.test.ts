@@ -493,7 +493,7 @@ test("G4: drafts are per record and per user; bad JSON is ignored; draft: false 
 test("G7 (already fixed in Batch 1): dropdown rows have no stray icon and titles wrap to two lines; the results page has error + retry", () => {
   const js = read("search.js");
   assert.match(js, /Titles only — no leading icon on record rows/);
-  assert.equal((js.match(/icon\("search"\)/g) || []).length, 2, "only the box glyph and See all");
+  assert.equal((js.match(/icon\("search"\)/g) || []).length, 3, "only the two search boxes and See all");
   assert.match(read("styles.css"), /\.gs-title \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal;/);
   assert.match(js, /A\.announce\("Search failed\."\)/);
   for (const k of ["clients: \"Client\"", "followups: \"Follow-up\"", "responses: \"Respond-by\"", "roadmap: \"Roadmap\"", "files: \"File\""]) assert.ok(js.includes(k), k);

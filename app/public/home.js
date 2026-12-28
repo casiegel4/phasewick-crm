@@ -3,8 +3,8 @@
 // funnel and the next six weeks of response deadlines, beside best matches, value by fiscal year and recent activity.
 // The deadlines come from the records the page already has; the rest from GET /api/dashboard. A person with an empty site
 // sees the first-run checklist (first-run.js) first.
-// Proposals: the open pursuits that are being written up (Capture, Proposal, Submitted), soonest due first. Each row
-// opens the pursuit on its Proposal tab, where sections are written and saved.
+// Proposals: the open pursuits that are being written up (Capture, Proposal, Submitted), grouped by stage or owner,
+// soonest due first. Each row opens the pursuit on its Proposal tab, where sections are written and saved.
 // Loaded after client.js, today.js and first-run.js. All server and user text goes through esc().
 (function () {
   "use strict";
@@ -152,20 +152,58 @@
   }
   A.proposalPursuits = proposalPursuits;
 
+  const PROP_GROUPS = { __proto__: null, stage: "Stage", owner: "Owner" };
+  const PROP_DUE = [["late", "Late"], ["week", "Next 7 days"], ["month", "Next 30 days"], ["later", "Later"], ["none", "No date"]];
+  const propState = { q: "", stage: "", owner: "", due: "" };
+  let propGroup = "stage";
+  const ownerName = id => (id && A.member ? A.member(id).name : "") || "No owner";
+  const propDue = (p, want) => {
+    if (!A.isISO(p.due)) return want === "none";
+    const n = A.daysFrom(p.due);
+    return want === "late" ? n < 0 && p.stage !== "Submitted" : want === "week" ? n >= 0 && n <= 7 : want === "month" ? n >= 0 && n <= 30 : want === "later" ? n > 30 : false;
+  };
+
   A.views.proposals = {
     title: "Proposals",
     render(el) {
-      const list = proposalPursuits();
-      const ui = A.ui || {};
-      const stage = s => (ui.stageDot ? ui.stageDot(s) : esc(s));
-      const due = p => (ui.dueCell ? ui.dueCell(p) : esc(p.due || ""));
+      const all = proposalPursuits(), ui = A.ui || {}, st = propState;
+      const head = `<div class="page-head"><div><h1>Proposals</h1><p>${esc(A.plural(all.length, "pursuit"))} being written or sent, soonest due first</p></div></div>`;
+      if (!all.length) {
+        el.innerHTML = `${head}<div class="card">${ui.empty("doc", "No proposals in progress", "Pursuits show here once they reach Capture, Proposal or Submitted.", `<a class="btn ghost" href="#/pursuits">Open pursuits</a>`)}</div>`;
+        return;
+      }
+      const owners = Array.from(new Set(all.map(p => p.owner).filter(Boolean))).map(id => ({ value: id, label: ownerName(id) })).sort((a, b) => a.label.localeCompare(b.label));
+      if (st.owner && !owners.some(o => o.value === st.owner)) st.owner = "";
+      el.innerHTML = `${head}<div class="toolbar prop-tools">
+          <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search proposals" placeholder="Search proposals" value="${esc(st.q)}"></div>
+          ${ui.filterChip("stage", "Stage", PROPOSAL_STAGES, st.stage, "All")}
+          ${ui.filterChip("owner", "Owner", owners, st.owner, "Everyone")}
+          ${ui.filterChip("due", "Due", PROP_DUE.map(([value, label]) => ({ value, label })), st.due, "Any time")}
+          <button type="button" class="link-btn small" data-clear hidden>Clear filters</button>
+          <span class="result-count" id="prop-count" aria-live="polite"></span>
+          <label class="fchip"><span class="fchip-lbl">Group by</span><select data-prop-group aria-label="Group proposals by">${Object.keys(PROP_GROUPS).map(k => `<option value="${esc(k)}"${k === propGroup ? " selected" : ""}>${esc(PROP_GROUPS[k])}</option>`).join("")}</select></label>
+        </div><div id="prop-results"></div>`;
+      const bar = el.querySelector(".toolbar");
+      ui.bindFilters(bar, st, () => this.results(el), { q: "", stage: "", owner: "", due: "" });
+      ui.bindChips(bar);
+      bar.querySelector("[data-prop-group]").addEventListener("change", e => { propGroup = e.target.value; this.results(el); });
+      this.results(el);
+    },
+    results(el) {
+      const box = el.querySelector("#prop-results"), ui = A.ui || {}, st = propState, all = proposalPursuits();
+      const list = all.filter(p => (!st.stage || p.stage === st.stage) && (!st.owner || p.owner === st.owner) && (!st.due || propDue(p, st.due)) && A.matches(st.q, p.title, p.agency, p.solicitation));
+      el.querySelector("#prop-count").textContent = ui.countLabel(list.length, all.length, "pursuit");
+      if (!list.length) { box.innerHTML = `<div class="card">${ui.empty("filter", "No proposals match", "Try clearing a filter or the search.")}</div>`; return; }
       const value = p => (p.valuation && !p.valuation.placeholder ? esc(money(p.valuation.value)) : `<span class="muted">Not valued</span>`);
-      const body = list.length
-        ? `<div class="table-wrap table-card"><table class="list-table"><caption class="sr-only">Pursuits in Capture, Proposal or Submitted, soonest due first. Select a title to open its Proposal tab.</caption>
-            <thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Agency</th><th scope="col">Stage</th><th scope="col">Due</th><th scope="col" class="num">Value</th><th scope="col" class="hide-sm">Owner</th></tr></thead>
-            <tbody>${list.map(p => `<tr><td><button type="button" class="title-btn" data-action="open-proposal" data-id="${esc(p.id)}">${esc(p.title || "Untitled pursuit")}</button></td><td class="hide-sm" data-label="Agency">${esc(p.agency || "")}</td><td data-label="Stage">${stage(p.stage)}</td><td data-label="Due">${due(p)}</td><td class="num" data-label="Value">${value(p)}</td><td class="hide-sm" data-label="Owner">${esc(p.owner && A.member ? A.member(p.owner).name : "")}</td></tr>`).join("")}</tbody></table></div>`
-        : `<div class="card">${ui.empty ? ui.empty("doc", "No proposals in progress", "Pursuits show here once they reach Capture, Proposal or Submitted.", `<a class="btn ghost" href="#/pursuits">Open pursuits</a>`) : "<p>No proposals in progress.</p>"}</div>`;
-      el.innerHTML = `<div class="page-head"><div><h1>Proposals</h1><p>${esc(num(list.length))} being written, soonest due first</p></div></div>${body}`;
+      const row = p => `<tr><td><button type="button" class="title-btn" data-action="open-proposal" data-id="${esc(p.id)}">${esc(p.title || "Untitled pursuit")}</button>${p.agency ? `<div class="line2">${esc(p.agency)}</div>` : ""}</td><td data-label="Stage">${ui.stageDot(p.stage)}</td><td data-label="Due">${ui.dueCell(p)}</td><td class="num" data-label="Value">${value(p)}</td><td data-label="Owner">${p.owner ? `<span class="who"><span class="avatar" aria-hidden="true">${esc(A.initials(ownerName(p.owner)))}</span>${esc(ownerName(p.owner))}</span>` : `<span class="muted">No owner</span>`}</td></tr>`;
+      const keyOf = p => (propGroup === "owner" ? ownerName(p.owner) : p.stage);
+      const names = propGroup === "owner" ? Array.from(new Set(list.map(keyOf))).sort((a, b) => a.localeCompare(b)) : ["Proposal", "Capture", "Submitted"];
+      box.innerHTML = names.map((name, i) => {
+        const rows = list.filter(p => keyOf(p) === name);
+        return rows.length ? `<section class="table-card prop-group" aria-labelledby="${esc(`prop-g-${i}`)}"><h2 class="prop-group-h" id="${esc(`prop-g-${i}`)}">${esc(name)} <span class="n">${esc(num(rows.length))}<span class="sr-only"> ${rows.length === 1 ? "pursuit" : "pursuits"}</span></span></h2>
+          <div class="table-wrap table-card"><table class="list-table prop-table"><caption class="sr-only">${esc(name)}, soonest due first. Select a title to open its Proposal tab.</caption>
+            <thead><tr><th scope="col">Pursuit</th><th scope="col">Stage</th><th scope="col">Due</th><th scope="col" class="num">Value</th><th scope="col">Owner</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div></section>` : "";
+      }).join("");
     }
   };
   // Opens a pursuit on its Proposal tab (the shared click handler in client.js runs A.actions by data-action).

@@ -87,17 +87,29 @@
     });
   }
 
-  // ----- results page: every group the role can read, up to PAGE_LIMIT each; ?type= narrows to one group -----
-  const resultRow = (g, it, q) => {
-    const href = it.href || (g.type === "activity" ? "" : searchHref(q, g.type));
-    const title = href ? `<a href="${esc(href)}">${esc(it.title)}</a>` : `<span class="strong">${esc(it.title)}</span>`;
-    return `<li><div class="grow">${title}${it.sub ? `<div class="line2">${esc(it.sub)}</div>` : ""}</div><span class="badge">${esc(KIND[g.type] || "")}</span></li>`;
+  // ----- results page: a card per match, tabs that narrow to one type (?type=), and saved views at the side -----
+  const KIND_ICON = { __proto__: null, pursuits: "board", partners: "partners", contacts: "user", clients: "grid", followups: "checkCircle", responses: "timer", roadmap: "roadmap", files: "doc", activity: "log" };
+  /** `text` with each search word in <mark>. Text and matches are escaped piece by piece, so markup in either stays text. */
+  const highlight = (text, q) => {
+    const terms = String(q || "").split(/\s+/).filter(Boolean).slice(0, 5).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const t = String(text == null ? "" : text);
+    if (!terms.length) return esc(t);
+    return t.split(new RegExp(`(${terms.sort((a, b) => b.length - a.length).join("|")})`, "gi")).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
   };
-  const groupCard = (g, q, narrowed) => {
+  A.highlightMatches = highlight;
+  const resultCard = (g, it, q) => {
+    const href = it.href || (g.type === "activity" ? "" : searchHref(q, g.type));
+    const title = href ? `<a href="${esc(href)}">${highlight(it.title, q)}</a>` : `<span class="strong">${highlight(it.title, q)}</span>`;
+    // A pursuit's stage comes at the end of its subtitle; show it as the usual stage pill.
+    const rec = g.type === "pursuits" && A.get ? A.get("pursuit", it.id) : null, stage = rec && A.ui.stageDot ? rec.stage : "";
+    const sub = stage && String(it.sub || "").endsWith(stage) ? it.sub.slice(0, -stage.length).replace(/ · $/, "") : it.sub;
+    return `<li class="card sr-card"><span class="sr-ic" aria-hidden="true">${icon(KIND_ICON[g.type] || "search")}</span><div class="grow"><div class="sr-title">${title}${stage ? A.ui.stageDot(stage) : ""}</div><div class="line2">${esc(KIND[g.type] || "")}${sub ? ` · ${highlight(sub, q)}` : ""}</div></div></li>`;
+  };
+  const groupHtml = (g, q, narrowed) => {
     const more = !narrowed && g.total > g.items.length ? `<a class="btn ghost sm" href="${esc(searchHref(q, g.type))}">See all ${esc(A.fmtNum(g.total))}</a>` : "";
     const sub = g.type === "activity" && g.scope === "mine" ? "Your own entries" : g.total > g.items.length ? `${A.fmtNum(g.items.length)} of ${A.fmtNum(g.total)}` : A.plural(g.total, "match", "matches");
-    return `<section class="card search-group" aria-labelledby="sg-${esc(g.type)}"><div class="card-head"><h2 id="sg-${esc(g.type)}">${esc(g.label)} <span class="sub">${esc(sub)}</span></h2>${more}</div>
-      ${g.items.length ? `<ul class="rows">${g.items.map(it => resultRow(g, it, q)).join("")}</ul>` : `<p class="muted small">No ${esc(g.label.toLowerCase())} match.</p>`}</section>`;
+    return `<section class="search-group" aria-labelledby="sg-${esc(g.type)}"><div class="sr-head"><h2 id="sg-${esc(g.type)}">${esc(g.label)} <span class="sub">${esc(sub)}</span></h2>${more}</div>
+      ${g.items.length ? `<ul class="sr-list">${g.items.map(it => resultCard(g, it, q)).join("")}</ul>` : `<div class="card"><p class="muted small">No ${esc(g.label.toLowerCase())} match.</p></div>`}</section>`;
   };
 
   A.views.search = {
@@ -107,28 +119,53 @@
       const input = $("#top-search-q");
       if (input && document.activeElement !== input) input.value = q;
       const blurb = "Records and activity you can see.";
-      const head = `<div class="page-head"><div><h1>Search</h1><p>${blurb}${q ? ` Results for “${esc(q)}”.` : ""}</p></div>${type ? `<div class="actions"><a class="btn ghost" href="${esc(searchHref(q))}">${icon("back")}All result types</a></div>` : ""}</div>`;
+      const head = `<div class="page-head"><div><h1>Search</h1><p>${blurb}${q ? ` Results for “${esc(q)}”.` : ""}</p></div></div>
+        <form class="sr-form" role="search" aria-label="Search page"><div class="search-in">${icon("search")}<input type="search" name="q" maxlength="80" aria-label="Search for" placeholder="Search records and activity" value="${esc(q)}"></div><button type="submit" class="btn">Search</button></form>`;
+      const side = A.savedViewsCard ? A.savedViewsCard() : "";
+      const page = main => `${head}<div class="${side ? "sr-page" : ""}">${side ? `<aside class="sr-side" aria-label="Saved views">${side}</aside>` : ""}<div class="sr-main">${main}</div></div>`;
+      const show = main => {
+        el.innerHTML = page(main);
+        const form = el.querySelector && el.querySelector(".sr-form");
+        if (!form) return;
+        form.addEventListener("submit", e => { e.preventDefault(); const next = form.elements.q.value.trim(); if (next.length >= MIN) go(searchHref(next, type)); else form.elements.q.focus(); });
+        const aside = el.querySelector(".sr-side");
+        if (aside) aside.addEventListener("click", e => { const b = e.target.closest("[data-ss-open]"); if (b) A.openSavedView(b.dataset.ssOpen); });
+      };
       if (q.length < MIN) {
-        el.innerHTML = `${head}<div class="card">${A.ui.empty("search", "Type at least two characters", "Use the search box at the top. Press / to jump to it from anywhere.")}</div>`;
+        show(`<div class="card">${A.ui.empty("search", "Type at least two characters", "Press / to jump to the search box at the top from anywhere.")}</div>`);
         return;
       }
-      el.innerHTML = `${head}<div class="card"><p class="muted">Searching…</p></div>`;
+      show(`<div class="card"><p class="muted">Searching…</p></div>`);
+      const stale = () => A.route() !== "search" || (hashQuery().get("q") || "").trim() !== q;
       let data;
+      // Every type is fetched even when one is chosen, so the tabs can show how many matches each has.
       try {
-        data = await fetchResults(q, PAGE_LIMIT, type);
+        data = await fetchResults(q, PAGE_LIMIT);
       } catch (err) {
-        if (A.route() !== "search" || hashQuery().get("q") !== p.get("q")) return;
+        if (stale()) return;
         const msg = A.ui.errorText ? A.ui.errorText(err) : (err && err.message) || "Search failed.";
-        el.innerHTML = head + (A.ui.errorCard ? A.ui.errorCard(msg) : `<div class="card"><p>${esc(msg)}</p><button type="button" class="btn" data-action="retry">${icon("reset")}Try again</button></div>`);
+        show(A.ui.errorCard ? A.ui.errorCard(msg) : `<div class="card"><p>${esc(msg)}</p><button type="button" class="btn" data-action="retry">${icon("reset")}Try again</button></div>`);
         A.announce("Search failed.");
         return;
       }
-      if (A.route() !== "search" || hashQuery().get("q") !== p.get("q")) return;
+      if (stale()) return;
       const total = data.groups.reduce((s, g) => s + g.total, 0);
-      el.innerHTML = head + (total
-        ? `<div class="search-results">${data.groups.filter(g => g.total || type).map(g => groupCard(g, q, !!type)).join("")}</div>`
-        : `<div class="card">${A.ui.empty("search", `No matches for “${q}”`, "Check the spelling, or try a shorter word or part of a name.")}</div>`);
-      A.announce(total ? `${A.plural(total, "result")} for ${q}.` : "No matches.");
+      if (!total) {
+        show(`<div class="card">${A.ui.empty("search", `No matches for “${q}”`, "Check the spelling, or try a shorter word or part of a name.")}</div>`);
+        A.announce("No matches.");
+        return;
+      }
+      const bodyFor = key => data.groups.filter(g => (key ? g.type === key : g.total)).map(g => groupHtml(g, q, !!key)).join("");
+      const now = data.groups.some(g => g.type === type) ? type : "";
+      const tabs = A.ui.tabs ? `<div class="tabs-row">${A.ui.tabs({ id: "sr-tabs", label: "Result types", selected: now || "all", panel: "sr-results",
+        tabs: [{ key: "all", label: "All", count: total }].concat(data.groups.map(g => ({ key: g.type, label: g.label, count: g.total }))) })}</div>` : "";
+      show(`${tabs}<div class="search-results" id="sr-results"${tabs ? ` role="tabpanel" aria-labelledby="sr-tabs-${esc(now || "all")}"` : ""}>${bodyFor(now)}</div>`);
+      const list = el.querySelector && el.querySelector("#sr-tabs");
+      if (list) A.ui.bindTabs(list, key => {
+        history.replaceState(null, "", searchHref(q, key === "all" ? "" : key));
+        el.querySelector("#sr-results").innerHTML = bodyFor(key === "all" ? "" : key);
+      });
+      A.announce(`${A.plural(total, "result")} for ${q}.`);
     }
   };
 

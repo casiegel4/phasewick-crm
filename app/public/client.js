@@ -1153,6 +1153,7 @@
     && (!finClientOn() || !st.clientId || (st.clientId === "unassigned" ? p.client_id == null : String(p.client_id) === String(st.clientId)))
     && A.matches(st.q, p.title, p.agency, p.solicitation, p.vehicle);
   const moneyCell = v => (v ? esc(A.money(v)) : '<span class="muted">Not set</span>');
+  const finTab = () => { const h = String(location.hash || ""), i = h.indexOf("?"); return i < 0 ? "" : new URLSearchParams(h.slice(i + 1)).get("tab") || ""; };
   A.views.financial = {
     title: "Financials",
     render(el) {
@@ -1164,19 +1165,40 @@
         else if (st.clientId && st.clientId !== "unassigned" && !finClientLabel(st.clientId)) st.clientId = "";
       }
       const selectedLabel = byClient && st.clientId ? finClientLabel(st.clientId) : "";
+      // Contracts is the second tab of this page: #/financial?tab=contracts.
+      const onContracts = !!A.contractsPage && finTab() === "contracts";
+      const tabsHtml = A.contractsPage ? `<div class="tabs-row">${A.ui.tabs({ id: "fin-tabs", label: "Financials", selected: onContracts ? "contracts" : "forecast", panel: "fin-panel",
+        tabs: [{ key: "forecast", label: "Forecast" }, { key: "contracts", label: "Contracts", count: ((A.db && A.db.contracts) || []).length }] })}</div>` : "";
+      const bindFinTabs = () => {
+        const list = $("#fin-tabs", el);
+        if (list) A.ui.bindTabs(list, key => {
+          history.replaceState(null, "", key === "contracts" ? "#/financial?tab=contracts" : st.clientId ? `#/financial?clientId=${encodeURIComponent(st.clientId)}` : "#/financial");
+          this.render(el);
+          const tab = $(`#fin-tabs-${key}`, el);
+          if (tab) tab.focus();
+        });
+      };
+      if (onContracts) {
+        el.innerHTML = `<div class="page-head"><div><h1 id="fin-heading">Financials</h1><p>Contracts, their task orders and when each period ends</p></div></div>
+          ${readOnlyNote()}${tabsHtml}<div id="fin-panel" role="tabpanel" aria-labelledby="fin-tabs-contracts">${A.contractsPage()}</div>`;
+        bindFinTabs();
+        return;
+      }
       const headingText = selectedLabel ? `Financials · ${selectedLabel}` : "Financials";
       const periodSeg = `<div class="seg" role="group" aria-label="Breakdown period">${FIN_PERIODS.map(([k, lbl]) => `<button type="button" data-fperiod="${esc(k)}" aria-pressed="${esc(st.period === k)}">${esc(lbl)}</button>`).join("")}</div>`;
       const clientCtl = byClient ? `<div class="fin-head-controls"><label class="fin-client-ctl"><span class="sr-only">Client</span><select id="fin-client-select" aria-label="Client"><option value="">All clients</option>${(A.db.clients || []).map(c => `<option value="${esc(c.id)}"${String(st.clientId) === String(c.id) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="unassigned"${st.clientId === "unassigned" ? " selected" : ""}>Unassigned</option></select></label>${periodSeg}</div>` : periodSeg;
       el.innerHTML = `
-        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>Weighted dollars first, then every pursuit's value</p></div></div>
-        ${readOnlyNote()}
+        <div class="page-head"><div><h1 id="fin-heading">${esc(headingText)}</h1><p>Total contract value and weighted forecast</p></div></div>
+        ${readOnlyNote()}${tabsHtml}<div id="fin-panel"${tabsHtml ? ' role="tabpanel" aria-labelledby="fin-tabs-forecast"' : ""}>
         <div class="tiles fin-tiles" id="fin-tiles"></div>
+        <dl class="fin-split" id="fin-split"></dl>
         <details class="fin-how"><summary class="fin-how-sum">How these numbers work</summary><p class="small muted fin-note">${esc(FIN_RULE())}</p></details>
         <section class="card fin-breakdown" aria-labelledby="fin-brk-h">
-          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">${esc(VL())}, Target $ &amp; weighted by period</h2><span class="sub">US Federal FY runs Oct 1 – Sep 30 · placed by expected award date</span></div>
+          <header class="card-head"><div><h2 class="card-title" id="fin-brk-h">Value by period</h2><span class="sub">Federal fiscal year, Oct 1 to Sep 30, by expected award date</span></div>
             ${clientCtl}</header>
           <div id="fin-breakdown-body">${A.ui && A.ui.skeleton ? A.ui.skeleton("chart", { label: "Loading financial breakdown…" }) : '<p class="muted small">Loading breakdown…</p>'}</div>
         </section>
+        ${byClient ? '<div id="fin-by-client"></div>' : ""}
         <div class="toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search financial rows" placeholder="Search title, agency, number, vehicle" value="${esc(st.q)}"></div>
           ${filterChip("role", "Prime or sub", A.ROLES, st.role, "Prime and sub")}
@@ -1184,7 +1206,8 @@
           <button type="button" class="link-btn small" data-clear hidden>Clear filters</button>
           <span class="result-count" id="fin-count" aria-live="polite"></span>
         </div>
-        <div id="fin-results"></div>${byClient ? '<div id="fin-by-client"></div>' : ""}`;
+        <div id="fin-results"></div></div>`;
+      bindFinTabs();
       const toolbar = el.querySelector(".toolbar");
       const refreshAll = () => { this.results(el); this.loadBreakdown(el); if (byClient) this.loadByClient(el); };
       bindFilters(toolbar, st, refreshAll, { q: "", role: "", closed: false, period: st.period, clientId: st.clientId });
@@ -1232,19 +1255,16 @@
       if (!box.isConnected) return;
       const buckets = Array.isArray(data.buckets) ? data.buckets : [];
       if (!buckets.length) { box.innerHTML = `<p class="muted small">No pursuits in this view yet.</p>`; return; }
-      const chartHtml = A.charts ? A.charts.barChart({
-        title: `${VL()}, Target and weighted dollars by ${st.period === "fy" ? "fiscal year" : st.period}`,
-        series: [{ label: VL(), cls: "chart-bar-a" }, { label: "Target $", cls: "chart-bar-b" }, { label: "Weighted", cls: "chart-bar-c" }],
-        buckets: buckets.map(b => ({ label: b.label, values: [b.tcv, b.targetDollars, b.weighted || 0] })),
-        formatValue: A.fmtMoney
-      }) : "";
+      const top = Math.max(0, ...buckets.map(b => Number(b.tcv) || 0));
+      // The bar repeats the value column as a picture, so screen readers skip it.
+      const bar = b => `<td class="fin-bar-cell" aria-hidden="true"><span class="fin-bar"><span style="width:${esc(top ? Math.round(((Number(b.tcv) || 0) / top) * 1000) / 10 : 0)}%"></span></span></td>`;
       const tot = data.totals || { count: 0, tcv: 0, targetDollars: 0, weighted: 0, placeholders: 0, dueFallbacks: 0 };
       // Pursuits with no expected award date are placed by their response due date; say so, so nobody reads them as award quarters.
       const fallbackNote = tot.dueFallbacks ? `<p class="small muted fin-fallback-note">${esc(`${A.plural(tot.dueFallbacks, "pursuit")} ${tot.dueFallbacks === 1 ? "has" : "have"} no expected award date yet, so ${tot.dueFallbacks === 1 ? "it is" : "they are"} placed by response due date (marked *).`)}</p>` : "";
       const star = b => (b.dueFallbacks ? `<span title="${esc(`${A.plural(b.dueFallbacks, "pursuit")} placed by response due date`)}"> *</span>` : "");
-      box.innerHTML = `<div class="fin-brk-grid"><div class="fin-brk-chart">${chartHtml}</div><div><div class="table-wrap fin-brk-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Not valued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
-        buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th><td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
-        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>${fallbackNote}</div></div>`;
+      box.innerHTML = `<div class="table-wrap fin-brk-wrap"><table class="fin-brk-table fin-bars"><caption class="sr-only">${esc(VL())}, Target and weighted dollars by period</caption><thead><tr><th scope="col">Period</th><td class="fin-bar-cell" aria-hidden="true"></td><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th><th scope="col" class="num hide-sm">Not valued</th><th scope="col" class="num hide-sm">By due date</th></tr></thead><tbody>` +
+        buckets.map(b => `<tr><th scope="row">${esc(b.label)}${star(b)}</th>${bar(b)}<td class="num">${esc(A.fmtNum(b.count))}</td><td class="num">${esc(A.fmtMoney(b.tcv))}</td><td class="num">${esc(A.fmtMoney(b.targetDollars))}</td><td class="num">${esc(A.fmtMoney(b.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(b.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(b.dueFallbacks || 0))}</td></tr>`).join("") +
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="fin-bar-cell" aria-hidden="true"></td><td class="num">${esc(A.fmtNum(tot.count))}</td><td class="num">${esc(A.fmtMoney(tot.tcv))}</td><td class="num">${esc(A.fmtMoney(tot.targetDollars))}</td><td class="num">${esc(A.fmtMoney(tot.weighted || 0))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.placeholders))}</td><td class="num hide-sm">${esc(A.fmtNum(tot.dueFallbacks || 0))}</td></tr></tfoot></table></div>${fallbackNote}`;
     },
     async loadByClient(el) {
       const host = $("#fin-by-client", el);
@@ -1257,14 +1277,17 @@
       if (!host.isConnected || st.clientId) return;
       const rows = Array.isArray(data && data.clients) ? data.clients : [];
       if (!rows.length) { host.innerHTML = ""; return; }
+      const sumOf = k => Math.round(rows.reduce((n, r) => n + (Number(r[k]) || 0), 0) * 100) / 100;
+      // A client whose pursuits all have no counted value reads "Not valued", not $0.
+      const dollars = (r, n) => (r.count && r.placeholders === r.count ? "" : esc(A.fmtMoney(n || 0)));
       host.innerHTML = `<section class="card fin-by-client" aria-labelledby="fin-by-client-h">
-        <header class="card-head"><div><h2 class="card-title" id="fin-by-client-h">By client</h2></div></header>
-        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Count</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th></tr></thead><tbody>` +
+        <header class="card-head"><div><h2 class="card-title" id="fin-by-client-h">Financials by client</h2></div></header>
+        <div class="table-wrap"><table class="fin-brk-table"><caption class="sr-only">${esc(VL())} and Target dollars by client</caption><thead><tr><th scope="col">Client</th><th scope="col" class="num">Pursuits</th><th scope="col" class="num">${esc(VL())}</th><th scope="col" class="num">Target $</th><th scope="col" class="num">Weighted</th></tr></thead><tbody>` +
         rows.map(r => {
           const cid = r.clientId == null ? "unassigned" : String(r.clientId);
-          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${esc(A.fmtMoney(r.tcv))}</td><td class="num">${esc(A.fmtMoney(r.targetDollars))}</td><td class="num">${esc(A.fmtMoney(r.weighted || 0))}</td></tr>`;
+          return `<tr><th scope="row"><button type="button" class="link-btn" data-fin-client="${esc(cid)}">${esc(r.clientName)}</button></th><td class="num">${esc(A.fmtNum(r.count))}</td><td class="num">${dollars(r, r.tcv) || `<span class="muted">${esc(unvaluedWord())}</span>`}</td><td class="num">${dollars(r, r.targetDollars)}</td><td class="num">${dollars(r, r.weighted)}</td></tr>`;
         }).join("") +
-        `</tbody></table></div></section>`;
+        `</tbody><tfoot><tr class="fin-tot-row"><th scope="row">Total</th><td class="num">${esc(A.fmtNum(sumOf("count")))}</td><td class="num">${esc(A.fmtMoney(sumOf("tcv")))}</td><td class="num">${esc(A.fmtMoney(sumOf("targetDollars")))}</td><td class="num">${esc(A.fmtMoney(sumOf("weighted")))}</td></tr></tfoot></table></div></section>`;
     },
     results(el) {
       const st = S.financial;
@@ -1274,20 +1297,23 @@
       const sum = rows => rows.reduce((n, p) => n + p.valuation.value, 0);
       const sumTarget = rows => rows.reduce((n, p) => n + (Number(p.targetDollars) || 0), 0);
       el.querySelector("#fin-count").textContent = countLabel(list.length, all.length, "pursuit");
-      // FOR-28 F1: compact large dollars in tiles; full value on title / aria-label.
+      // Won pursuits count here whether or not closed ones are listed below.
+      const won = A.db.pursuits.filter(p => p.stage === "Won" && finMatches(p, Object.assign({}, st, { closed: true }))), wonValued = won.filter(p => !p.valuation.placeholder);
+      const total = sum(valued), target = Math.round(sumTarget(valued) * 100) / 100;
+      // The full amount shows where it fits; a narrow card shows the short one. The full value is always on title and aria-label.
       el.querySelector("#fin-tiles").innerHTML = [
-        { label: "Weighted total", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
-        { label: `Valued total (${VL()})`, money: finTileMoney(sum(valued)), hint: `${A.plural(valued.length, "pursuit")} with a value` },
-        { label: "Target $ total", money: finTileMoney(Math.round(sumTarget(valued) * 100) / 100), hint: `${VL()} × Target %` },
-        { label: "As prime", money: finTileMoney(sum(valued.filter(p => p.role === "Prime"))), hint: "total contract value" },
-        { label: "As sub", money: finTileMoney(sum(valued.filter(p => p.role === "Sub"))), hint: "our work-share value" },
-        { label: "Not valued", value: String(held), hint: "no value, IDIQ, GWAC or unfunded", title: "Pursuits with no value, or marked IDIQ, GWAC or unfunded" }
+        { label: `Total pipeline ${VL()}`, money: finTileMoney(total), hint: `${A.fmtNum(valued.length)} of ${A.plural(list.length, "pursuit")} valued` },
+        { label: "Weighted forecast", money: finTileMoney(Math.round(valued.reduce((n, p) => n + (Number(p.weightedValue) || 0), 0) * 100) / 100), hint: `${VL()} × Pwin × pGo` },
+        { label: "Awarded value", money: finTileMoney(sum(wonValued)), hint: won.length ? `${A.fmtNum(wonValued.length)} of ${A.plural(won.length, "won pursuit")} valued` : "No won pursuits" },
+        { label: "Target $ total", money: finTileMoney(target), hint: total ? `${A.fmtNum(Math.round((target / total) * 1000) / 10)}% of ${VL()}, from each Target %` : `${VL()} × Target %` }
       ].map(t => {
         if (t.money) {
-          return `<div class="tile${t.label === "Weighted total" ? " is-lead" : ""}"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}">${esc(t.money.short)}</div><div class="hint">${esc(t.hint)}</div></div>`;
+          return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.money.full)}" aria-label="${esc(`${t.label}: ${t.money.full}`)}"><span class="fin-full">${esc(t.money.full)}</span><span class="fin-short">${esc(t.money.short)}</span></div><div class="hint">${esc(t.hint)}</div></div>`;
         }
-        return `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value" title="${esc(t.title || t.label)}">${esc(t.value)}</div><div class="hint">${esc(t.hint)}</div></div>`;
+        return "";
       }).join("");
+      el.querySelector("#fin-split").innerHTML = [["As prime", A.money(sum(valued.filter(p => p.role === "Prime"))), "total contract value"], ["As sub", A.money(sum(valued.filter(p => p.role === "Sub"))), "our work-share value"], ["Not valued", A.fmtNum(held), "no value, IDIQ, GWAC or unfunded"]]
+        .map(([k, v, note]) => `<div><dt>${esc(k)}</dt><dd><strong>${esc(v)}</strong> <span class="muted">${esc(note)}</span></dd></div>`).join("");
       const box = el.querySelector("#fin-results");
       if (!list.length) { box.innerHTML = `<div class="card">${A.db.pursuits.length ? empty("filter", "No pursuits match", "Try clearing a filter or the search.") : empty("chart", "No pursuits yet", "Add a pursuit to give it a value.")}</div>`; return; }
       box.innerHTML = `<div class="table-wrap table-card"><table class="fin-table"><caption class="sr-only">Pursuit values, open pursuits first, highest value first. Select a title to open the pursuit.</caption><thead><tr><th scope="col">Pursuit</th><th scope="col" class="hide-sm">Stage</th><th scope="col">Role</th><th scope="col" class="hide-sm">Contract type</th><th scope="col" class="num hide-sm">Total contract value</th><th scope="col" class="num hide-sm">Our work share</th><th scope="col" class="num">Value used</th><th scope="col" class="num hide-sm">Target %</th><th scope="col" class="num">Target $</th><th scope="col" class="num hide-sm">Pwin</th><th scope="col" class="num">Weighted</th><th scope="col" class="hide-sm">Forecast date</th><th scope="col" class="act"><span class="sr-only">Actions</span></th></tr></thead><tbody>
@@ -2267,8 +2293,26 @@
     return { date: r.at, text: actSummary(r), by: who, avatar: A.initials(who.split("@")[0]), type: ACT_TYPE[r.action] || "other", label: a[0], tone: a[1],
       timeText: fmtStamp(r.at), href: rec ? recordHref(kind, r.entity_id) : dm ? "#/settings/datamodel" : perm ? "#/settings/permissions" : "", linkText: rec ? rec.title || rec.name || "Open record" : dm ? "Data model" : perm ? "Role permissions" : "", extraHtml: changesHTML(r.changes, r) };
   });
-  const actTable = rows => `<div class="table-wrap"><table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What changed</th></tr></thead><tbody>${rows.map(r => { const a = ACTIONS[r.action] || [r.action, ""]; return `<tr><td class="nowrap small">${esc(fmtStamp(r.at))}</td><td class="small">${esc(actorLabel(r))}${r.ip ? `<div class="line2">${esc(r.ip)}</div>` : ""}</td>
-          <td><span class="badge ${esc(a[1])}">${esc(a[0])}</span></td><td>${esc(actSummary(r))}${changesHTML(r.changes, r)}</td></tr>`; }).join("")}</tbody></table></div>`;
+  // What changed, as "Stage: old > new" chips. Long values and lists with no before and after stay under Details.
+  const fieldName = k => { const t = String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1).replace(/ [A-Z](?=[a-z])/g, x => x.toLowerCase()); };
+  const chipVal = v => { const t = typeof v === "boolean" ? (v ? "Yes" : "No") : fmtVal(v); return /^\d{4}-\d{2}-\d{2}$/.test(t) && A.fmtDate ? A.fmtDate(t) || t : t; };
+  const CHIP_MAX = 40;
+  const changeChips = r => {
+    const ch = r.entity === "custom_field" && /^field_/.test(r.action) ? fieldChanges(r) : r.action === "permission_edit" ? permChanges(r) : r.changes;
+    const diffs = Object.entries(ch || {}).filter(([, v]) => v && typeof v === "object" && "from" in v && "to" in v);
+    const all = diffs.length === Object.keys(ch || {}).length;
+    const short = diffs.map(([k, v]) => [r.action === "permission_edit" ? k : fieldName(k), chipVal(v.from), chipVal(v.to)]).filter(([, a, b]) => a.length <= CHIP_MAX && b.length <= CHIP_MAX);
+    const html = short.slice(0, 3).map(([k, a, b]) => `<span class="act-chg"><span class="act-chg-k">${esc(k)}</span><del><span class="sr-only">from </span>${esc(a)}</del>${icon("arrowRight")}<ins><span class="sr-only">to </span>${esc(b)}</ins></span>`).join("");
+    return { html: html ? `<div class="act-chgs">${html}</div>` : "", complete: all && diffs.length <= 3 && short.length === diffs.length };
+  };
+  const ACT_NOUN = { __proto__: null, followup: "Follow-up", response: "Respond-by", seed: "Sample data", saved_search: "Saved view", sam_search: "SAM.gov search" };
+  // The record by name while it still exists, otherwise what kind of thing it was.
+  const actRecord = r => {
+    const kind = ACT_KINDS[r.entity], rec = kind && r.entity_id ? A.get(kind, r.entity_id) : null, type = ACT_NOUN[r.entity] || fieldName(r.entity || "");
+    return rec ? `<a class="rec-link" href="${esc(recordHref(kind, r.entity_id))}">${esc(rec.title || rec.name || "Open record")}</a><div class="line2">${esc(type)}</div>` : `<span class="muted">${esc(type)}</span>`;
+  };
+  const actTable = rows => `<div class="table-wrap"><table class="act-table act-compact"><caption class="sr-only">Activity, newest first</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">What changed</th></tr></thead><tbody>${rows.map(r => { const a = ACTIONS[r.action] || [r.action, ""], chips = changeChips(r); return `<tr><td class="nowrap small">${esc(fmtStamp(r.at))}</td><td class="small"><div class="who"><span class="avatar" aria-hidden="true">${esc(A.initials(actorLabel(r).split("@")[0]))}</span><div class="who-t">${esc(actorLabel(r))}${r.ip ? `<div class="line2">${esc(r.ip)}</div>` : ""}</div></div></td>
+          <td><span class="badge ${esc(a[1])}">${esc(a[0])}</span></td><td>${actRecord(r)}</td><td>${esc(actSummary(r))}${chips.html}${chips.complete ? "" : changesHTML(r.changes, r)}</td></tr>`; }).join("")}</tbody></table></div>`;
   let actRows = [];
   A.views.activity = {
     title: "Activity log",
