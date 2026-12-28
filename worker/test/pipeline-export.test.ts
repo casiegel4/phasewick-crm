@@ -36,7 +36,7 @@ test("PDF: starts with %PDF, includes summary, table data and brand color", () =
   assert.ok(text.includes("Summary by stage"));
   assert.ok(text.includes("Proposal") && text.includes("Capture"));
   assert.ok(text.includes("Alpha") && text.includes("Agency A"));
-  assert.ok(text.includes("0.169 0.133 0.314"), "indigo brand fill");
+  assert.ok(text.includes("0.106 0.078 0.263"), "indigo brand fill");
   assert.ok(text.includes("Phasewick pipeline report"));
 });
 

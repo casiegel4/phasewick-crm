@@ -94,7 +94,7 @@ test("pointer: coarse raises every tap target to 44px", () => {
 
 test("print: light paper, no chrome, toasts or panel, tables and record pages flow in full", () => {
   const print = css.slice(printBlock.start, printBlock.end);
-  assert.match(print, /\[data-theme="dark"\] \{[^}]*color-scheme: light;[^}]*--surface: #ffffff;[^}]*--text: #1b2033;/);
+  assert.match(print, /\[data-theme="dark"\] \{[^}]*color-scheme: light;[^}]*--surface: #ffffff;[^}]*--text: #1b1443;/);
   for (const sel of [".rail", ".scrim", ".topbar", "#toasts", ".panel", "dialog.modal", ".rail-toggle", ".rec-actions", ".footer"]) assert.ok(print.includes(sel), `${sel} hidden in print`);
   assert.match(print, /display: none !important/);
   assert.match(print, /\.table-wrap \{ overflow: visible; \}/);

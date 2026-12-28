@@ -42,7 +42,7 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 
 | File | What it does |
 | --- | --- |
-| `iq-tokens.css` | IQ Sig design tokens: indigo brand scale, orange accent, surfaces, borders, text, status colors, radius, shadow and spacing, each with a light and a dark value. Maps the shared shell's color variables onto these tokens so every shared view picks up the IQ Sig palette. |
+| `iq-tokens.css` | IQ Sig design tokens: indigo and violet brand scale, orange accent, surfaces, borders, text, status colors, radius, shadow and spacing, each with a light and a dark value. Maps the shared shell's color variables onto these tokens so every shared view picks up the IQ Sig palette. |
 | `iq-shell.css` | IQ Sig app shell and navigation layout: the one-row top bar with its tabs and wide search, the All pages panel, the full-width page area and the page title line. |
 | `iq-components.css` | IQ Sig component styles: its own card, table, list, button, pill, empty state, meter, legend and chart classes (`iq-*`), plus an IQ Sig restyle of the shared cards, tiles, buttons, badges, tags, list tables and segmented controls. |
 | `iq-dashboard.css` | Layout for Home (`home.js`): the strip of numbers, the next six weeks side by side, and three columns that fill the window, with tablet and phone rules. |

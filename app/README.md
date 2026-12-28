@@ -125,13 +125,13 @@ The logo files are in `public/brand/` and are served without signing in, so the 
 
 | File | Use |
 |---|---|
-| `phasewick-mark.svg` | The mark: indigo tile, three phase rings, an orange wick. Sidebar, mobile header, sign-in and sign-out pages |
+| `phasewick-mark.svg` | The mark: three phase rings and an orange wick with a star, on an indigo tile. Top bar, sign-in and sign-out pages |
 | `phasewick-logo.svg`, `phasewick-logo-dark.svg` | Mark and wordmark for light or dark backgrounds |
 | `favicon.svg`, `favicon-32.png`, `favicon.ico` | Browser tab icons (the ICO is also served at `/favicon.ico`) |
 | `apple-touch-icon.png` (180 × 180), `icon-512.png` | Home-screen and large icons |
 | `og-card.png` (1200 × 630) | Link-preview image (`og:image`) |
 
-The SVGs are hand-written. The wordmark is Manrope (open font license) converted to outlines, so no fonts are needed to show it. After editing an SVG, regenerate the PNG and ICO files with `python3 scripts/render-brand-pngs.py`. It needs Google Chrome or Chromium (headless) and Python Pillow, and works offline. The sidebar and headers show the mark next to `APP_NAME`, so a renamed install keeps the mark with its own name.
+The SVGs are hand-written. The wordmark is Figtree Bold (open font license) converted to outlines, so no fonts are needed to show it. After editing an SVG, regenerate the PNG and ICO files with `python3 scripts/render-brand-pngs.py`. It needs Google Chrome or Chromium (headless) and Python Pillow, and works offline. The top bar shows the mark next to `APP_NAME`, so a renamed install keeps the mark with its own name.
 
 ## Roles
 

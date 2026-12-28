@@ -10,18 +10,18 @@
 body.iq-app h3 { color: var(--iq-ink-2); font-size: var(--iq-fs-small); line-height: 18px; letter-spacing: 0; text-transform: none; }
 body.iq-app :is(.gs-head, .gresults .kind, .group-label, .status-lbl, .form-sec legend, .pl-head, .pl-sep, .ask-ai-h, .rmf-col-head, .cmdk-head, .cmdk-kind, .why-table thead th) { letter-spacing: 0; text-transform: none; }
 
-/* Panels: white on the light gray page, a thin border and a small radius. Every block of a page sits in one. */
+/* Panels: white on the light gray page, a thin border, a 12px radius and a faint shadow. Every block of a page sits in one. */
 body.iq-app .card {
   background: var(--iq-surface);
   border: 1px solid var(--iq-line);
-  border-radius: var(--iq-r);
-  box-shadow: none;
+  border-radius: var(--iq-r-lg);
+  box-shadow: var(--iq-sh-1);
   padding: var(--iq-s-2);
 }
 body.iq-app .card-head { margin-bottom: 12px; }
 body.iq-app .card-head h2 { color: var(--iq-ink); font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 700; letter-spacing: 0; }
 body.iq-app .card-head .sub { color: var(--iq-ink-3); font-weight: 400; }
-body.iq-app .tile { padding: 12px var(--iq-s-2); background: var(--iq-surface); border: 1px solid var(--iq-line); border-radius: var(--iq-r); box-shadow: none; }
+body.iq-app .tile { padding: 12px var(--iq-s-2); background: var(--iq-surface); border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); box-shadow: var(--iq-sh-1); }
 body.iq-app:not(.iq-auth) #view .tile { justify-items: start; text-align: left; }
 body.iq-app .tile .value { font-weight: 700; }
 body.iq-app :is(a, button).tile:hover { border-color: var(--iq-control-line); }
@@ -38,7 +38,7 @@ body.iq-app:not(.iq-auth) #view .record-grid :is(.rec-main, .rec-right, .rec-pan
 /* A record's title: name, facts and buttons on one panel. */
 body.iq-app:not(.iq-auth) #view .rec-title .rec-name { font-size: var(--iq-fs-page); line-height: var(--iq-lh-page); font-weight: 700; letter-spacing: -.01em; }
 /* The Today list on Home is a panel. Its heading is the button that folds it. */
-body.iq-app:not(.iq-auth) #view .today { padding: var(--iq-s-1); border-color: var(--iq-line); border-radius: var(--iq-r); }
+body.iq-app:not(.iq-auth) #view .today { padding: var(--iq-s-1); border-color: var(--iq-line); border-radius: var(--iq-r-lg); }
 body.iq-app:not(.iq-auth) #view .today-title { font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); font-weight: 700; }
 body.iq-app:not(.iq-auth) #view .today-list { gap: 0; margin: 0; }
 body.iq-app:not(.iq-auth) #view .today-list > li + li { border-top: 1px solid var(--iq-line); }
@@ -48,7 +48,7 @@ body.iq-app:not(.iq-auth) #view .today-open { min-height: 40px; padding: 6px var
 body.iq-app :is(.set-tabs, .tabs-row) { margin-bottom: 12px; }
 body.iq-app .set-tabs a { min-height: 40px; }
 
-/* Buttons: one height and radius everywhere. Primary is indigo; .cta (the page's one key action) is orange;
+/* Buttons: one height and radius everywhere. Primary is violet; .cta (the page's one key action) is orange;
    ghost is the quiet secondary. */
 body.iq-app .btn {
   height: 36px;
@@ -71,7 +71,7 @@ body.iq-app .btn.ghost {
   box-shadow: none;
 }
 body.iq-app .btn.ghost:hover { background: var(--iq-action-soft); border-color: var(--iq-indigo-200); color: var(--iq-action); }
-/* Destructive buttons. They sit after the indigo rules and are more specific, so Delete, Discard, Restore backup and
+/* Destructive buttons. They sit after the violet rules and are more specific, so Delete, Discard, Restore backup and
    Reset MFA read as red, not as a normal primary button. .danger is solid red; .danger-ghost (Delete on preview panels,
    Turn off MFA) is red text with no box; .ghost.danger is a red outline. Disabled ones keep their color on hover. */
 body.iq-app .btn.danger { background: var(--iq-danger); border-color: var(--iq-danger); color: var(--iq-on-danger); }
@@ -90,13 +90,13 @@ body.iq-app .icon-btn.danger:hover:not(:disabled) { background: var(--iq-danger-
 body.iq-app .btn:focus-visible { outline: 2px solid var(--iq-ring) !important; outline-offset: 2px !important; box-shadow: none; }
 
 body.iq-app .badge,
-body.iq-app .tag { border-radius: var(--iq-pill); font-weight: 600; }
+body.iq-app .tag { padding: 4px 10px; border-radius: var(--iq-pill); line-height: 16px; font-weight: 600; }
 /* In tables, states are words with a dot, and dates are words: no filled pills repeated down a column. */
 body.iq-app .table-wrap :is(.tag, .badge, .due-pill) { padding: 0; border: 0; background: none; box-shadow: none; font-size: inherit; font-weight: 500; }
 body.iq-app .table-wrap :is(.tag, .badge):not(.b-red, .b-amber, .b-green, .ai) { color: var(--iq-ink); }
 body.iq-app .table-wrap .due-pill:is(.due-overdue, .due-urgent) { color: var(--iq-bad); font-weight: 600; }
 
-/* Forms: 40px controls, one border color, an indigo focus ring. */
+/* Forms: 40px controls, one border color, a violet focus ring. */
 body.iq-app .field label,
 body.iq-app .field > span:first-child { color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; }
 body.iq-app .field input:not([type="checkbox"]):not([type="radio"]),
@@ -119,7 +119,7 @@ body.iq-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textar
 /* Tables: a white panel with a tinted heading row, 44px rows, numbers right-aligned in tabular figures. The heading row
    sticks under the top bar, so the panel can't clip it; its own corners are rounded instead. */
 body.iq-app .table-wrap,
-body.iq-app .table-card { border: 1px solid var(--iq-line); border-radius: var(--iq-r); background: var(--iq-surface); box-shadow: none; }
+body.iq-app .table-card { border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); box-shadow: var(--iq-sh-1); }
 body.iq-app .table-wrap > table { border-collapse: separate; border-spacing: 0; }
 body.iq-app .card .table-wrap { border-radius: var(--iq-r-sm); }
 body.iq-app .table-wrap thead th {
@@ -134,8 +134,8 @@ body.iq-app .table-wrap thead th {
   text-transform: none;
   border-bottom: 1px solid var(--iq-line-strong);
 }
-body.iq-app .table-wrap thead tr:first-child th:first-child { border-top-left-radius: 7px; }
-body.iq-app .table-wrap thead tr:first-child th:last-child { border-top-right-radius: 7px; }
+body.iq-app .table-wrap thead tr:first-child th:first-child { border-top-left-radius: 11px; }
+body.iq-app .table-wrap thead tr:first-child th:last-child { border-top-right-radius: 11px; }
 /* Tablet widths: heading words stay whole, so no column shrinks to a letter or two, and the outer padding goes down. */
 @container view (min-width: 721px) and (max-width: 1100px) {
   body.iq-app .table-wrap:not([class~="rec-table"]) th { overflow-wrap: normal; }
@@ -227,8 +227,9 @@ body.iq-app.iq-auth .auth-submit { height: 40px; }
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--iq-line);
-  border-radius: var(--iq-r);
+  border-radius: var(--iq-r-lg);
   background: var(--iq-surface);
+  box-shadow: var(--iq-sh-1);
 }
 .iq-card-head {
   display: flex;

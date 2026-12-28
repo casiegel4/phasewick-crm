@@ -104,7 +104,9 @@ test("palette: the bar is deep indigo, panels are white and the page behind them
   assert.ok((n & 255) > ((n >> 16) & 255) && (n & 255) > ((n >> 8) & 255), "the band is blue-violet (indigo)");
   assert.equal(light["--iq-surface"], "#ffffff");
   assert.ok(lum(light["--iq-bg"]) > 0.85 && lum(light["--iq-bg"]) < 1, "the page is a light grey, so white panels stand out");
-  assert.ok(lum(light["--iq-action"]) < 0.05, "primary buttons are deep indigo");
+  assert.equal(light["--iq-band"], "#1b1443", "the guide's indigo");
+  assert.equal(light["--iq-action"], "#6338f0", "primary buttons are the guide's violet");
+  assert.equal(light["--iq-cta"], "#f95e08", "Create is the guide's orange");
 });
 
 test("palette: the rules use the tokens (All pages, primary and CTA buttons, Create, inputs)", () => {

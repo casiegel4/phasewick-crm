@@ -46,8 +46,8 @@ const PAIRS: [string, string, number][] = [
   ["--ok", "--surface", 4.5], ["--bad", "--surface", 4.5], ["--warn", "--surface", 4.5],
   ["--topbar-fg", "--topbar-bg", 4.5], ["--topbar-muted", "--topbar-bg", 4.5], ["--topbar-fg", "--topbar-hover", 4.5], ["--topbar-muted", "--topbar-hover", 4.5],
   ["--wm-a", "--topbar-bg", 4.5], ["--wm-b", "--topbar-bg", 2.5], ["--topbar-bg", "--topbar-muted", 4.5],
-  // "wick" is the logotype orange (#ef7b2b, 2.79:1 on white): logotypes are exempt from the text rule, so it only has a 2.5:1 floor
-  // Create button: indigo primary on the bar, in both themes (text 4.5:1, the button against the bar and the focus ring against the bar 3:1)
+  // "wick" is the logotype orange (#f95e08, 3.17:1 on white): logotypes are exempt from the text rule, so it only has a 2.5:1 floor
+  // Create button: violet primary on the bar, in both themes (text 4.5:1, the button against the bar and the focus ring against the bar 3:1)
   ["--on-primary", "--primary", 4.5], ["--on-primary", "--primary-hover", 4.5], ["--primary", "--topbar-bg", 3], ["--topbar-ring", "--topbar-bg", 3],
   ["--text", "--primary-soft", 4.5],
   ["--line-strong", "--surface", 1.5], ["--primary", "--bg", 4.5],
@@ -84,9 +84,9 @@ test("spec tokens exist: chrome sizes, radii, controls, shadows, motion and the 
   assert.equal(light["--rail-w"], "64px");
   assert.equal(light["--rail-w-open"], "232px");
   assert.equal(light["--topbar-h"], "52px");
-  assert.equal(light["--primary"], "#3a2f72", "the IQ Sig action indigo (--iq-indigo-700)");
-  assert.equal(light["--orange"], "#ef7b2b");
-  assert.equal(light["--orange-ink"], "#a8520a");
+  assert.equal(light["--primary"], "#6338f0", "the action violet (--iq-indigo-500)");
+  assert.equal(light["--orange"], "#f95e08");
+  assert.equal(light["--orange-ink"], "#a33a04");
   assert.equal(light["--topbar-bg"], "#ffffff", "light bar is white");
   assert.equal(block('[data-theme="dark"]')["--topbar-bg"], block('[data-theme="dark"]')["--surface"], "dark bar is the dark surface, no purple band");
   assert.equal(light["--topbar-line"], light["--line"]);
@@ -105,15 +105,15 @@ test("What's new text is drawn with the --wn-* tokens on an opaque --wn-bg, so n
   for (const t of [light, dark]) for (const k of ["--wn-bg", "--wn-ink", "--wn-link"]) assert.match(t[k] ?? "", /^#[0-9a-f]{6}$/i, k);
 });
 
-test("top bar: dark bar is not purple, the wordmark uses --wm-a and --wm-b on it, and the Create button is indigo, not orange", () => {
+test("top bar: dark bar is not purple, the wordmark uses --wm-a and --wm-b on it, and the Create button is violet, not orange", () => {
   const rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const [r, g, b] = rgb(hex(dark, "--topbar-bg"));
   assert.ok(!(b > r + 20 && b > g + 20 && r > 0x10 && b > 0x40 && r < g + 40 && g < b), "dark bar is not a purple/indigo band");
   assert.ok(b - r < 20, "dark bar is a neutral dark surface");
-  assert.equal(hex(light, "--wm-a"), "#4a3d9a");
-  assert.equal(hex(light, "--wm-b"), "#ef7b2b");
-  assert.equal(hex(dark, "--wm-a"), "#b0a6ee");
-  assert.equal(hex(dark, "--wm-b"), "#ff9a50");
+  assert.equal(hex(light, "--wm-a"), "#1b1443");
+  assert.equal(hex(light, "--wm-b"), "#f95e08");
+  assert.equal(hex(dark, "--wm-a"), "#ffffff");
+  assert.equal(hex(dark, "--wm-b"), "#ff7a2b");
   assert.doesNotMatch(css, /wm-[ab]-on-bar|--topbar-ink|var\(--topbar\)/, "old on-bar tokens are gone");
   assert.match(css, /^\.topbar :focus-visible \{ box-shadow: 0 0 0 2px var\(--topbar-bg\), 0 0 0 4px var\(--topbar-ring\); \}/m);
   assert.match(css, /^\.top-create \{[^}]*background: var\(--primary\); color: var\(--on-primary\); \}/m);

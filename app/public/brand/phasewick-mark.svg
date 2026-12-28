@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t">
   <title id="t">Phasewick</title>
-  <rect width="64" height="64" rx="15" fill="#2b2250"/>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#6f62b8" stroke-width="3" opacity="0.6"/>
-  <circle cx="32" cy="32" r="13.5" fill="none" stroke="#8b7fd6" stroke-width="3" opacity="0.8"/>
-  <circle cx="32" cy="32" r="7.5" fill="none" stroke="#c1b8f2" stroke-width="3"/>
-  <path d="M32 32V13" stroke="#efeaff" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="32" cy="11" r="3.3" fill="#ff8a3d"/>
-  <circle cx="32" cy="32" r="3.6" fill="#ff8a3d"/>
+  <rect width="64" height="64" rx="14" fill="#1b1443"/>
+  <g transform="translate(-14.157 -6.588) scale(0.09015)">
+    <path fill="#cfc6ff" d="M445 219A256 256 0 1 0 579 219Q550 226 541 245A223 223 0 1 1 483 245Q474 226 445 219Z"/>
+    <path fill="#8e70ff" d="M486 288A181 181 0 0 0 390 333L413 357A148 148 0 0 1 486 322ZM538 288A181 181 0 0 1 634 333L611 357A148 148 0 0 0 538 322ZM378 345A181 181 0 0 0 378 588L402 565A148 148 0 0 1 402 368ZM646 345A181 181 0 0 1 646 588L622 565A148 148 0 0 0 622 368ZM390 600A181 181 0 0 0 634 600L611 576A148 148 0 0 1 413 576Z"/>
+    <path fill="#a48bff" d="M486 363A106 106 0 1 0 538 363V399A73 73 0 1 1 486 399Z"/>
+    <path fill="#ff7a2b" d="M503.5 285H520.5V433A34 34 0 1 1 503.5 433ZM512 123Q526 182 584 196Q526 210 512 269Q498 210 440 196Q498 182 512 123Z"/>
+    <path fill="#ff9a1f" d="M512 166Q518 190 541 196Q518 202 512 225Q506 202 483 196Q506 190 512 166Z"/>
+  </g>
 </svg>

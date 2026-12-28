@@ -1,4 +1,5 @@
 // Worker-specific checks: the shim over a fake Durable Object storage, staged seeding, and Fastify parity of mini-fastify.
+import { statSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, PW, activity, login, openTestDb, setup, tryLogin } from "./helpers.js";
@@ -123,7 +124,7 @@ test("mini-fastify matches Fastify on body errors, cookies, headers, HEAD and 40
   assert.equal(head.headers["content-length"], css.headers["content-length"]);
   assert.equal((await app.inject({ method: "GET", url: "/styles.css", headers: { "if-none-match": css.headers.etag } })).statusCode, 304);
   const png = await app.inject({ method: "GET", url: "/brand/og-card.png" });
-  assert.equal(png.rawPayload.length, 189936);
+  assert.equal(png.rawPayload.length, statSync(new URL("../../app/public/brand/og-card.png", import.meta.url)).size);
 
   const html404 = await app.inject({ method: "GET", url: "/nope" });
   assert.equal(html404.statusCode, 404);

@@ -50,12 +50,12 @@ test("What's new shows the latest 3 entries, collapsed, with a Show all toggle a
   assert.ok(!items.some(i => i.text.includes("Our profile")));
 });
 
-test("brand colors: indigo primary, orange only as a highlight, lighter wordmark start, no generic blue", () => {
+test("brand colors: violet primary, orange only as a highlight, indigo wordmark start, no generic blue", () => {
   const css = read("styles.css");
-  assert.match(css, /--primary: #3a2f72; --primary-hover: #2b2250;/);
-  assert.match(css, /--wm-a: #4a3d9a; --wm-b: #ef7b2b;/);
+  assert.match(css, /--primary: #6338f0; --primary-hover: #5229d8;/);
+  assert.match(css, /--wm-a: #1b1443; --wm-b: #f95e08;/);
   assert.doesNotMatch(css, /brand-grad|background-clip/);
-  assert.match(css, /--orange: #ef7b2b;/);
+  assert.match(css, /--orange: #f95e08;/);
   assert.doesNotMatch(css, /#2c5cc5|#234db0|#7aa2f2/i);
   assert.match(css, /\.btn \{[^}]*color: var\(--on-primary\)/);
 });

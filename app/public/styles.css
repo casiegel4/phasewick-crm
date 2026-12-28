@@ -44,30 +44,30 @@
 :root {
   color-scheme: light;
   /* neutrals (cool gray, slightly indigo-tinted) */
-  --bg: #f4f5f9; --surface: #ffffff; --qr-bg: #ffffff; --surface-2: #f8f9fc; --surface-3: #eef0f6;
-  --line: #e1e4ee; --line-2: #eceff6; --line-strong: #c7cddd;
-  --text: #1b2033; --muted: #4f586f; --faint: #636c80;
-  /* Phasewick brand colors live here and in the dark block below: indigo is the one action color, orange is for small highlights only.
+  --bg: #f8f9fc; --surface: #ffffff; --qr-bg: #ffffff; --surface-2: #fafafd; --surface-3: #f0f1f7;
+  --line: #e5e7eb; --line-2: #eef0f4; --line-strong: #c9cdda;
+  --text: #1b1443; --muted: #4a4763; --faint: #5b6072;
+  /* Phasewick brand colors live here and in the dark block below: violet is the one action color, orange is for small highlights only.
      They are the same values as the IQ Sig tokens (src/brands/iqsig/public/iq-tokens.css), which point these names at
-     --iq-* on the signed-in app, so every page uses one indigo and one orange. */
-  --primary: #3a2f72; --primary-hover: #2b2250; --primary-soft: #efeaff; --on-primary: #ffffff;
-  --on-solid: #ffffff; --on-orange: #1b1033; --toast-bg: #1f2633; --toast-ink: #ffffff;
-  --link: #4a3d9a;
-  --orange: #ef7b2b; --orange-ink: #a8520a; --orange-soft: #fff1e3;
-  --wm-a: #4a3d9a; --wm-b: #ef7b2b;
+     --iq-* on the signed-in app, so every page uses one violet and one orange. */
+  --primary: #6338f0; --primary-hover: #5229d8; --primary-soft: #efeaff; --on-primary: #ffffff;
+  --on-solid: #ffffff; --on-orange: #1b1443; --toast-bg: #1f2633; --toast-ink: #ffffff;
+  --link: #5525d6;
+  --orange: #f95e08; --orange-ink: #a33a04; --orange-soft: #ffebdd;
+  --wm-a: #1b1443; --wm-b: #f95e08;
   /* chrome */
   /* the top bar is a light surface so the indigo logo mark and the wordmark read on it; ring is the focus mark drawn over the bar */
-  --topbar-bg: #ffffff; --topbar-fg: #1b2033; --topbar-muted: #4f586f; --topbar-line: #e1e4ee; --topbar-hover: #eef0f6; --topbar-ring: #4a3d9a;
-  --topbar-shadow: 0 1px 2px rgba(27, 32, 51, .06);
+  --topbar-bg: #ffffff; --topbar-fg: #1b1443; --topbar-muted: #4a4763; --topbar-line: #e5e7eb; --topbar-hover: #f0f1f7; --topbar-ring: #6338f0;
+  --topbar-shadow: 0 1px 2px rgba(27, 20, 67, .06);
   --rail: #ffffff; --rail-w: 64px; --rail-w-open: 232px; --topbar-h: 52px;
   /* status (dot color / soft bg / text) */
-  --ok: #1d7a51; --ok-soft: #e1f3ea;
-  --info: #2765a8; --info-soft: #e3effa;
-  --warn: #8a5a00; --warn-soft: #fdf3dc; --warn-dot: #d99a00;
-  --bad: #b93434; --bad-soft: #fbe9e9;
-  --neutral: #6b7488; --neutral-soft: #eef0f4;
+  --ok: #166534; --ok-soft: #dcfce7;
+  --info: #1d4ed8; --info-soft: #dbeafe;
+  --warn: #92400e; --warn-soft: #fef3c7; --warn-dot: #d99a00;
+  --bad: #b91c1c; --bad-soft: #fee2e2;
+  --neutral: #64708a; --neutral-soft: #eff1f6;
   /* chart palette */
-  --c1: #3a2f72; --c2: #3f8fd2; --c3: #6a7fd9; --c4: #c8660f; --c5: #1d7a51; --c6: #8a93a5; --c7: #b93434; --c8: #5d45b8; --c-plan: #c9c1f4;
+  --c1: #4a27c9; --c2: #3f8fd2; --c3: #6a7fd9; --c4: #c8660f; --c5: #166534; --c6: #8a93a5; --c7: #b91c1c; --c8: #7a55f2; --c-plan: #d6cbfd;
   /* spacing, 4px grid */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
   /* radius */
@@ -75,36 +75,36 @@
   /* control heights */
   --ctl: 36px; --ctl-sm: 30px; --ctl-lg: 44px;
   /* shadows (low, soft, no colored glow) */
-  --sh-1: 0 1px 2px rgba(20, 24, 45, .06);
-  --sh-2: 0 2px 6px rgba(20, 24, 45, .08), 0 1px 2px rgba(20, 24, 45, .05);
-  --sh-3: 0 8px 24px rgba(20, 24, 45, .14);
-  --sh-4: -8px 0 32px rgba(20, 24, 45, .18);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #4a3d9a;
-  --focus-ring: #4a3d9a;
+  --sh-1: 0 1px 2px rgba(27, 20, 67, .06);
+  --sh-2: 0 2px 6px rgba(27, 20, 67, .08), 0 1px 2px rgba(27, 20, 67, .05);
+  --sh-3: 0 8px 24px rgba(27, 20, 67, .14);
+  --sh-4: -8px 0 32px rgba(27, 20, 67, .18);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #6338f0;
+  --focus-ring: #6338f0;
   /* What's new banner: an opaque tint and the text colors that sit on it (AA 4.5:1, checked in tokens.test.ts) */
-  --wn-bg: #f5f4fb; --wn-ink: #1b2033; --wn-link: #3a2f72;
+  --wn-bg: #f7f5ff; --wn-ink: #1b1443; --wn-link: #5525d6;
   /* motion */
   --t-fast: 120ms; --t-med: 200ms; --ease: cubic-bezier(.2, 0, 0, 1);
   /* overlay scrollbar thumb (transparent until .is-scrolling) */
   --sb-thumb: color-mix(in srgb, var(--muted) 55%, transparent);
   --sb-thumb-strong: color-mix(in srgb, var(--muted) 75%, transparent);
   /* type scale (size / line height); weights are set where used */
-  /* the same scale as the IQ Sig tokens (--iq-fs-*): page 22, record/panel title 18, card 16, body 14, table 13, meta and label 12, KPI 26 */
+  /* the same scale as the IQ Sig tokens (--iq-fs-*): page 22, record/panel title 18, card 15, body 14, table 13, meta and label 12, KPI 28 */
   --fs-page: 22px; --lh-page: 28px;
   --fs-record: 18px; --lh-record: 24px;
-  --fs-card: 16px; --lh-card: 24px;
+  --fs-card: 15px; --lh-card: 22px;
   --fs-body: 14px; --lh-body: 20px;
   --fs-table: 13px; --lh-table: 20px;
   --fs-meta: 12px; --lh-meta: 16px;
   --fs-label: 12px; --lh-label: 16px;
-  --fs-kpi: 26px; --lh-kpi: 32px;
-  /* pipeline funnel: one indigo ramp, darkest for the first stage, with the number color that reads on each step (AA 4.5:1) */
-  --funnel-1: #3a2f72; --funnel-2: #4f42a3; --funnel-3: #6656c4; --funnel-4: #8073d6; --funnel-5: #9d90e6; --funnel-6: #bdb3f0;
-  --on-funnel-1: #ffffff; --on-funnel-2: #ffffff; --on-funnel-3: #ffffff; --on-funnel-4: #1b1033; --on-funnel-5: #1b1033; --on-funnel-6: #1b1033;
+  --fs-kpi: 28px; --lh-kpi: 34px;
+  /* pipeline funnel: one violet ramp, darkest for the first stage, with the number color that reads on each step (AA 4.5:1) */
+  --funnel-1: #4a27c9; --funnel-2: #6338f0; --funnel-3: #7a55f2; --funnel-4: #9b80f7; --funnel-5: #b9a6fa; --funnel-6: #d6cbfd;
+  --on-funnel-1: #ffffff; --on-funnel-2: #ffffff; --on-funnel-3: #ffffff; --on-funnel-4: #1b1443; --on-funnel-5: #1b1443; --on-funnel-6: #1b1443;
   /* legacy aliases */
-  --brand: #2b2250; --brand-ink: #ffffff; --accent: var(--orange-ink); --accent-soft: var(--orange-soft);
+  --brand: #1b1443; --brand-ink: #ffffff; --accent: var(--orange-ink); --accent-soft: var(--orange-soft);
   --green: var(--ok); --green-soft: var(--ok-soft); --red: var(--bad); --red-soft: var(--bad-soft);
-  --amber: var(--warn); --amber-soft: var(--warn-soft); --purple: #5d45b8; --purple-soft: #eeeafb; --gray-soft: var(--neutral-soft);
+  --amber: var(--warn); --amber-soft: var(--warn-soft); --purple: #5525d6; --purple-soft: #efeaff; --gray-soft: var(--neutral-soft);
   --radius-xs: var(--r-1); --radius-sm: var(--r-2); --radius: var(--r-2); --radius-lg: var(--r-3);
   --shadow-xs: var(--sh-1); --shadow: var(--sh-1); --shadow-hover: var(--sh-2); --shadow-lg: var(--sh-3);
   --side: var(--rail-w-open);
@@ -113,28 +113,28 @@
   color-scheme: dark;
   --bg: #0f141c; --surface: #171d27; --surface-2: #1b2230; --surface-3: #232b3a;
   --text: #e7ebf2; --muted: #a7b0c1; --faint: #8d97aa; --line: #2a3242; --line-2: #222a38; --line-strong: #39435a;
-  --primary: #a99cf0; --primary-hover: #c4baf7; --primary-soft: #2a2540; --on-primary: #1b1033;
+  --primary: #a48bff; --primary-hover: #bba8ff; --primary-soft: #2d2550; --on-primary: #1b1443;
   --on-solid: #0f141c; --toast-bg: #e7ebf2; --toast-ink: #18202f;
-  --link: #b3a8f3;
-  --orange: #ff9a50; --orange-ink: #ff9a50; --orange-soft: #3a2a18;
-  --wm-a: #b0a6ee; --wm-b: #ff9a50;
-  --topbar-bg: #171d27; --topbar-fg: #e7ebf2; --topbar-muted: #a7b0c1; --topbar-line: #2a3242; --topbar-hover: #232b3a; --topbar-ring: #a99cf0;
+  --link: #b6a4ff;
+  --orange: #ff7a2b; --orange-ink: #ffb07d; --orange-soft: #3f2413;
+  --wm-a: #ffffff; --wm-b: #ff7a2b;
+  --topbar-bg: #171d27; --topbar-fg: #e7ebf2; --topbar-muted: #a7b0c1; --topbar-line: #2a3242; --topbar-hover: #232b3a; --topbar-ring: #a48bff;
   --topbar-shadow: 0 1px 2px rgba(0, 0, 0, .3);
   --rail: #171d27;
   --ok: #5fcf98; --ok-soft: #173528; --info: #6db3f2; --info-soft: #16293d;
   --warn: #f0c060; --warn-soft: #3a2f15; --warn-dot: #f0c060;
   --bad: #f08a8a; --bad-soft: #3d1d20; --neutral: #98a2b6; --neutral-soft: #262e3c;
-  --c1: #a99cf0; --c2: #58b4f0; --c3: #a3b0f5; --c4: #f0a050; --c5: #5fcf98; --c6: #8d97aa; --c7: #f08a8a; --c8: #b0a0f5; --c-plan: #463d84;
+  --c1: #c4b5ff; --c2: #58b4f0; --c3: #a3b0f5; --c4: #f0a050; --c5: #5fcf98; --c6: #8d97aa; --c7: #f08a8a; --c8: #b0a0f5; --c-plan: #472ba0;
   --sh-1: 0 1px 2px rgba(0, 0, 0, .3);
   --sh-2: 0 2px 4px rgba(0, 0, 0, .3), 0 6px 16px rgba(0, 0, 0, .3);
   --sh-3: 0 18px 50px rgba(0, 0, 0, .55);
   --sh-4: -8px 0 32px rgba(0, 0, 0, .55);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #a99cf0;
-  --focus-ring: #a99cf0;
-  --funnel-1: #a99cf0; --funnel-2: #9587e8; --funnel-3: #8473de; --funnel-4: #6656bf; --funnel-5: #54489f; --funnel-6: #443b7c;
-  --on-funnel-1: #1b1033; --on-funnel-2: #1b1033; --on-funnel-3: #1b1033; --on-funnel-4: #ffffff; --on-funnel-5: #ffffff; --on-funnel-6: #ffffff;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px #a48bff;
+  --focus-ring: #a48bff;
+  --funnel-1: #c4b5ff; --funnel-2: #a48bff; --funnel-3: #8a6bfa; --funnel-4: #7450e8; --funnel-5: #5d3bcb; --funnel-6: #472ba0;
+  --on-funnel-1: #1b1443; --on-funnel-2: #1b1443; --on-funnel-3: #1b1443; --on-funnel-4: #ffffff; --on-funnel-5: #ffffff; --on-funnel-6: #ffffff;
   --wn-bg: #20203c; --wn-ink: #e7ebf2; --wn-link: #c0b7f6;
-  --brand: #5a4da3; --purple: #b0a0f5; --purple-soft: #2a2546;
+  --brand: #6338f0; --purple: #b6a4ff; --purple-soft: #2d2550;
   --sb-thumb: color-mix(in srgb, #ffffff 22%, transparent);
   --sb-thumb-strong: color-mix(in srgb, #ffffff 36%, transparent);
 }
@@ -1643,14 +1643,14 @@ th.cf-col { white-space: normal; overflow-wrap: anywhere; }
   /* a dark theme still prints on white */
   [data-theme="dark"] {
     color-scheme: light;
-    --bg: #ffffff; --surface: #ffffff; --surface-2: #f8f9fc; --surface-3: #eef0f6;
-    --line: #e1e4ee; --line-2: #eceff6; --line-strong: #c7cddd;
-    --text: #1b2033; --muted: #4f586f; --faint: #636c80;
-    --primary: #3a2f72; --primary-soft: #efeaff; --link: #4a3d9a;
-    --orange-ink: #a8520a; --orange-soft: #fff1e3;
-    --ok: #1d7a51; --ok-soft: #e1f3ea; --info: #2765a8; --info-soft: #e3effa;
-    --warn: #8a5a00; --warn-soft: #fdf3dc; --bad: #b93434; --bad-soft: #fbe9e9;
-    --neutral: #6b7488; --neutral-soft: #eef0f4; --purple: #5d45b8; --purple-soft: #eeeafb;
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #fafafd; --surface-3: #f0f1f7;
+    --line: #e5e7eb; --line-2: #eef0f4; --line-strong: #c9cdda;
+    --text: #1b1443; --muted: #4a4763; --faint: #5b6072;
+    --primary: #6338f0; --primary-soft: #efeaff; --link: #5525d6;
+    --orange-ink: #a33a04; --orange-soft: #ffebdd;
+    --ok: #166534; --ok-soft: #dcfce7; --info: #1d4ed8; --info-soft: #dbeafe;
+    --warn: #92400e; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2;
+    --neutral: #64708a; --neutral-soft: #eff1f6; --purple: #5525d6; --purple-soft: #efeaff;
   }
   .rail, .scrim, .topbar, .rail-toggle, .page-head .actions, .footer, #toasts, .panel, .skip, dialog.modal, .toolbar, .tabs-row .seg,
   .rec-actions, .rec-back, .tl-toolbar, .prop-copy, .bcard-actions, .card-open::after,

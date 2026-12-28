@@ -32,7 +32,7 @@ function htmlShell(title: string, lines: string[]): string {
 }
 const p = (html: string, style = "") => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5;${style}">${html}</p>`;
 /** Button color: Phasewick indigo. */
-const BRAND_ACCENT = "#3b3fb6";
+const BRAND_ACCENT = "#6338f0";
 const button = (href: string, label: string, accent: string) =>
   `<p style="margin:20px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:${accent};color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px;">${escapeHtml(label)}</a></p>`;
 

@@ -210,9 +210,9 @@ export function buildPipelinePdf(rows: PipelineExportRow[], stageOrder: string[]
     const val = r.placeholder ? "$1 placeholder" : money(r.value);
     lines.push(`  ${r.title} | ${r.agency} | ${r.stage} | ${r.role} | ${r.due || "—"} | ${val} | ${r.owner}`);
   }
-  // Brand indigo #2b2250 → 0.169 0.133 0.314
-  const brand = "0.169 0.133 0.314 rg";
-  const accent = "0.93 0.45 0.12 rg"; // restrained orange
+  // Brand indigo #1b1443 → 0.106 0.078 0.263
+  const brand = "0.106 0.078 0.263 rg";
+  const accent = "0.64 0.23 0.02 rg"; // the dark orange used for text, #a33a04
   const content: string[] = ["BT", "/F1 16 Tf", brand, "50 760 Td", `(${pdfEsc(title)}) Tj`, "0 -18 Td", "/F1 10 Tf", "0 0 0 rg"];
   let yBudget = 720;
   for (let i = 1; i < lines.length; i++) {

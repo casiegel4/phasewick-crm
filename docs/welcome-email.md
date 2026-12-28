@@ -91,7 +91,7 @@ isolate and passes them to `buildApp` as `extra.loadAssets`; `worker/src/welcome
 
 The email (`app/src/welcome-email.ts` / `welcome-email-template.ts`) has subject "Welcome to Phasewick", From name
 "Phasewick", attachments `Phasewick-Guide.pdf` plus an inline `cid:phasewick-mark`, the wordmark "Phase"/"wick" in
-`#4a3d9a`/`#ef7b2b`, and the "Your next follow-up, first." tagline used on the Phasewick login page.
+`#1b1443`/`#f95e08`, and the "Your next follow-up, first." tagline used on the Phasewick login page.
 
 | Var | iqsig | Effect |
 | --- | --- | --- |
