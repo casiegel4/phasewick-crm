@@ -62,7 +62,7 @@ test("pipelineFunnel: renders centered tapered SVG funnel, conversion %, closed 
   assert.ok(html.includes('class="funnel-closed-strip"'));
   assert.ok(html.includes("funnel-outcome-ok") && html.includes("funnel-outcome-bad"));
   assert.ok(html.includes("<strong>Win rate</strong> 75%"), "win rate derived from Won / (Won + Lost)");
-  assert.ok(html.includes('<table class="sr-only">'));
+  assert.ok(html.includes('<div class="sr-only"><table>'));
   assert.ok(!/NaN|Infinity|https?:\/\/|onclick=/i.test(html));
 
   const empty = charts.pipelineFunnel({ stages: [] });

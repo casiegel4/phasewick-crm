@@ -1,7 +1,7 @@
 // Prompt 5: the small "Ask AI" box (public/ai-assistant.js). Runs the real script in a node vm against the tiny fake DOM in
 // fake-dom.ts with a fake window.App: the box renders only for allowed roles with the flag on, Ask sends one standalone
 // question (no history), the answer and its record links go in through textContent, AI-not-set-up and rate limit show
-// friendly messages, clearing the field clears the answer, and the top-bar button opens the same box for the pipeline.
+// friendly messages, the field empties once a question is sent, and the top-bar button opens the same box for the pipeline.
 // Made-up data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -110,17 +110,22 @@ test("Ask sends one standalone question with the record context and shows the an
   assert.equal(box.querySelectorAll(".ask-ai-answer").length, 1);
 });
 
-test("clearing the field clears the answer", async () => {
+test("the field empties once a question is sent, and the question stays above its answer", async () => {
   const r = rig();
   const box = r.mount("pursuit", "o1");
   await r.askIn(box, "Summarize");
-  assert.equal((box.querySelector("[data-ai-answer]") as El).hidden, false);
   const input = box.querySelector("[data-ai-input]") as El;
-  input.value = "";
+  assert.equal(input.value, "");
+  assert.equal(box.querySelector("[data-ai-q]")!.textContent, "Summarize");
   dispatch(input, new FakeEvent("input"));
-  assert.equal((box.querySelector("[data-ai-answer]") as El).hidden, true);
-  assert.equal(box.querySelector("[data-ai-answer]")!.textContent, "");
-  assert.equal((box.querySelector("[data-ai-sources]") as El).hidden, true);
+  assert.equal((box.querySelector("[data-ai-answer]") as El).hidden, false, "an empty field leaves the answer up");
+});
+
+test("a question that fails goes back in the field", async () => {
+  const r = rig({ reply: { ok: false, status: 429, message: "Slow down" } as Reply });
+  const box = r.mount("pursuit", "o1");
+  await r.askIn(box, "Summarize");
+  assert.equal((box.querySelector("[data-ai-input]") as El).value, "Summarize");
 });
 
 test("an empty question asks nothing and says so", async () => {

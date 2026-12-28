@@ -1,7 +1,7 @@
 /* "Ask AI" box: a small helper panel on client, pursuit, partner and contact pages, plus a top-bar button that opens
    the same box for questions about the whole visible pipeline. One text field and an Ask button; one plain-text answer
    with short numbered links to the records it used. Each question stands alone: no chats, history, memory or model
-   picker, and clearing the field clears the answer. Gated on bootstrap.aiAssistant and the Admin/Editor/Manager role;
+   picker. The field empties once a question is sent; the question stays above its answer, and the next one replaces both. Gated on bootstrap.aiAssistant and the Admin/Editor/Manager role;
    the server checks the same role and only reads records the user can already see.
    CSP: script-src 'self'; no inline handlers, and every answer and label goes through textContent. */
 (function () {
@@ -120,15 +120,16 @@
     const context = type === "pipeline" ? { type: "pipeline" } : { type, id: type === "client" ? Number(box.dataset.aiId) : box.dataset.aiId };
     const asked = box.querySelector("[data-ai-q]");
     if (asked) { asked.textContent = q; asked.hidden = false; }
+    input.value = "";
     setBusy(box, true);
     showMessage(box, "Looking at the records…", "muted");
     try {
       const res = await A.api("POST", "/api/ai/ask", { question: q, context });
-      // The field may have been cleared while waiting: a cleared box stays clear.
-      if (input && !String(input.value || "").trim()) { clear(box); return; }
       showMessage(box, "", "");
       showAnswer(box, res || {});
     } catch (err) {
+      // Nothing was answered, so give the question back to send again, unless something new was typed meanwhile.
+      if (!String(input.value || "").trim()) input.value = q;
       const code = err && (err.code || (err.data && err.data.code));
       const status = err && err.status;
       const text = (A.ui && A.ui.errorText ? A.ui.errorText(err) : (err && err.message)) || "";
@@ -150,12 +151,6 @@
     if (!form) return;
     e.preventDefault();
     ask(form.closest("[data-ai-box]"));
-  });
-  document.addEventListener("input", e => {
-    const input = e.target && e.target.closest ? e.target.closest("[data-ai-input]") : null;
-    if (!input) return;
-    const box = input.closest("[data-ai-box]");
-    if (box && !String(input.value || "").trim()) clear(box);
   });
 
   // ---------- top-bar button: the same box for the whole visible pipeline ----------
@@ -249,4 +244,6 @@
   });
 
   A.aiAssistant = { enabled, boxHtml, syncTopButton, open, close, isOpen: () => !!pop };
+  // This script loads last, so the first data refresh can finish before it: add the button now if that has happened.
+  if (A.user && A.db) syncTopButton();
 })();

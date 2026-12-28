@@ -105,9 +105,9 @@
       ? `<div class="chart-legend" aria-hidden="true">${series.map((s, i) => `<span class="chart-leg-item"><span class="chart-swatch ${esc(s.cls || (i === 0 ? "chart-bar-a" : "chart-bar-b"))}"></span>${esc(s.label)}</span>`).join("")}</div>`
       : "";
 
-    const srTable = `<table class="sr-only"><caption>${esc(title)}</caption><thead><tr><th scope="col">Period</th>${series.map(s => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead><tbody>` +
+    const srTable = `<div class="sr-only"><table><caption>${esc(title)}</caption><thead><tr><th scope="col">Period</th>${series.map(s => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead><tbody>` +
       buckets.map(b => `<tr><th scope="row">${esc(b.label)}</th>${series.map((_, i) => `<td>${esc(formatValue((b.values || [])[i] || 0))}</td>`).join("")}</tr>`).join("") +
-      `</tbody></table>`;
+      `</tbody></table></div>`;
 
     return `<figure class="chart-fig${compact ? " is-compact" : ""}">` +
       `${legend}` +
@@ -156,9 +156,9 @@
 
     const summary = items.map(it => `${it.label}: ${formatValue(it.value || 0)}`).join("; ");
     const aria = String((opts && opts.ariaLabel) || `${title}. ${summary}`);
-    const srTable = `<table class="sr-only"><caption>${esc(title)}</caption><thead><tr><th scope="col">Category</th><th scope="col">${esc(valueLabel)}</th></tr></thead><tbody>` +
+    const srTable = `<div class="sr-only"><table><caption>${esc(title)}</caption><thead><tr><th scope="col">Category</th><th scope="col">${esc(valueLabel)}</th></tr></thead><tbody>` +
       items.map(it => `<tr><th scope="row">${esc(it.label)}</th><td>${esc(formatValue(it.value || 0))}${it.secondary ? ` (${esc(it.secondary)})` : ""}</td></tr>`).join("") +
-      `</tbody></table>`;
+      `</tbody></table></div>`;
 
     return `<figure class="chart-fig is-compact"><div class="chart-scroll">` +
       `<svg class="chart-svg" viewBox="${esc(`0 0 ${W} ${H}`)}" width="${esc(W)}" height="${esc(H)}" role="img" aria-label="${esc(aria)}">` +
@@ -293,13 +293,13 @@
 
     const summary = rows.map(s => `${s.stage}: ${fmtNum(s.count || 0)} (${formatValue(s.value || 0)})`).join("; ");
     const aria = String((opts && opts.ariaLabel) || `${title}. ${summary}`);
-    const srTable = `<table class="sr-only"><caption>${esc(title)}</caption><thead><tr><th scope="col">Stage</th><th scope="col">Pursuits</th><th scope="col">Value</th><th scope="col">Share</th></tr></thead><tbody>` +
+    const srTable = `<div class="sr-only"><table><caption>${esc(title)}</caption><thead><tr><th scope="col">Stage</th><th scope="col">Pursuits</th><th scope="col">Value</th><th scope="col">Share</th></tr></thead><tbody>` +
       allStages.map(s => {
         const count = Math.max(0, Number(s.count) || 0);
         const share = s.open !== false && openTotal > 0 ? `${Math.round((count / openTotal) * 100)}%` : "Closed";
         return `<tr><th scope="row">${esc(s.stage)}</th><td>${esc(fmtNum(count))}</td><td>${esc(formatValue(s.value || 0))}</td><td>${esc(share)}</td></tr>`;
       }).join("") +
-      `</tbody></table>`;
+      `</tbody></table></div>`;
 
     return `<figure class="chart-fig funnel-fig${compact ? " is-compact" : ""}"><div class="chart-scroll">` +
       `<svg class="chart-svg funnel-svg" viewBox="${esc(`0 0 ${W} ${H}`)}" width="${esc(W)}" height="${esc(H)}" role="img" aria-label="${esc(aria)}">` +
@@ -492,11 +492,15 @@
     const today = o.todayMs >= o.scale.minMs && o.todayMs <= o.scale.maxMs ? o.scale.pct(o.todayMs) : null;
     const line = t => `<span class="${esc(`gt-line${t.year ? " is-year" : ""}`)}" style="left:${esc(t.left)}%"></span>`;
     const head = `<div class="gt-head" aria-hidden="true"><span class="gt-h">${esc(o.label)}</span><span class="gt-h gt-h-meta">${esc(o.meta || "")}</span><span class="gt-ticks">${
-      o.scale.ticks.map((t, i) => `<span class="${esc(`gt-tick${t.year ? " is-year" : ""}${i % 2 ? " is-odd" : ""}${!t.year && o.scale.ticks[i + 1] && o.scale.ticks[i + 1].year ? " is-pre" : ""}${t.left > 97 ? " is-end" : ""}`)}" style="left:${esc(t.left)}%">${esc(t.label)}</span>`).join("")}</span></div>`;
-    const groups = o.groups.map(g => `<section class="gt-group"${g.name ? ` aria-label="${esc(g.name)}"` : ""}>${g.name ? `<h3 class="gt-group-h">${esc(g.name)}<span class="gt-group-n">${esc(g.note || "")}</span></h3>` : ""}${
-      g.rows.map(x => `<div class="${esc(`gt-row${x.cls ? ` ${x.cls}` : ""}`)}"><div class="gt-name">${x.labelHtml}</div><div class="gt-meta">${x.metaHtml || ""}</div><div class="gt-track">${x.trackHtml}</div></div>`).join("")}</section>`).join("");
+      o.scale.ticks.map((t, i) => `<span class="${esc(`gt-tick${t.year ? " is-year" : ""}${i % 2 ? " is-odd" : ""}${!t.year && o.scale.ticks[i + 1] && o.scale.ticks[i + 1].year ? " is-pre" : ""}${t.left > 97 ? " is-end" : ""}${today !== null && !t.year && t.left > today - 5 && t.left < today + 3.5 ? " is-near" : ""}`)}" style="left:${esc(t.left)}%">${esc(t.label)}</span>`).join("")}${today === null ? "" : `<span class="${esc(`gt-today-lbl${today > 95 ? " is-end" : ""}`)}" style="left:${esc(today)}%">Today</span>`}</span></div>`;
+    // A group with a fold key gets a heading that opens and closes its rows; the page handles the click.
+    const heading = g => !g.name ? "" : g.fold
+      ? `<h3 class="gt-group-h"><button type="button" class="gt-fold" data-gt-fold="${esc(g.fold)}" aria-expanded="${esc(String(!g.closed))}">${o.foldIcon || ""}<span class="gt-group-t">${esc(g.name)}</span><span class="gt-group-n">${esc(g.note || "")}</span></button></h3>`
+      : `<h3 class="gt-group-h">${esc(g.name)}<span class="gt-group-n">${esc(g.note || "")}</span></h3>`;
+    const groups = o.groups.map(g => `<section class="gt-group"${g.name ? ` aria-label="${esc(g.name)}"` : ""}>${heading(g)}<div class="gt-rows"${g.closed ? " hidden" : ""}>${
+      g.rows.map(x => `<div class="${esc(`gt-row${x.cls ? ` ${x.cls}` : ""}`)}"><div class="gt-name">${x.labelHtml}</div><div class="gt-meta">${x.metaHtml || ""}</div><div class="gt-track">${x.trackHtml}</div></div>`).join("")}</div></section>`).join("");
     return `<div class="gt" role="group" aria-label="${esc(o.caption)}">${head}<div class="gt-body"><div class="gt-grid" aria-hidden="true">${o.scale.ticks.map(line).join("")}${
-      today === null ? "" : `<span class="gt-today" style="left:${esc(today)}%"><span class="gt-today-lbl">Today</span></span>`}</div>${groups}</div></div>`;
+      today === null ? "" : `<span class="gt-today" style="left:${esc(today)}%"></span>`}</div>${groups}</div></div>`;
   }
 
   const api = { timeScale, monthRange, timeline, barChart, horizontalBarChart, scoreRing, pipelineFunnel, funnelOtherStages, compactMoney, bindPopovers, hidePopover };

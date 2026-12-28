@@ -118,7 +118,7 @@
     return { nodes: { opportunity: opportunities, platform: platforms, cocom: cocoms }, edges: { oppPlatform, platCocom } };
   }
 
-  const NODE_W = 248, NODE_H = 60, ROW_GAP = 14, GROUP_GAP = 18, COL_GAP = 128, PAD = 32, HEADER_H = 44;
+  const NODE_W = 272, NODE_H = 60, ROW_GAP = 14, GROUP_GAP = 18, COL_GAP = 112, PAD = 32, HEADER_H = 44;
 
   /**
    * Pure layout: up to three left-to-right columns (Opportunities, Platforms, COCOMs). Order runs right to
@@ -267,8 +267,8 @@
   function nodeMarkup(pos) {
     const n = pos.node;
     const w = pos.w, h = pos.h;
-    const labelCap = charCap(w - 74, 7.8);
-    const subCap = charCap(w - 74, 6.8);
+    const labelCap = charCap(w - 82, 7.3);
+    const subCap = charCap(w - 82, 6.8);
     const label = truncate(n.label || (n.kind === "opportunity" ? "Untitled pursuit" : n.key || ""), labelCap);
     const sub = truncate(n.sublabel || "", subCap);
     const titleText = [n.label || n.key, n.sublabel].filter(Boolean).join(" \u00b7 ");
@@ -286,7 +286,7 @@
       `<svg x="18" y="${esc(h / 2 - 10)}" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="rmf-glyph">${GLYPHS[n.kind] || ""}</svg>` +
       `<text class="rmf-label" x="54" y="${esc(h / 2 - 4)}">${esc(label)}</text>` +
       `<text class="rmf-sublabel" x="54" y="${esc(h / 2 + 14)}">${esc(sub)}</text>` +
-      `<circle class="rmf-status-dot rmf-tone-${esc(n.tone)}" cx="${esc(w - 14)}" cy="14" r="5"><title>${esc(n.status)}</title></circle>` +
+      `<circle class="rmf-status-dot rmf-tone-${esc(n.tone)}" cx="${esc(w - 14)}" cy="${esc(h / 2)}" r="5"><title>${esc(n.status)}</title></circle>` +
       `</g>`;
   }
 
@@ -315,7 +315,7 @@
       const dates = `${it.startDate || ""} to ${it.endDate || ""}`;
       return `<tr><td>${esc(it.cocom || "Other")}</td><td>${esc(it.platform || "")}</td><td>${esc(pursuit)}</td><td>${esc(dates)}</td><td>${esc(it.status || "")}</td></tr>`;
     }).join("");
-    return `<table class="sr-only"><caption>Capability roadmap flow diagram</caption><thead><tr><th scope="col">COCOM</th><th scope="col">Platform</th><th scope="col">Pursuit</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<div class="sr-only"><table><caption>Capability roadmap flow diagram</caption><thead><tr><th scope="col">COCOM</th><th scope="col">Platform</th><th scope="col">Pursuit</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   const STATUS_ORDER_FOR_LEGEND = ["Planned", "In Progress", "Fielded", "On Hold", "Completed"];
@@ -366,11 +366,11 @@
       `<button type="button" class="btn ghost sm rmf-zoom-pct" data-rmf-action="reset" aria-label="Zoom to 100%" title="Zoom to 100%">100%</button>` +
       `<button type="button" class="icon-btn sm" data-rmf-action="zoom-in" aria-label="Zoom in">+</button>` +
       `</div></div>` +
-      `<div class="rmf-canvas" tabindex="0" data-rmf-canvas role="img" aria-label="${esc(ariaLabel)}">` +
+      `<div class="rmf-stage"><div class="rmf-canvas" tabindex="0" data-rmf-canvas role="img" aria-label="${esc(ariaLabel)}">` +
       `<svg class="rmf-svg" data-rmf-w="${esc(layout.width)}" data-rmf-h="${esc(layout.height)}" aria-hidden="true" focusable="false">` +
       `<g class="rmf-viewport" data-rmf-viewport>${headers}${edgesMarkup}${nodesMarkup}</g>` +
       `</svg></div>` +
-      `<div class="rmf-detail" data-rmf-detail hidden></div>` +
+      `<aside class="rmf-detail" data-rmf-detail aria-label="Selected in the flow" hidden></aside></div>` +
       `${srTable(list)}</div>`;
   }
 
@@ -386,7 +386,8 @@
     const svg = canvas.querySelector(".rmf-svg");
     const detail = rootEl.querySelector("[data-rmf-detail]");
     let itemIndex = {};
-    try { itemIndex = JSON.parse(rootEl.getAttribute("data-rmf-items") || "{}"); } catch (e) { itemIndex = {}; }
+    const holder = rootEl.matches && rootEl.matches("[data-rmf-items]") ? rootEl : rootEl.querySelector("[data-rmf-items]");
+    try { itemIndex = JSON.parse((holder && holder.getAttribute("data-rmf-items")) || "{}"); } catch (e) { itemIndex = {}; }
 
     // Content size comes from data attributes: the SVG deliberately has no viewBox, so the viewport
     // transform is in real screen pixels. (A viewBox here scaled the whole graph down a second time,
@@ -404,7 +405,8 @@
     const viewportSize = () => ({ w: canvas.clientWidth || contentW, h: canvas.clientHeight || contentH });
     const applyTransform = () => {
       const s = viewportSize();
-      tf = clampPan(tf, contentW, contentH, s.w, s.h);
+      // Dragging stops while more than half the view still shows the graph, so it never ends on an empty canvas.
+      tf = clampPan(tf, contentW, contentH, s.w, s.h, Math.max(120, Math.min(s.w, s.h) * 0.6));
       if (viewport) viewport.setAttribute("transform", `translate(${r1(tf.x)} ${r1(tf.y)}) scale(${r1z(tf.scale)})`);
       if (pctBtn) pctBtn.textContent = `${Math.round(tf.scale * 100)}%`;
     };
@@ -438,7 +440,6 @@
         else if (act === "zoom-out") zoomBy(1 / 1.25);
         else if (act === "fit") { userMoved = false; doFit(); }
         else if (act === "reset") doReset();
-        else if (act === "close-detail") closeDetail();
       });
     });
 
@@ -449,12 +450,15 @@
       if (e.button != null && e.button !== 0) return;
       dragging = true; dragMoved = false;
       dragStart = { px: e.clientX, py: e.clientY, tx: tf.x, ty: tf.y };
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
     on(canvas, "pointermove", e => {
       if (!dragging || !dragStart) return;
       const dx = e.clientX - dragStart.px, dy = e.clientY - dragStart.py;
-      if (!dragMoved && Math.hypot(dx, dy) > MOVE_THRESHOLD) dragMoved = true;
+      if (!dragMoved && Math.hypot(dx, dy) > MOVE_THRESHOLD) {
+        dragMoved = true;
+        // Captured only once it is a drag: capturing on press would send the click to the canvas instead of the node.
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
       if (dragMoved) { tf = { scale: tf.scale, x: dragStart.tx + dx, y: dragStart.ty + dy }; userMoved = true; applyTransform(); canvas.classList.add("is-panning"); }
     });
     const endDrag = e => {
@@ -544,30 +548,31 @@
 
     function renderDetail(node) {
       if (!detail) return;
-      const ids = (node.getAttribute("data-item-ids") || "").split(",").filter(Boolean);
-      const rows = ids.map(id => itemIndex[id]).filter(Boolean);
+      const rows = (node.getAttribute("data-item-ids") || "").split(",").map(id => itemIndex[id]).filter(Boolean);
+      const kind = node.getAttribute("data-kind"), tones = o.statusTone || DEFAULT_STATUS_TONE;
       const fmtDate = App.fmtDate || (d => d);
-      const tagFn = (App.ui && App.ui.tag) || ((label, o2) => `<span class="tag ${esc((o2 && o2.tone) || "neutral")}">${esc(label)}</span>`);
-      const titleEl = node.querySelector("title");
-      const label = titleEl ? titleEl.textContent : "";
-      const body = rows.length
-        ? rows.map(it => {
-          const pursuit = it.pursuitId ? `<a class="rec-link" href="${esc(`#/pursuit/${encodeURIComponent(it.pursuitId)}`)}">${esc(it.pursuitTitle || "Linked pursuit")}</a>` : `<span class="muted small">No linked pursuit</span>`;
-          const dates = `${esc(fmtDate(it.startDate) || it.startDate)} \u2013 ${esc(fmtDate(it.endDate) || it.endDate)}`;
-          const tone = (o.statusTone || DEFAULT_STATUS_TONE)[it.status] || "neutral";
-          const statusTag = tagFn(it.status, { tone: tone === "done" ? "neutral" : tone });
-          const acts = editable
-            ? `<div class="rmf-detail-acts"><button type="button" class="icon-btn sm bare" data-rm-action="edit" data-id="${esc(it.id)}" aria-label="${esc(`Edit ${it.platform}`)}" title="Edit">${glyph("edit", "\u270e")}</button><button type="button" class="icon-btn sm bare" data-rm-action="delete" data-id="${esc(it.id)}" aria-label="${esc(`Delete ${it.platform}`)}" title="Delete">${glyph("trash", "\u2715")}</button></div>`
-            : "";
-          return `<tr><td>${esc(it.platform)}</td><td>${pursuit}</td><td>${dates}</td><td>${statusTag}</td><td>${acts}</td></tr>`;
-        }).join("")
-        : `<tr><td colspan="5" class="muted small">No matching roadmap items.</td></tr>`;
-      detail.innerHTML = `<div class="rmf-detail-panel"><div class="rmf-detail-head"><h3>${esc(label)}</h3><button type="button" class="icon-btn sm bare" data-rmf-action="close-detail" aria-label="Close details" title="Close">${glyph("x", "\u2715")}</button></div>` +
-        `<div class="rmf-detail-scroll"><table class="rmf-detail-table"><thead><tr><th scope="col">Platform</th><th scope="col">Pursuit</th><th scope="col">Dates</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+      const count = key => rows.reduce((m, it) => m.set(it[key], (m.get(it[key]) || 0) + 1), new Map());
+      // A platform lists the COCOMs it serves; a COCOM lists the platforms that feed it.
+      const other = Array.from(count(kind === "platform" ? "cocom" : "platform").keys());
+      const title = kind === "platform" ? (rows[0] || {}).platform : (rows[0] || {}).cocom;
+      const byStatus = count("status"), statuses = STATUS_ORDER_FOR_LEGEND.filter(s => byStatus.has(s));
+      const list = rows.map(it => {
+        const name = it.pursuitId ? it.pursuitTitle || "Linked pursuit" : it.platform;
+        const main = it.pursuitId
+          ? `<a class="rec-link" href="${esc(`#/pursuit/${encodeURIComponent(it.pursuitId)}`)}">${esc(name)}</a>`
+          : `<button type="button" class="link-btn" data-rm-action="details" data-id="${esc(it.id)}">${esc(name)}</button>`;
+        const acts = editable
+          ? `<span class="rmf-detail-acts"><button type="button" class="icon-btn sm bare" data-rm-action="edit" data-id="${esc(it.id)}" aria-label="${esc(`Edit ${name}`)}" title="Edit">${glyph("edit", "\u270e")}</button><button type="button" class="icon-btn sm bare" data-rm-action="delete" data-id="${esc(it.id)}" aria-label="${esc(`Delete ${name}`)}" title="Delete">${glyph("trash", "\u2715")}</button></span>`
+          : "";
+        return `<li><span class="rmf-legend-dot rmf-tone-${esc(tones[it.status] || "neutral")}" title="${esc(it.status)}"></span><div>${main}<span class="rmf-detail-dates">${esc(fmtDate(it.startDate) || it.startDate)} \u2013 ${esc(fmtDate(it.endDate) || it.endDate)}</span></div>${acts}</li>`;
+      }).join("");
+      detail.innerHTML = `<div class="rmf-detail-head"><h3>${esc(title || "")}</h3><button type="button" class="icon-btn sm bare" data-rmf-action="close-detail" aria-label="Close details" title="Close">${glyph("x", "\u2715")}</button></div>` +
+        `<p class="rmf-detail-sub">${esc(`${kind === "platform" ? "Platform" : "COCOM"} \u00b7 ${plural(rows.length, "item")}`)}</p>` +
+        `<h4>${kind === "platform" ? "COCOMs" : "Platforms"}</h4><p>${esc(other.join(", "))}</p>` +
+        `<h4>Status</h4><ul class="rmf-detail-status">${statuses.map(s => `<li><span class="rmf-legend-dot rmf-tone-${esc(tones[s] || "neutral")}"></span>${esc(s)}<strong>${esc(byStatus.get(s))}</strong></li>`).join("")}</ul>` +
+        `<h4>Items</h4><ul class="rmf-detail-list">${list}</ul>`;
       detail.hidden = false;
-      // The detail table sits under a tall canvas, so bring it into view instead of leaving it below the fold.
-      try { detail.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* ignore */ }
-      rootEl.querySelectorAll("[data-rmf-action='close-detail']").forEach(btn => on(btn, "click", closeDetail));
+      on(detail.querySelector("[data-rmf-action='close-detail']"), "click", () => { const n = pinnedId; unpin(); const back = n && viewport.querySelector(`[data-rmf-node="${cssEscape(n)}"]`); if (back && back.focus) back.focus(); });
     }
 
     function activateNode(node) {

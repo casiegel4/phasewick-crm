@@ -47,17 +47,45 @@ test("timeline: every item gets a row of its own with its name, status and dates
   ]);
   const rows = rowsOf(html);
   assert.equal(rows.length, 4, "overlapping items never share a row");
-  assert.deepEqual([...html.matchAll(/<h3 class="gt-group-h">([^<]+)<span class="gt-group-n">([^<]*)</g)].map(m => [m[1], m[2]]), [["DISA Network", "3 item"], ["Solo", "1 item"]]);
+  assert.deepEqual([...html.matchAll(/<span class="gt-group-t">([^<]+)<\/span><span class="gt-group-n">([^<]*)</g)].map(m => [m[1], m[2]]), [["DISA Network", "3 item"], ["Solo", "1 item"]]);
   assert.match(rows[0].name + rows[1].name, /href="#\/pursuit\/p1" title="Alpha &lt;b&gt;">Alpha &lt;b&gt;</, "a linked pursuit is a link, escaped");
   assert.ok(rows.some(r => r.meta.includes("In Progress")), "the status is a word, not only a color");
   for (const r of rows) assert.match(r.track, /class="gt-date is-(in|after|before)"[^>]*>[A-Z][a-z]{2}[^<]* to [A-Z][a-z]{2}/, "every bar has its dates beside or inside it");
   assert.match(html, /class="gt-today" style="left:[\d.]+%"/);
-  assert.match(html, /<table class="sr-only"><caption>Capability roadmap items/, "the same items as a table for screen readers");
+  assert.match(html, /<div class="sr-only"><table><caption>Capability roadmap items/, "the same items as a table for screen readers");
+});
+
+test("timeline: Today sits in the heading row, not over the first bar, and each group can be closed", async () => {
+  const html = await renderTimeline([item({ id: "a" })]);
+  const head = html.slice(html.indexOf('class="gt-head"'), html.indexOf('class="gt-body"'));
+  assert.match(head, /class="gt-today-lbl"[^>]*>Today</);
+  assert.equal(html.split("gt-today-lbl").length, 2, "one label only");
+  assert.match(html, /data-gt-fold="platform:DISA Network" aria-expanded="true"/);
+});
+
+test("board: a card shows the labelled facts from the notes, and the full notes stay in the details", async () => {
+  const notes = "Roadmap.xlsx (Pipeline #3)\nTier: Anchor\nRole: Major Sub\nPast performance: a long paragraph.\nBuilds on: Alpha, Bravo <b>\nLeads to: Delta";
+  const html = await renderTimeline([item({ id: "a", cocom: "SOCOM", notes })], { rmMode: "board" });
+  for (const t of [">Anchor<", ">Major Sub<", "Alpha, Bravo &lt;b&gt;", "Delta", "Roadmap.xlsx (Pipeline #3)"]) assert.ok(html.includes(t), t);
+  assert.ok(!html.includes("a long paragraph"), "long notes are not on the card");
+  assert.ok(!html.includes('data-rm-action="more"'), "no menu when there is nothing to edit or open");
+  assert.match(html, /data-rm-action="details" data-id="a"/);
+});
+
+test("notes: labels are read on one line or several, and unlabelled notes are left whole", () => {
+  const A: any = { views: {}, ui: {}, prefs: {} };
+  const ctx: any = { window: { App: A } };
+  vm.runInNewContext(readPublic("roadmap.js"), ctx, { filename: "roadmap.js" });
+  const parse = (s: string) => ({ ...A.views.roadmap.parseNotes(s) });
+  assert.deepEqual(parse("Tier: Bridge. Role: Prime; Builds on: SETI, NIWC; Leads to: Ops"), { tier: "Bridge", role: "Prime", buildsOn: "SETI, NIWC", leadsTo: "Ops", rest: "" });
+  assert.deepEqual(parse("Role: Prime \u00b7 Kickoff in May"), { tier: "", role: "Prime", buildsOn: "", leadsTo: "", rest: "Kickoff in May" });
+  assert.deepEqual(parse("The role is open. Call them."), { tier: "", role: "", buildsOn: "", leadsTo: "", rest: "The role is open. Call them." });
+  assert.equal(parse("").rest, "");
 });
 
 test("timeline: grouping by COCOM or status uses the saved choice, and an unknown one falls back to platform", async () => {
   const items = [item({ id: "a", cocom: "CENTCOM", status: "Fielded" }), item({ id: "b", platform: "Solo", cocom: "AFRICOM" })];
-  const heads = async (rmGroup?: string) => [...(await renderTimeline(items, { rmGroup })).matchAll(/<h3 class="gt-group-h">([^<]+)</g)].map(m => m[1]);
+  const heads = async (rmGroup?: string) => [...(await renderTimeline(items, { rmGroup })).matchAll(/<span class="gt-group-t">([^<]+)</g)].map(m => m[1]);
   assert.deepEqual(await heads("cocom"), ["AFRICOM", "CENTCOM"]);
   assert.deepEqual(await heads("status"), ["Planned", "Fielded"]);
   assert.deepEqual(await heads("nope"), ["DISA Network", "Solo"]);
