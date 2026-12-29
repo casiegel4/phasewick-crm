@@ -6,7 +6,7 @@ import type { DB } from "./db.js";
 import { activityScope, logActivity } from "./activity.js";
 import { COLLECTIONS, JSON_EXTRA, ROLES, can, list, type Role } from "./records.js";
 import { isKnownCapability } from "./permissions.js";
-import { RB_KINDS, RB_STATUSES, listFollowups, listResponses, type Helpers } from "./features.js";
+import { RB_KINDS, RB_STATUSES, listFollowups, listResponses, type Helpers, type StepUpHelper } from "./features.js";
 import { cleanProfile, getProfile, withScores } from "./scoring.js";
 import { withAiSuggestions } from "./ai-score.js";
 import { STAGES, isHttpUrl } from "./pipeline.js";
@@ -396,8 +396,8 @@ function clearMissingLinks(tables: Record<string, Row[]>) {
   return { tables: out, cleared };
 }
 
-/** Trailing migrations that older backups may omit as a suffix (026..047). Any trailing suffix may be absent. */
-const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql", "047_dashboards.sql"];
+/** Trailing migrations that older backups may omit as a suffix (026..048). Any trailing suffix may be absent. */
+const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql", "047_dashboards.sql", "048_step_up.sql"];
 
 function migrationsMatch(here: string[], incoming: unknown): boolean {
   if (!Array.isArray(incoming)) return false;
@@ -571,12 +571,14 @@ const currentCounts = (db: DB) => Object.fromEntries(RESTORE_TABLES.map(t => [t,
 /** When client files are enabled, restore may carry up to BACKUP_FILES_INLINE_MAX_BYTES (20 MiB) of file blobs in JSON; raise only this route to 32 MiB. */
 export const RESTORE_BODY_LIMIT_WITH_FILES = 32 * 1024 * 1024;
 
-export function registerBackupRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf }: Helpers, appName: string, clientFilesEnabled = false) {
+export function registerBackupRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf, stepUpDenied }: Helpers & StepUpHelper, appName: string, clientFilesEnabled = false) {
   const pre = { preHandler: requireUser };
   const adminOnly = "Only Admins can back up and restore.";
 
   app.get("/api/backup/export", pre, async (req, reply) => {
     if (!can.backup(req.user!)) return deny(reply, adminOnly);
+    const ask = stepUpDenied(req, reply);
+    if (ask) return ask;
     const backup = buildBackup(db, appName, req.user!);
     const rows = Object.values(backup.tables).reduce((n, r) => n + r.length, 0);
     logActivity(db, actorOf(req), "backup_export", "backup", "", `Exported a full backup (${Object.keys(backup.tables).length} tables, ${rows} rows)`, { tables: Object.keys(backup.tables).length, rows });
@@ -588,12 +590,14 @@ export function registerBackupRoutes(app: FastifyInstance, db: DB, { requireUser
 
   // { backup, dryRun: true } checks the file and returns the counts; { backup, confirm: "RESTORE" } replaces the data.
   // Body limit stays 6 MB by default; with CLIENT_FILES_ENABLED it is 32 MiB on this route only (file blobs in the JSON).
-  // Auth and the Admin check run in onRequest, before the body is read, so a signed-out or non-Admin request
+  // Auth, the Admin check and the step-up check run in onRequest, before the body is read, so a signed-out or non-Admin request
   // gets 401/403 without waiting for (or buffering) a large restore body. Admins still go through the same
   // handler path, including the role check below.
   const requireBackupAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.user) return reply.code(401).send({ error: "Please sign in." });
     if (!can.backup(req.user)) return deny(reply, adminOnly);
+    const ask = stepUpDenied(req, reply);
+    if (ask) return ask;
   };
   const restoreOpts = {
     onRequest: requireBackupAdmin,

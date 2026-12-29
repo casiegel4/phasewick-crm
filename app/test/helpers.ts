@@ -51,17 +51,25 @@ export async function tryLogin(app: FastifyInstance, email: string, password: st
 
 export interface Client { sid: string; get(url: string): ReturnType<FastifyInstance["inject"]>; send(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown): ReturnType<FastifyInstance["inject"]> }
 
-export async function login(app: FastifyInstance, email: string, password = PW): Promise<Client> {
+/** Like the browser, the client answers a "step_up_required" 403 with the password and repeats the request. `stepUp: false` returns the raw 403. */
+export async function login(app: FastifyInstance, email: string, password = PW, opts: { stepUp?: boolean } = {}): Promise<Client> {
   const res = await tryLogin(app, email, password);
   if (res.statusCode !== 200) throw new Error(`login failed for ${email}: ${res.statusCode} ${res.body}`);
   const sid = cookiesFrom(res).iqsig_sid;
   const csrf = res.json().csrfToken;
   const cookies = { iqsig_sid: sid };
+  type Req = Parameters<typeof app.inject>[0];
+  const call = async (req: Req) => {
+    const res = await app.inject(req as any);
+    if (opts.stepUp === false || res.statusCode !== 403 || !res.body.includes('"step_up_required"')) return res;
+    const up = await app.inject({ method: "POST", url: "/api/account/step-up", payload: { password }, cookies, headers: { "x-csrf-token": csrf } });
+    return up.statusCode === 200 ? app.inject(req as any) : res;
+  };
   return {
     sid,
-    get: url => app.inject({ method: "GET", url, cookies }),
-    send: (method, url, payload) => app.inject({ method, url, payload: payload as any, cookies, headers: { "x-csrf-token": csrf } })
-  };
+    get: url => call({ method: "GET", url, cookies }),
+    send: (method, url, payload) => call({ method, url, payload: payload as any, cookies, headers: { "x-csrf-token": csrf } })
+  } as Client;
 }
 
 export const activity = (db: DB) => db.prepare("SELECT * FROM activity_log ORDER BY id").all() as any[];

@@ -89,6 +89,7 @@ test("restore auth and role checks run before the body is read: invalid JSON is 
   assert.equal(forbidden.json().code, "forbidden");
 
   const a = await login(app, ADMIN);
+  assert.equal((await a.send("POST", "/api/account/step-up", { password: PW })).statusCode, 200);
   const adminCsrf = (await a.get("/api/auth/me")).json().csrfToken;
   const adminBad = await app.inject({
     method: "POST", url: URL, payload: bad,
@@ -146,7 +147,7 @@ test("validation: wrong format, version, schema, tables, columns, values and bad
     ["not an object", () => "nope", /not a Phasewick backup/],
     ["format", b => ({ ...b, format: "other" }), /not a Phasewick backup/],
     ["version", b => ({ ...b, version: 2 }), /format version 2/],
-    // Drop more than the trailing optional suffix (026..046, fourteen migrations) so migrationsMatch still refuses.
+    // Drop more than the trailing optional suffix (026..048, sixteen migrations) so migrationsMatch still refuses.
     ["migrations", b => ({ ...b, migrations: b.migrations.slice(0, -20) }), /different database version/],
     ["missing table", b => { delete b.tables.partners; return b; }, /missing the partners table/],
     ["unknown column", b => { b.tables.partners[0].is_admin = 1; return b; }, /column this database does not have/],

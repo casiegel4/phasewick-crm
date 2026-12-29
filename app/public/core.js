@@ -222,9 +222,15 @@
       throw new Error("Please sign in.");
     }
     const data = type.includes("application/json") ? await res.json() : await res.text();
+    // A sensitive action needs a fresh password or MFA code: ask once, then send the same request again (account.js).
+    if (res.status === 403 && data && data.code === "step_up_required" && App.confirmIdentity && !(extra && extra.steppedUp)) {
+      if (await App.confirmIdentity(data.method)) return rawApi(method, url, body, { ...extra, steppedUp: true });
+      data.error = "Not confirmed, so nothing was changed.";
+    }
     if (!res.ok) { const err = new Error((data && data.error) || `Request failed (${res.status}).`); err.status = res.status; err.data = data; throw err; }
     return data;
   };
+  const rawApi = App.api; // the repeat skips wrappers added later, which still see the one final result
   App.refresh = async () => {
     const data = await App.api("GET", "/api/bootstrap");
     App.db = Object.assign({ followups: [], contracts: [], responses: [] }, data);

@@ -264,3 +264,9 @@
 - **Daily record:** taken by the same scheduled jobs as the other daily work (Node timer, Worker cron at 11 UTC). It keeps count, total value and weighted value of open pursuits per stage and role. There is no history from before the first record, and none is made up.
 - **Browser:** `dash-widgets.js` draws the widgets, `dash-builder.js` is the widget builder, `dashboards.js` has the tabs, the editor and the New dashboard page. No chart library and no inline script, so the CSP is unchanged.
 - **Money:** pursuits with no counted value are never added to a total. Widgets that show money say how many are not valued.
+
+## Step-up check before sensitive actions (December 29, 2026)
+- `auth-flow.ts` owns the rule (`stepUpDenied`, `GET`/`POST /api/account/step-up`); `admin.ts`, `backup.ts` and both `app.ts` files call it after the role check and validation, just before the change. Restore checks it in `onRequest`, before the body is read.
+- Migration `048_step_up.sql` adds `sessions.stepped_up_at`. Backups made before it still restore (trailing optional migration).
+- In the browser, `App.api` handles `step_up_required` for every caller, so a new guarded route needs no client work. Downloads and large uploads call `App.ensureIdentity` first.
+- The list of guarded actions is in `docs/auth.md`.

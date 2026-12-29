@@ -7,10 +7,10 @@ import { logActivity } from "./activity.js";
 import { OWNER_MUTATE_MSG, isProtectedOwnerTarget } from "./owner.js";
 import { isQaAccount, QA_RESET_MSG } from "./qa-accounts.js";
 import { ROLES, can, canEditProfile, type Role, type SessionUser } from "./records.js";
-import { capsFor, cleanOverrides, isLocked, loadOverrides, type Allowed, type Capability, type Overrides } from "./permissions.js";
-import type { Helpers } from "./features.js";
+import { capsFor, cleanOverrides, isLocked, loadOverrides, resolveCaps, type Allowed, type Capability, type Overrides } from "./permissions.js";
+import type { Helpers, StepUpHelper } from "./features.js";
 
-export interface AdminDeps extends Helpers {
+export interface AdminDeps extends Helpers, StepUpHelper {
   hashPassword: (pw: string) => Promise<string>;
   randomToken: (bytes?: number) => string;
   config: Pick<Config, "qaAccountEmails">;
@@ -19,6 +19,14 @@ export interface AdminDeps extends Helpers {
 /** True when `u` is the only active Admin, so demoting or deactivating them would leave nobody to manage users. */
 export const isLastActiveAdmin = (db: DB, u: { role: string; active: number | boolean }) =>
   u.role === "Admin" && !!u.active && (db.prepare("SELECT COUNT(*) n FROM users WHERE role = 'Admin' AND active = 1").get() as any).n <= 1;
+
+/** The admin resets are for other people. On their own account an Admin uses the same flow as everyone else. */
+export const OWN_PASSWORD_MSG = "You cannot reset your own password here. Change it in Account security, or use Forgot password on the sign-in page if your site has it.";
+export const OWN_MFA_MSG = "You cannot reset your own MFA here. Use Account security with your password and a code or recovery code, or ask another Admin.";
+
+/** Rights that open the sensitive actions. Making an account whose role has one of these counts as granting it. */
+const SENSITIVE_CAPS: readonly Capability[] = ["manageUsers", "resetPasswords", "backup"];
+export const isSensitiveRole = (db: DB, role: Role) => { const caps = resolveCaps(db, role); return SENSITIVE_CAPS.some(c => caps[c] === true); };
 
 const OWN_NOTE = "own records only";
 type Cell = Record<Role, Allowed>;
@@ -64,7 +72,7 @@ type Matrix = ReturnType<typeof permissionMatrix>;
 const changedCells = (before: Matrix, after: Matrix) => after.rows.flatMap((r, i) =>
   ROLES.filter(role => r.allowed[role] !== before.rows[i].allowed[role]).map(role => ({ role, capability: r.key, from: before.rows[i].allowed[role], to: r.allowed[role] })));
 
-export function registerAdminRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf, hashPassword, randomToken, config }: AdminDeps) {
+export function registerAdminRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf, hashPassword, randomToken, config, stepUpDenied }: AdminDeps) {
   const pre = { preHandler: requireUser };
   const adminOnly = "Only Admins can manage users.";
 
@@ -78,6 +86,8 @@ export function registerAdminRoutes(app: FastifyInstance, db: DB, { requireUser,
     if (!can.manageUsers(req.user!)) return deny(reply, adminOnly);
     const clean = cleanOverrides(req.body);
     if ("error" in clean) return reply.code(400).send({ error: clean.error });
+    const ask = stepUpDenied(req, reply);
+    if (ask) return ask;
     const actor = actorOf(req);
     db.transaction(() => {
       const before = permissionMatrix(db);
@@ -93,6 +103,8 @@ export function registerAdminRoutes(app: FastifyInstance, db: DB, { requireUser,
 
   app.post("/api/permissions/reset", pre, async (req, reply) => {
     if (!can.manageUsers(req.user!)) return deny(reply, adminOnly);
+    const ask = stepUpDenied(req, reply);
+    if (ask) return ask;
     db.transaction(() => {
       const before = permissionMatrix(db);
       db.prepare("DELETE FROM role_permissions").run();
@@ -107,8 +119,11 @@ export function registerAdminRoutes(app: FastifyInstance, db: DB, { requireUser,
     const id = Number((req.params as any).id);
     const u = db.prepare("SELECT id, email, is_owner FROM users WHERE id = ?").get(id) as any;
     if (!u) return reply.code(404).send({ error: "User not found." });
+    if (id === req.user!.id) return reply.code(400).send({ error: OWN_PASSWORD_MSG });
     if (isProtectedOwnerTarget(u, req.user!)) return reply.code(400).send({ error: OWNER_MUTATE_MSG });
     if (isQaAccount(config, u.email)) return reply.code(400).send({ error: QA_RESET_MSG });
+    const ask = stepUpDenied(req, reply);
+    if (ask) return ask;
     const tempPassword = randomToken(18);
     const hash = await hashPassword(tempPassword);
     db.transaction(() => {

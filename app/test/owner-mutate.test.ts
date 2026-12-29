@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, PW, activity, addUser, login, setup, tryLogin } from "./helpers.js";
+import { OWN_MFA_MSG, OWN_PASSWORD_MSG } from "../src/admin.js";
 import { OWNER_MUTATE_MSG, isProtectedOwnerTarget } from "../src/owner.js";
 import { cleanOverrides } from "../src/permissions.js";
 
@@ -35,9 +36,9 @@ test("a second Admin cannot reset the owner's password; sessions and login stay 
   assert.equal((await tryLogin(app, ADMIN, PW)).statusCode, 200, "old password still works");
 
   const self = await owner.send("POST", `/api/users/${ownerId}/reset-password`);
-  assert.equal(self.statusCode, 200);
-  assert.ok(self.json().tempPassword);
-  assert.equal((await tryLogin(app, ADMIN, self.json().tempPassword)).statusCode, 200, "owner may reset their own password");
+  assert.equal(self.statusCode, 400, "nobody uses the admin reset on their own account, the owner included");
+  assert.equal(self.json().error, OWN_PASSWORD_MSG);
+  assert.equal((await tryLogin(app, ADMIN, PW)).statusCode, 200, "the owner's password did not change");
 
   const target = await addUser(db, "ed@example.com", "Editor");
   assert.equal((await admin2.send("POST", `/api/users/${target}/reset-password`)).statusCode, 200, "non-owner Admin may still reset others");
@@ -63,8 +64,10 @@ test("a second Admin cannot reset the owner's MFA; secret and sessions stay inta
   assert.equal(sessionsOf(db, ownerId), beforeSessions);
   assert.equal((await owner.get("/api/auth/me")).statusCode, 200);
 
-  assert.equal((await owner.send("POST", `/api/users/${ownerId}/reset-mfa`)).statusCode, 200, "owner may reset their own MFA");
-  assert.equal((db.prepare("SELECT mfa_secret FROM users WHERE id = ?").get(ownerId) as any).mfa_secret, null);
+  const self = await owner.send("POST", `/api/users/${ownerId}/reset-mfa`);
+  assert.equal(self.statusCode, 400);
+  assert.equal(self.json().error, OWN_MFA_MSG);
+  assert.equal((db.prepare("SELECT mfa_secret FROM users WHERE id = ?").get(ownerId) as any).mfa_secret, beforeSecret, "the owner turns their own MFA off in Account security");
 
   const ed = await addUser(db, "ed@example.com", "Editor");
   db.prepare("UPDATE users SET mfa_secret = ? WHERE id = ?").run("plain:JBSWY3DPEHPK3PXP", ed);

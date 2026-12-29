@@ -68,11 +68,14 @@ figure.fig.wide2 img { max-height:4.2in; }
 
 <blockquote class="note"><p><strong>Note</strong> This install does not offer passkeys (sign-in with your device's fingerprint, face or security key). The only two-step option today is an authenticator app plus recovery codes.</p>
 </blockquote>
-<p>If you lose your device and your recovery codes, ask an Admin to use <strong>Reset MFA</strong> for your account on the Users page. They should first confirm it's really you, since it turns two-step sign-in off until you set it up again.</p>
+<p>If you lose your device and your recovery codes, ask an Admin to use <strong>Reset MFA</strong> for your account on the Users page. They should first confirm it's really you, since it turns two-step sign-in off until you set it up again. Admins can't reset their own, so it helps to have a second Admin.</p>
 <h2>Being locked out</h2>
 <p>After <strong>5</strong> failed sign-in attempts in a row, an account is locked for <strong>15 minutes</strong>. Wrong passwords and wrong codes both count. If you're locked out, wait and try again, or ask an Admin to <strong>Unlock</strong> your account on the Users page.</p>
 <h2>Signing out</h2>
 <p>Open the account menu (top right) and choose <strong>Sign out</strong>. Changing your password also signs out every other device you were signed in on.</p>
+<h2>Confirming it's you (Admin)</h2>
+<p>Being signed in isn't enough for the most sensitive actions. Before one of them, Phasewick opens a <strong>Confirm it's you</strong> box and asks for your current password, or for a code from your authenticator app (or a recovery code) if you have two-step sign-in on. Once confirmed, you won't be asked again for 10 minutes in that browser. If you press <strong>Cancel</strong>, nothing changes.</p>
+<p>It asks before you reset someone's password or two-step sign-in, change someone's role, add a person whose role can manage users, reset passwords or back up, change role permissions, change the sign-in rules under <strong>Security</strong>, or download or restore a backup. Wrong answers count toward the same lockout as failed sign-ins. If you turned two-step sign-in on since you last signed in, you are asked for your password instead of a code.</p>
 </section><section class="chapter"><h1 id="s3"><span class="num">03</span>Getting around</h1>
 
 <figure class="fig"><img src="assets/03-nav.png" alt=""><figcaption><span>Figure 3</span>The All pages panel, open over Home. Every page is listed in its group.</figcaption></figure>
@@ -359,7 +362,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 
 <p>Under <strong>Export all</strong>, press <strong>Download backup (JSON)</strong> to get one file with a copy of Phasewick's data: every partner, contact, pursuit, Respond-by item, follow-up, import record, setting, role permission, roadmap item, proposal section and template, client, and the activity log. It also has the list of user accounts, but never their passwords. Sign-in sessions are never included either. Every export is itself recorded in the activity log.</p>
 <p>Uploaded client files are in the backup while they add up to 20 MB or less. Past that, the backup leaves them out, and restoring it keeps the files already on this site.</p>
-<p><strong>Restore from a backup</strong> replaces all of that data with a chosen file's copy, in one all-or-nothing step. Choose a <strong>Backup file</strong> and Phasewick checks it first, showing a table of how many rows of each kind exist <strong>now</strong> versus <strong>after the restore</strong>, and flags any links in the file that point to records it doesn't have (those links are simply cleared rather than causing a failure). Type the word <strong>RESTORE</strong> into the confirmation box to enable the red <strong>Restore backup</strong> button.</p>
+<p><strong>Restore from a backup</strong> replaces all of that data with a chosen file's copy, in one all-or-nothing step. Choose a <strong>Backup file</strong> and Phasewick checks it first, showing a table of how many rows of each kind exist <strong>now</strong> versus <strong>after the restore</strong>, and flags any links in the file that point to records it doesn't have (those links are simply cleared rather than causing a failure). Type the word <strong>RESTORE</strong> into the confirmation box to enable the red <strong>Restore backup</strong> button. Both downloading and restoring ask you to confirm it's you first (see "Signing in").</p>
 <blockquote class="note"><p><strong>Note</strong> A restore replaces essentially everything else, but it never touches user accounts, passwords, sign-in sessions, or the activity log. Nobody is signed out, nobody's role changes, and you stay signed in as yourself throughout. If anything in the file doesn't check out, nothing is written at all.</p>
 </blockquote>
 </section><section class="chapter"><h1 id="s15"><span class="num">15</span>Roles and permissions</h1>
@@ -501,7 +504,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 <figure class="fig"><img src="assets/22-users.png" alt=""><figcaption><span>Figure 23</span>Settings, People section, with the Users table and the Role permissions grid below it.</figcaption></figure>
 
 <p>Settings → <strong>People</strong> → <strong>Users</strong> lists everyone with an account, their role (changeable right there in a dropdown), and their status. Click <strong>New user</strong> to add someone: their name, email, role, and a starting password of at least 12 characters, which you then share with them directly.</p>
-<p>Per-person actions appear on each row as needed: <strong>Unlock</strong> (if they're currently locked out), <strong>Reset password</strong> (generates a new one-time password shown once in a dialog, which signs them out everywhere), <strong>Reset MFA</strong> (turns off their two-step sign-in after you've confirmed it's really them), and <strong>Deactivate</strong>/<strong>Reactivate</strong>.</p>
+<p>Per-person actions appear on each row as needed: <strong>Unlock</strong> (if they're currently locked out), <strong>Reset password</strong> (generates a new one-time password shown once in a dialog, which signs them out everywhere), <strong>Reset MFA</strong> (turns off their two-step sign-in after you've confirmed it's really them), and <strong>Deactivate</strong>/<strong>Reactivate</strong>. The two resets are for other people only. Your own row has a link to <strong>Account security</strong> instead, where you change your own password and two-step sign-in. Resets, role changes and permission changes ask you to confirm it's you first (see "Signing in").</p>
 </section><section class="chapter"><h1 id="s16"><span class="num">16</span>Activity log and Financials</h1>
 
 <h2>Activity log</h2>

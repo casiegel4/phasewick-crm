@@ -25,7 +25,7 @@ import { toCsv } from "../../app/src/csv.js";
 import { listAssignees, listFollowups, listResponses, registerFeatureRoutes } from "../../app/src/features.js";
 import { registerPartnerRoutes, reminderDays, syncAgreementFollowups, withPartnerStats } from "../../app/src/partners.js";
 import { registerBackupRoutes } from "../../app/src/backup.js";
-import { isLastActiveAdmin, registerAdminRoutes } from "../../app/src/admin.js";
+import { isLastActiveAdmin, isSensitiveRole, registerAdminRoutes } from "../../app/src/admin.js";
 import { exportColumns, registerCustomFieldRoutes } from "../../app/src/custom.js";
 import { listSavedSearches, registerSavedSearchRoutes } from "../../app/src/saved-searches.js";
 import { registerDashboardRoutes } from "../../app/src/dashboards.js";
@@ -160,6 +160,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     cookies: { sid: SID, preCsrf: PRE_CSRF, opts: cookieOpts },
     passwordReset: passwordResetAvailable(config, extra.mailer)
   } as any);
+  const { stepUpDenied } = authFlow;
   // "Forgot password?" (PASSWORD_RESET_ENABLED) and each person's morning follow-up email switch. Both stay inert
   // until a mail sender is configured; see app/src/notify-email.ts.
   registerPasswordReset(app as any, db, config, {
@@ -453,8 +454,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
 
   registerFeatureRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   registerPartnerRoutes(app as any, db, { requireUser, deny, actorOf } as any);
-  registerAdminRoutes(app as any, db, { requireUser, deny, actorOf, hashPassword, randomToken, config } as any);
-  registerBackupRoutes(app as any, db, { requireUser, deny, actorOf } as any, config.appName, config.clientsEnabled && config.clientFilesEnabled);
+  registerAdminRoutes(app as any, db, { requireUser, deny, actorOf, hashPassword, randomToken, config, stepUpDenied } as any);
+  registerBackupRoutes(app as any, db, { requireUser, deny, actorOf, stepUpDenied } as any, config.appName, config.clientsEnabled && config.clientFilesEnabled);
   registerCustomFieldRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   registerSavedSearchRoutes(app as any, db, { requireUser, deny, actorOf } as any);
   registerDashboardRoutes(app as any, db, { requireUser, deny } as any);
@@ -639,6 +640,9 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     if (pw) fields.password = pw;
     if (!fields.email && db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) fields.email = "A user with this email already exists.";
     if (Object.keys(fields).length) return reply.code(400).send({ error: "Please fix the highlighted fields.", fields });
+    // A new account that can reach the sensitive actions would be a way around the check, so it needs the check too.
+    const ask = isSensitiveRole(db, role) ? stepUpDenied(req as any, reply as any) : null;
+    if (ask) return ask;
     const hash = await hashPassword(b.password);
     const info = db.prepare("INSERT INTO users (email, name, role, password_hash) VALUES (?, ?, ?, ?)").run(email, name, role, hash);
     logActivity(db, actorOf(req), "user_create", "user", String(info.lastInsertRowid), `Created user ${email} as ${role}`, { email, name, role });
@@ -684,6 +688,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       changes.locked = { from: true, to: false };
     }
     if (!Object.keys(changes).length) return publicUser(u);
+    const ask = changes.role ? stepUpDenied(req as any, reply as any) : null;
+    if (ask) return ask;
     db.transaction(() => {
       if (changes.role) db.prepare("UPDATE users SET role = ? WHERE id = ?").run(b.role, id);
       if (changes.active) {

@@ -103,7 +103,7 @@ test("backup: dashboards and daily totals round trip; a file from before them le
   assert.equal(days(), 1);
 
   const old = structuredClone(backup);
-  old.migrations = old.migrations.filter((m: string) => m !== "047_dashboards.sql");
+  old.migrations = old.migrations.filter((m: string) => m !== "047_dashboards.sql" && m !== "048_step_up.sql");
   delete old.tables.dashboards; delete old.tables.pipeline_snapshots;
   const dry = (await admin.send("POST", "/api/backup/restore", { backup: old, dryRun: true })).json();
   assert.deepEqual([dry.incoming.dashboards, dry.incoming.pipeline_snapshots], [1, 1]);
