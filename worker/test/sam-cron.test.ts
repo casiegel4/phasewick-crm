@@ -54,6 +54,7 @@ test("scheduled() without SAM_GOV_API_KEY runs only the agreement expiry sweep: 
       assert.equal(w.waits.length, 1);
       assert.deepEqual(await Promise.all(w.waits), [undefined]);
       assert.equal(w.db.prepare("SELECT COUNT(*) n FROM activity_log WHERE action = 'sam_sync'").get().n, 0);
+      assert.equal(w.db.prepare("SELECT COUNT(*) n FROM pipeline_snapshots").get().n, 1, "the day's pipeline totals are recorded");
       assert.deepEqual(w.db.prepare("SELECT text, partner, created_by FROM followups").all(), [{ text: "Renew NDA with Fictional Partner LLC", partner: "p1", created_by: null }]);
     }
     assert.equal(calls, 0);

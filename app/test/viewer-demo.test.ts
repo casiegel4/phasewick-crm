@@ -81,8 +81,8 @@ test("What's new reads the fixture file, newest first, for signed-in users only"
   assert.ok(items.length >= 4);
   for (const i of items) assert.match(i.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(items.map((i: any) => i.date), items.map((i: any) => i.date).slice().sort().reverse());
-  assert.match(items[0].text, /role permissions|Respond-by|Users/i);
-  assert.equal(items[0].date, "2026-11-20");
+  assert.match(items[0].text, /dashboards/i);
+  assert.equal(items[0].date, "2026-12-29");
   // FOR-28 G3: the "working demo on fictional data" note is demoOnly, so it is left out unless DEMO_MODE=1.
   assert.ok(!items.some((it: any) => /working demo|fictional/i.test(it.text)));
   assert.ok(loadWhatsNew(undefined, { demo: true }).some((it: any) => /^Welcome to Phasewick\. This is a working demo/.test(it.text)));

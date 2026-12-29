@@ -233,6 +233,8 @@ export function registerRoadmapRoutes(app: FastifyInstance, db: DB, { requireUse
     }
 
     const { values, errors } = cleanRoadmapItem(db, req.body, true, req.user!);
+    // The link to a pursuit this person cannot see is sent to them blank, so a blank sent back must not clear it.
+    if (values.pursuitId === "" && before.pursuitId && !getRoadmapItem(db, id, req.user!)!.pursuitId) delete values.pursuitId;
     const merged = { ...before, ...values };
     if (!errors.startDate && !errors.endDate && merged.startDate && merged.endDate && merged.endDate < merged.startDate) {
       errors.endDate = "End date must be on or after the start date.";

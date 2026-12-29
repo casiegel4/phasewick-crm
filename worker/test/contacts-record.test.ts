@@ -4,7 +4,7 @@ import { ADMIN, PW, activity, addUser, login, setup, tryLogin } from "./helpers.
 
 const SAMPLE = { name: "Sample Person", role: "Program manager", org: "Office of Demo Programs", kind: "Partner", owner: "JM", email: "sample.person@example.gov", phone: "(555) 010-9999", notes: "Fictional." };
 
-test("app shell: pages are no-store and load scripts and styles with ?v=<content hash>; static files revalidate", async () => {
+test("app shell: pages are no-store and load scripts and styles with ?v=<content hash>; versioned files are cached for a year", async () => {
   const { app } = await setup();
   const a = await login(app, ADMIN);
   const home = await a.get("/");
@@ -12,7 +12,7 @@ test("app shell: pages are no-store and load scripts and styles with ?v=<content
   assert.equal(home.headers["cache-control"], "no-store");
   assert.match(home.body, /<link rel="stylesheet" href="\/styles\.css\?v=[0-9a-f]{6,}">/);
   for (const f of ["theme", "core", "ui-kit", "client", "respond"]) assert.match(home.body, new RegExp(`<script src="/${f}\\.js\\?v=[0-9a-f]{6,}"></script>`), f);
-  assert.match(home.body, /src="\/brand\/phasewick-mark\.svg"/, "brand images keep their plain URLs");
+  assert.match(home.body, /src="\/brand\/phasewick-mark\.svg\?v=[0-9a-f]{12}"/, "brand images are versioned too");
   const v = /styles\.css\?v=([0-9a-f]+)/.exec(home.body)![1];
 
   const signIn = await app.inject({ method: "GET", url: "/login" });
@@ -22,11 +22,11 @@ test("app shell: pages are no-store and load scripts and styles with ?v=<content
 
   const css = await app.inject({ method: "GET", url: `/styles.css?v=${v}` });
   assert.equal(css.statusCode, 200);
-  assert.equal(css.headers["cache-control"], "no-cache");
+  assert.equal(css.headers["cache-control"], "public, max-age=31536000, immutable");
   assert.ok(css.headers.etag);
   assert.equal((await app.inject({ method: "GET", url: "/styles.css", headers: { "if-none-match": String(css.headers.etag) } })).statusCode, 304);
   const js = await app.inject({ method: "GET", url: "/client.js?v=anything" });
-  assert.equal(js.statusCode, 200, "the query string is ignored");
+  assert.equal(js.statusCode, 200, "a wrong version still serves the file, but revalidates");
   assert.equal(js.headers["cache-control"], "no-cache");
   const kit = await app.inject({ method: "GET", url: "/ui-kit.js" });
   assert.equal(kit.statusCode, 200, "the UI kit is served like the other scripts");

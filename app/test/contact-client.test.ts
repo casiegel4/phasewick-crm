@@ -227,7 +227,7 @@ test("backup round-trip includes contacts.client_id; old backup without 035 rest
   // Old backup without 035_contact_client.sql / contacts.client_id still restores (trailing-optional migration).
   // 036_contact_linkedin.sql is newer still, so a backup this old predates it too.
   const oldBackup = JSON.parse(JSON.stringify(backup));
-  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "035_contact_client.sql" && m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql" && m !== "045_capture_fields.sql" && m !== "046_pwin_pgo.sql" && m !== "048_step_up.sql");
+  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "035_contact_client.sql" && m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql" && m !== "045_capture_fields.sql" && m !== "046_pwin_pgo.sql" && m !== "047_dashboards.sql" && m !== "048_step_up.sql");
   for (const c of oldBackup.tables.contacts) delete c.client_id;
   const restoredOld = await a.send("POST", "/api/backup/restore", { backup: oldBackup, confirm: "RESTORE" });
   assert.equal(restoredOld.statusCode, 200, restoredOld.body);

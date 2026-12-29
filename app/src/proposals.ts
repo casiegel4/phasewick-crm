@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import type { Helpers } from "./features.js";
 import { diff, logActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, canEditProfile, canSeePursuit, getOne, newId, type SessionUser } from "./records.js";
+import { COLLECTIONS, can, canEditProfile, canSeePursuit, seesPursuit, getOne, newId, type SessionUser } from "./records.js";
 
 export const PROPOSAL_KINDS = ["RFI response", "Market survey", "White paper", "Solution brief", "Pitch deck outline", "Proposal"] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
@@ -216,7 +216,7 @@ export function registerProposalRoutes(app: FastifyInstance, db: DB, { requireUs
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, "Your role cannot edit pursuits.");
     const pursuitId = String((req.params as any).id || "");
     const pursuit = getOne(db, COLLECTIONS.pursuits, pursuitId);
-    if (!pursuit || !can.edit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
+    if (!pursuit || !can.edit(req.user!, pursuit) || !seesPursuit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
     const { values, errors } = cleanSection(req.body, false);
     if (Object.keys(errors).length) return bad(reply, errors);
     return reply.code(201).send(createProposalSection(db, actorOf(req), req.user!, pursuit, values));
@@ -227,7 +227,7 @@ export function registerProposalRoutes(app: FastifyInstance, db: DB, { requireUs
     const pursuitId = String((req.params as any).id || "");
     const sectionId = String((req.params as any).sectionId || "");
     const pursuit = getOne(db, COLLECTIONS.pursuits, pursuitId);
-    if (!pursuit || !can.edit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
+    if (!pursuit || !can.edit(req.user!, pursuit) || !seesPursuit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
     const before = getPursuitProposal(db, pursuitId, sectionId);
     if (!before) return reply.code(404).send({ error: "Not found." });
     const { values, errors } = cleanSection(req.body, true);
@@ -248,7 +248,7 @@ export function registerProposalRoutes(app: FastifyInstance, db: DB, { requireUs
     const pursuitId = String((req.params as any).id || "");
     const sectionId = String((req.params as any).sectionId || "");
     const pursuit = getOne(db, COLLECTIONS.pursuits, pursuitId);
-    if (!pursuit || !can.edit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
+    if (!pursuit || !can.edit(req.user!, pursuit) || !seesPursuit(req.user!, pursuit)) return reply.code(404).send({ error: "Not found." });
     const before = getPursuitProposal(db, pursuitId, sectionId);
     if (!before) return reply.code(404).send({ error: "Not found." });
     db.transaction(() => {

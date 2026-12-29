@@ -3,6 +3,7 @@
 // Never stores the user's question or the model's answer; ai_usage keeps only counts, tokens and status.
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
+import { activityScope } from "./activity.js";
 import type { Helpers } from "./features.js";
 import { listFollowups } from "./features.js";
 import { COLLECTIONS, canSeePursuit, getOne, list, type SessionUser } from "./records.js";
@@ -303,7 +304,7 @@ export function buildAssistantContext(
     add("Notes", rec.notes, 2000);
     lines.push(...customLines(db, "pursuits", rec.custom));
 
-    const openFus = listFollowups(db).filter(f => !f.done && f.pursuit === rec.id);
+    const openFus = listFollowups(db, user).filter(f => !f.done && f.pursuit === rec.id);
     if (openFus.length) {
       lines.push("Open follow-ups:");
       for (const f of openFus.slice(0, 20)) {
@@ -314,9 +315,10 @@ export function buildAssistantContext(
       lines.push("Open follow-ups: none");
     }
 
+    const scope = activityScope(user);
     const acts = db.prepare(
-      "SELECT at, summary FROM activity_log WHERE entity = 'pursuit' AND entity_id = ? ORDER BY id DESC LIMIT 10"
-    ).all(rec.id) as Array<{ at: string; summary: string }>;
+      `SELECT at, summary FROM activity_log WHERE entity = 'pursuit' AND entity_id = ? AND ${scope.sql} ORDER BY id DESC LIMIT 10`
+    ).all(rec.id, ...scope.args) as Array<{ at: string; summary: string }>;
     if (acts.length) {
       lines.push("Recent activity (last 10):");
       for (const a of acts) {
@@ -449,7 +451,7 @@ export function buildAssistantContext(
         if (note) lines.push(`  Notes: ${note}`);
       }
       const ids = new Set(pursuits.map(p => p.id));
-      const fus = listFollowups(db).filter(f => !f.done && ids.has(f.pursuit));
+      const fus = listFollowups(db, user).filter(f => !f.done && ids.has(f.pursuit));
       if (fus.length) {
         lines.push("Open follow-ups and deadlines:");
         for (const f of fus.slice(0, 20)) {

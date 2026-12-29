@@ -7,7 +7,7 @@ import { ADMIN, addUser, login, setup, type Client } from "./helpers.js";
 import { COLLECTIONS, ROLES, cleanInput, insert, type Role } from "../../app/src/records.js";
 
 type DB = Awaited<ReturnType<typeof setup>>["db"];
-const KEYS = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap"];
+const KEYS = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap", "viewTeam"];
 const PUBLIC = fileURLToPath(new URL("../../app/public/", import.meta.url));
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf8");
 
@@ -45,7 +45,8 @@ async function probe(db: DB, c: Client, uid: number, target: number) {
     resetPasswords: await ok(c.send("POST", `/api/users/${target}/reset-password`)),
     backup: await ok(c.get("/api/backup/export")),
     manageSchema: await ok(c.send("POST", "/api/custom-fields", { entity: "partners", type: "text", label: `Probe field ${Math.random().toString(36).slice(2, 8)}` })),
-    editRoadmap: await ok(c.send("POST", "/api/roadmap", { scope: "company", platform: "Probe Platform", cocom: "INDOPACOM", startDate: "2026-10-01", endDate: "2026-12-31" }))
+    editRoadmap: await ok(c.send("POST", "/api/roadmap", { scope: "company", platform: "Probe Platform", cocom: "INDOPACOM", startDate: "2026-10-01", endDate: "2026-12-31" })),
+    viewTeam: (await c.get("/api/bootstrap")).json().pursuits.length > 0
   };
 }
 

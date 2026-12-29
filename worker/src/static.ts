@@ -6,6 +6,8 @@
  */
 // Serves app/public from the embedded assets module, in place of @fastify/static.
 import { ASSETS } from "./generated/assets.js";
+import { staticCacheControl } from "../../app/src/static-cache.js";
+import { versionOf } from "./pages.js";
 import type { MiniReply, MiniRequest } from "./mini-fastify.js";
 
 const decoded = new Map<string, Uint8Array>();
@@ -41,7 +43,7 @@ export function sendStatic(req: MiniRequest, reply: MiniReply, forcedPath?: stri
   const n = normalizePath(p);
   const asset = ASSETS[n];
   if (!asset || !staticAllowed(n)) return reply.callNotFound();
-  reply.header("Cache-Control", "no-cache").header("ETag", asset.etag).header("Content-Type", asset.type);
+  reply.header("Cache-Control", staticCacheControl(req.url, n, versionOf(n))).header("ETag", asset.etag).header("Content-Type", asset.type);
   if (req.headers["if-none-match"] === asset.etag) return reply.code(304).send();
   return reply.send(asset.b64 !== undefined ? bytesOf(n, asset.b64) : asset.text!);
 }

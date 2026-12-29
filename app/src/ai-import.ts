@@ -5,7 +5,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import type { Helpers } from "./features.js";
-import { can, CONTACT_KINDS, NDA, PARTNER_TYPES, TA } from "./records.js";
+import { can, CONTACT_KINDS, NDA, PARTNER_TYPES, TA, type SessionUser } from "./records.js";
 import { aiGate, extractJson, type AiDeps, type AiRuntime } from "./ai.js";
 import { CONTRACT_TYPES, stageSet } from "./pipeline.js";
 import { COCOMS } from "./roadmap.js";
@@ -65,7 +65,7 @@ const clamp01 = (v: unknown): number => {
 };
 
 /** Collects existing CRM category values (stages, contract types, COCOMs, and <=200 distinct agencies/platforms). */
-export function collectImportCategories(db: DB, kind: ImportKind) {
+export function collectImportCategories(db: DB, kind: ImportKind, user?: SessionUser | null) {
   const stages = stageSet().all;
   const categories: Record<string, string[]> = {
     stages: [...stages],
@@ -81,7 +81,9 @@ export function collectImportCategories(db: DB, kind: ImportKind) {
   }
 
   // Distinct agencies from pursuits and platforms from roadmap_items, capped at 200 values total.
-  const agencies = (db.prepare("SELECT DISTINCT agency FROM pursuits WHERE agency <> '' ORDER BY agency LIMIT ?").all(AI_IMPORT_MAX_EXISTING_VALUES) as { agency: string }[])
+  // A person without viewTeam contributes only the agencies on the pursuits they created.
+  const own = user && !can.viewTeam(user) ? user.id : null;
+  const agencies = (db.prepare(`SELECT DISTINCT agency FROM pursuits WHERE agency <> '' ${own === null ? "" : "AND created_by = ? "}ORDER BY agency LIMIT ?`).all(...(own === null ? [] : [own]), AI_IMPORT_MAX_EXISTING_VALUES) as { agency: string }[])
     .map(r => cleanCell(r.agency, AI_IMPORT_MAX_CELL_CHARS)).filter(Boolean);
   const rem = Math.max(0, AI_IMPORT_MAX_EXISTING_VALUES - agencies.length);
   const platforms = rem > 0
@@ -112,7 +114,8 @@ export function buildAiImportPrompt(
   headers: string[],
   body: string[][],
   targets: ImportTarget[],
-  maxInputChars: number
+  maxInputChars: number,
+  user?: SessionUser | null
 ): { prompt: string; categories: Record<string, string[]> } {
   const cleanHeaders = headers.map(h => cleanCell(h, AI_IMPORT_MAX_CELL_CHARS));
   const sampleRows = body.slice(0, AI_IMPORT_MAX_SAMPLE_ROWS).map(row =>
@@ -144,7 +147,7 @@ export function buildAiImportPrompt(
     if (seen.size > 0) distinctValues[hdr] = [...seen];
   }
 
-  const categories = collectImportCategories(db, kind);
+  const categories = collectImportCategories(db, kind, user);
   const targetFields = targets.map(t => ({ key: t.key, label: cleanCell(t.label, 80) }));
 
   const assemble = (cats: Record<string, string[]>, dist: Record<string, string[]>) => {
@@ -269,7 +272,7 @@ export function registerAiImportRoute(
     if (rows.length > MAX_IMPORT_ROWS) return reply.code(400).send({ error: `Too many rows (${rows.length}). The limit is ${MAX_IMPORT_ROWS}.` });
 
     const targets = importTargets(db, kind, setAsidesEnabled);
-    const { prompt, categories } = buildAiImportPrompt(db, kind, headers, rows, targets, aiDeps.config.maxInputChars);
+    const { prompt, categories } = buildAiImportPrompt(db, kind, headers, rows, targets, aiDeps.config.maxInputChars, req.user!);
     const res = await aiRuntime.call({
       user: req.user!,
       feature: "import_map",

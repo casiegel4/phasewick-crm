@@ -186,15 +186,18 @@ test("empty state is calm and keeps Add a follow-up / Respond-by for people who 
 });
 
 // ---------- Welcome page: greeting, Today and the quick links; no chat box ----------
-test("welcome page: greets by first name, mounts Today, links the calendar, pursuits and financials, has no chat box", () => {
+test("welcome page: greets by first name, mounts Today, links the calendar, pursuits and financials, has no chat box", async () => {
   const r = rig({ db: A => ({ ...sample(A), clientsEnabled: true }) });
   r.A.user = { id: 1, name: `Pat ${HOSTILE} Example`, role: "Admin" };
-  r.run("home.js");
+  // Home draws its dashboard from the real widgets; Today is the first tab, and it needs no answer from the server to show.
+  r.A.api = () => new Promise(() => {});
+  for (const f of ["ui-kit.js", "layout-dnd.js", "home.js", "dash-widgets.js", "dashboards.js"]) r.run(f);
   const view = r.$("#view");
   r.A.views.home.render(view);
+  await flush();
   const h1 = view.querySelector("h1")!;
   assert.match(h1.textContent, /^Good (morning|afternoon|evening), Pat$/);
-  assert.ok(view.querySelector("#home-main .today"), "Today is on the page");
+  assert.ok(view.querySelector("#home-dash .today"), "Today is on the page");
   for (const href of ["#/calendar", "#/pursuits", "#/financial"]) assert.ok(view.querySelector(`a.iq-link[href="${href}"]`), href);
   assert.equal(view.querySelector("textarea"), null, "no chat composer");
   assert.doesNotMatch(view.innerHTML, /<img/);

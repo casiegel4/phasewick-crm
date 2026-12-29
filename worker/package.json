@@ -10,7 +10,8 @@
     "typecheck": "node scripts/build-assets.mjs --all-brands && tsc -p tsconfig.json --noEmit",
     "dev": "wrangler dev --local --port 8787",
     "bundle": "wrangler deploy --dry-run --outdir dist",
-    "blackbox": "node scripts/blackbox.mjs"
+    "blackbox": "node scripts/blackbox.mjs",
+    "load-test": "node scripts/load-test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

@@ -54,7 +54,8 @@ export function permissionMatrix(db?: DB) {
     ["resetPasswords", "Reset passwords", can.resetPasswords],
     ["backup", "Back up and restore", can.backup],
     ["manageSchema", "Manage custom fields", can.manageSchema],
-    ["editRoadmap", "Edit roadmap", can.editRoadmap]
+    ["editRoadmap", "Edit roadmap", can.editRoadmap],
+    ["viewTeam", "See everyone's pursuits", can.viewTeam]
   ];
   const cells = (users: SessionUser[], check: (u: SessionUser) => Allowed) => Object.fromEntries(users.map(u => [u.role, check(u)])) as Cell;
   const rows = rules.map(([key, label, check]) => {

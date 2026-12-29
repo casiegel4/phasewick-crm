@@ -3,7 +3,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity } from "./activity.js";
-import { COLLECTIONS, getOne } from "./records.js";
+import { COLLECTIONS, getOne, seesPursuit } from "./records.js";
 import { withScores } from "./scoring.js";
 import { aiGate, extractJson, type AiDeps, type AiRuntime } from "./ai.js";
 import type { Helpers } from "./features.js";
@@ -74,7 +74,7 @@ export function registerAiScoreRoute(app: FastifyInstance, db: DB, { requireUser
     if (gated) return gated;
     const id = String((req.params as any).id);
     const rec = getOne(db, COLLECTIONS.pursuits, id);
-    if (!rec) return reply.code(404).send({ error: "Not found." });
+    if (!rec || !seesPursuit(req.user!, rec)) return reply.code(404).send({ error: "Not found." });
     const p = withScores(db, [rec])[0];
     const r = await runtime.call({ user: req.user!, feature: "fit_score", system: AI_SCORE_SYSTEM, prompt: aiScorePrompt(p), maxTokens: 300 });
     if (!r.ok) return reply.code(r.status).send({ error: r.message });
