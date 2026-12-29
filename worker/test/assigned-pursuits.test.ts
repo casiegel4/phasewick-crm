@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildAssistantContext } from "../../app/src/ai-assistant.js";
 import { buildCalendarEvents } from "../../app/src/calendar.js";
-import { teamIdsFor } from "../../app/src/records.js";
+import { ownerIdsFor } from "../../app/src/records.js";
 import { ADMIN, addUser, login, setup, type Client } from "./helpers.js";
 
 const WHICH = ["created", "assigned", "neither"] as const;
@@ -41,7 +41,7 @@ async function rig() {
     const seen = (x: unknown) => WHICH.filter(w => JSON.stringify(x).includes(`Okapi ${w}`));
     const boot = await get("/api/bootstrap"), dash = await get("/api/dashboard"), pt = await get(`/api/partners/${partner}`);
     const found = (await get("/api/search?q=okapi&limit=25")).groups, group = (t: string) => found.find((g: any) => g.type === t).items;
-    const me = (await get("/api/auth/me")), user = { ...me.user, caps: me.capabilities, teamIds: teamIdsFor(db, me.user.name) };
+    const me = (await get("/api/auth/me")), user = { ...me.user, caps: me.capabilities, ownerIds: ownerIdsFor(db, me.user) };
     const ai = (ctx: any) => { const r = buildAssistantContext(db, user, ctx, { clientsEnabled: true }); return r.ok ? r.data : ""; };
     const byClient = (rows: any[], key: string) => WHICH.filter(w => rows.some(r => r[key] === `Client ${w}`));
     const status = async (url: (w: Which) => string) => { const out: Which[] = []; for (const w of WHICH) { const c = (await person.get(url(w))).statusCode; assert.ok(c === 200 || c === 404, `${url(w)}: ${c}`); if (c === 200) out.push(w); } return out; };
@@ -113,8 +113,8 @@ test("a contact's owner gives no access, and two active accounts with one name g
   const contact = (await ok(admin.send("POST", "/api/contacts", { name: "Sample Contact", owner: "PX" }))).id;
   await set(false);
   const me = (await ok(person.get("/api/auth/me")));
-  const user = { ...me.user, caps: me.capabilities, teamIds: teamIdsFor(db, me.user.name) };
-  assert.deepEqual(user.teamIds, ["PX"]);
+  const user = { ...me.user, caps: me.capabilities, ownerIds: ownerIdsFor(db, me.user) };
+  assert.deepEqual(user.ownerIds, [String(me.user.id), "PX"]);
   assert.equal(buildAssistantContext(db, user, { type: "contact", id: contact }).ok, false);
   const twin = await addUser(db, "twin@example.com", "Viewer");
   db.prepare("UPDATE users SET name = 'PERSON' WHERE id = ?").run(twin);

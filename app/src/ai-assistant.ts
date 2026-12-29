@@ -6,7 +6,7 @@ import type { DB } from "./db.js";
 import { activityScope } from "./activity.js";
 import type { Helpers } from "./features.js";
 import { listFollowups } from "./features.js";
-import { COLLECTIONS, canSeeOwnRecord, canSeePursuit, getOne, list, type SessionUser } from "./records.js";
+import { COLLECTIONS, canSeeOwnRecord, canSeePursuit, getOne, list, ownerNames, type SessionUser } from "./records.js";
 import { valuation } from "./pipeline.js";
 import { loadDefs, ownValue, type FieldDef } from "./custom.js";
 import { canSeeClient, enrichContactsWithClient, enrichPursuitsWithClient, getClientRow } from "./clients.js";
@@ -222,9 +222,7 @@ export function buildAssistantContext(
     return `[${ref}]`;
   };
 
-  const teamMap = new Map(
-    (db.prepare("SELECT id, name FROM team").all() as Array<{ id: string; name: string }>).map(t => [t.id, t.name])
-  );
+  const teamMap = ownerNames(db);
   const teamName = (id: unknown) => {
     const k = String(id ?? "").trim();
     return k ? (teamMap.get(k) || k) : "";

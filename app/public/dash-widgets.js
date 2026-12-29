@@ -45,15 +45,16 @@
     if (period === "90d") { const d = A.daysFrom(iso); return d >= 0 && d <= 90; }
     return true;
   };
+  const ownerKey = id => (A.ownerKey ? A.ownerKey(id) : String(id == null ? "" : id));
   function filters(list, f = {}) {
-    return (list || []).filter(p => (!f.owner || String(p.owner || "") === String(f.owner)) && (!f.role || p.role === f.role)
+    return (list || []).filter(p => (!f.owner || ownerKey(p.owner) === ownerKey(f.owner)) && (!f.role || p.role === f.role)
       && (!f.client || String(p.client_id == null ? "" : p.client_id) === String(f.client)) && inPeriod(f.period ? forecast(p) : "", f.period));
   }
   function filterOptions() {
     const db = A.db || {};
     const byLabel = (a, b) => a.label.localeCompare(b.label);
     return {
-      owner: (db.team || []).map(m => ({ value: String(m.id), label: String(m.name) })).sort(byLabel),
+      owner: A.ownerOpts ? A.ownerOpts() : (db.team || []).map(m => ({ value: String(m.id), label: String(m.name) })).sort(byLabel),
       role: [{ value: "Prime", label: "Prime" }, { value: "Sub", label: "Sub" }],
       period: [{ value: "fy", label: "This fiscal year" }, { value: "nextfy", label: "Next fiscal year" }, { value: "fq", label: "This fiscal quarter" }, { value: "90d", label: "Next 90 days" }],
       client: db.clientsEnabled ? (db.clients || []).map(c => ({ value: String(c.id), label: String(c.name) })).sort(byLabel) : []
@@ -72,7 +73,7 @@
   function linked(list, key, ctx, ownOwner) {
     const f = ctx.filters, byPursuit = !!(f.role || f.period || f.client || (f.owner && !ownOwner));
     const ids = byPursuit ? new Set(ctx.pursuits.map(p => String(p.id))) : null;
-    return (list || []).filter(r => (!ownOwner || !f.owner || String(r.owner || "") === f.owner) && (!ids || ids.has(String(r[key] || ""))));
+    return (list || []).filter(r => (!ownOwner || !f.owner || ownerKey(r.ownerUser != null ? r.ownerUser : r.owner) === ownerKey(f.owner)) && (!ids || ids.has(String(r[key] || ""))));
   }
   // The same counts GET /api/dashboard makes, from the filtered records.
   function counts(ctx) {
@@ -179,7 +180,7 @@
     const list = ctx.open.filter(p => o.only === "prime" ? p.role === "Prime" : o.only === "sub" ? p.role === "Sub" : true);
     const keyOf = p => {
       if (split === "stage") return [p.stage, p.stage || "No stage"];
-      if (split === "owner") return [p.owner || "", ownerName(p.owner)];
+      if (split === "owner") return [ownerKey(p.owner), ownerName(p.owner)];
       if (split === "agency") return [p.agency || "", p.agency || "No agency"];
       if (split === "role") return [p.role || "", p.role || "No role"];
       if (split === "quarter") { const d = forecast(p); return d ? [String(fq(d).n), fqLabel(fq(d).n)] : ["", "No date"]; }

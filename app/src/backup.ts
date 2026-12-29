@@ -317,8 +317,16 @@ function checkRow(t: Table, row: Row): string | null {
   return null;
 }
 
+const OWNER_ACCOUNTS = new Set<string>(["pursuits", "responses"]);
+/** Account ids that name the same person here as in the file (same id and email), so a restore on another site never hands a
+ *  pursuit to whoever has that id there. A file without its users list can't be checked, so its account owners are cleared. */
+function sameAccounts(db: DB, users: unknown): Set<string> {
+  const here = new Map((db.prepare("SELECT id, email FROM users").all() as { id: number; email: string }[]).map(u => [String(u.id), u.email.toLowerCase()]));
+  return new Set((Array.isArray(users) ? users : []).filter(u => isObj(u) && here.get(String(u.id)) === String(u.email || "").toLowerCase()).map(u => String((u as any).id)));
+}
+
 /** Clears links to rows the file does not have. Returns new row arrays (rows are copied only when changed) and the count. */
-function clearMissingLinks(tables: Record<string, Row[]>) {
+function clearMissingLinks(tables: Record<string, Row[]>, accounts: Set<string>) {
   const out = { ...tables };
   const ids = (t: Table) => new Set(out[t].map(r => r[ID_COLUMNS[t]!]));
   let cleared = 0;
@@ -338,7 +346,8 @@ function clearMissingLinks(tables: Record<string, Row[]>) {
         cleared += all.length - kept.length;
         return { ...row, [col]: JSON.stringify(kept) };
       }
-      if (known.has(String(v))) return row;
+      // An owner may be an account here instead of a team list entry (pursuits and Respond-by items).
+      if (known.has(String(v)) || (target === "team" && OWNER_ACCOUNTS.has(t) && accounts.has(String(v)))) return row;
       cleared++;
       return { ...row, [col]: "" };
     });
@@ -460,7 +469,7 @@ export function validateBackup(db: DB, input: unknown): { tables: Record<string,
     }
     out[t] = rows as Row[];
   }
-  const linked = clearMissingLinks(out);
+  const linked = clearMissingLinks(out, sameAccounts(db, (input.tables as any)?.users));
   let fileTotal = 0;
   for (const row of linked.tables.client_files || []) {
     fileTotal += Number(row.size) || 0;

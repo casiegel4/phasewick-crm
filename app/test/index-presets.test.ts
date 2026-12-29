@@ -23,7 +23,7 @@ const fn = (text: string, name: string) => {
 };
 const sandbox = (text: string, me: string) => {
   // mineOwner is closed over in respond.js presets (FOR-28 RB1); expose it for the vm eval.
-  const ctx: any = { A: { PARTNER_TYPES: ["Prime", "Sub", "Mentor", "Consortium"], CONTACT_KINDS: ["Government", "Partner"] }, myTeamId: () => me, mineOwner: me, out: {} };
+  const ctx: any = { A: { PARTNER_TYPES: ["Prime", "Sub", "Mentor", "Consortium"], CONTACT_KINDS: ["Government", "Partner"] }, myTeamId: () => me, myOwnerId: () => me, mineOwner: me, out: {} };
   vm.createContext(ctx);
   vm.runInContext(`${fn(client, "presetState")}\n${fn(client, "activeTab")}`, ctx);
   return ctx;

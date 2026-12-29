@@ -3,8 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "./db.js";
 import { activityScope, diff, logActivity, seesAllActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, canEditProfile, getOne, list, newId, ownPursuitSql, seesPursuit, type Role, type SessionUser } from "./records.js";
-import { resolveCaps } from "./permissions.js";
+import { COLLECTIONS, can, canEditProfile, getOne, list, listAssignees, newId, ownPursuitSql, seesPursuit, type SessionUser } from "./records.js";
 import { ELIGIBILITY, cleanProfile, daysBetween, getProfile, localToday, saveProfile, withScores } from "./scoring.js";
 import { OPEN_STAGES, RESPONDED_STAGES, stageSet, valuation } from "./pipeline.js";
 import { aggregateFinancials } from "./financials.js";
@@ -126,13 +125,7 @@ export const respondGroups = (responses: { kind: string; status: string; due: st
   return { key: g.key, label: g.label, kinds: g.kinds, open: open.length, overdue: open.filter(r => urgency(r, now) === "late").length };
 });
 
-/** Active users whose role can complete a follow-up (edit, all or own), so Viewers are never assigned one. Ids and names only, never emails. */
-export const listAssignees = (db: DB) => {
-  const edits = new Map<Role, boolean>();
-  const canEdit = (role: Role) => { if (!edits.has(role)) edits.set(role, resolveCaps(db, role).edit !== false); return edits.get(role)!; };
-  return (db.prepare("SELECT id, name, role FROM users WHERE active = 1 ORDER BY name, id").all() as { id: number; name: string; role: Role }[])
-    .filter(u => canEdit(u.role)).map(({ id, name }) => ({ id, name }));
-};
+export { listAssignees };
 const isAssignee = (db: DB, id: number) => listAssignees(db).some(u => u.id === id);
 export const FU_TYPES = ["Call", "Email", "Meeting", "Task"];
 const FU_FIELDS = ["text", "type", "due", "ownerUser", "partner", "contact", "pursuit", "notes"];

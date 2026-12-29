@@ -15,7 +15,7 @@ import { activityScope, logActivity, seesAllActivity, type Actor } from "../../a
 import { IDLE_HEADER, idleExpired, idleSignedOutMessage, shouldTouch } from "../../app/src/hardening.js";
 import { OWNER_DEACTIVATE_MSG, OWNER_DEMOTE_MSG, OWNER_FLAG_MSG, OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget, sendsOwnerFlag } from "../../app/src/owner.js";
 import { isQaAccount, lockdownBlocks, QA_DEACTIVATE_MSG } from "../../app/src/qa-accounts.js";
-import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, seesPursuit, teamIdsFor, type Collection, type Role, type SessionUser } from "../../app/src/records.js";
+import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, seesPursuit, ownerIdsFor, ownerNames, type Collection, type Role, type SessionUser } from "../../app/src/records.js";
 import { CONTRACT_TYPES, PLACEHOLDER_TYPES, stageSet } from "../../app/src/pipeline.js";
 import { effectiveCaps, resolveCaps } from "../../app/src/permissions.js";
 import { buildPreview, importTargets, commitImport, findImportBatch, listImportBatches, undoImport, type ImportKind } from "../../app/src/importer.js";
@@ -129,7 +129,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       return;
     }
     if (shouldTouch(row, now, req.headers[IDLE_HEADER], config.sessionIdleMinutes)) db.prepare("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?").run(now, tokenHash);
-    req.user = { id: row.id, email: row.email, name: row.name, role: row.role, caps: resolveCaps(db, row.role), isOwner: row.is_owner === 1, mustChangePassword: row.must_change_password === 1, teamIds: teamIdsFor(db, row.name) };
+    req.user = { id: row.id, email: row.email, name: row.name, role: row.role, caps: resolveCaps(db, row.role), isOwner: row.is_owner === 1, mustChangePassword: row.must_change_password === 1, ownerIds: ownerIdsFor(db, row) };
     req.session = { tokenHash, csrf: row.csrf_token, method: row.auth_method };
   };
 
@@ -237,8 +237,11 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   // ---------- CRM records ----------
   app.get("/api/bootstrap", { preHandler: requireUser }, async req => {
     const { enabled, model, canUse } = aiStatus(req.user!, ai);
+    const assignees = listAssignees(db);
     const st = stageSet();
     const pursuitsBase = withAiSuggestions(db, withScores(db, list(db, COLLECTIONS.pursuits).filter(p => seesPursuit(req.user!, p))));
+    const pickable = new Set(assignees.map(u => String(u.id))), names = ownerNames(db);
+    const pastOwners = [...new Set(pursuitsBase.map((p: any) => String(p.owner || "")))].filter(id => /^\d+$/.test(id) && !pickable.has(id) && names.has(id)).map(id => ({ id, name: names.get(id)! }));
     return {
       team: db.prepare("SELECT id, name, role FROM team ORDER BY name").all(),
       profile: getProfile(db),
@@ -247,7 +250,9 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       pursuits: config.clientsEnabled ? enrichPursuitsWithClient(db, pursuitsBase, req.user!) : pursuitsBase,
       responses: listResponses(db, req.user!),
       followups: listFollowups(db, req.user!),
-      assignees: listAssignees(db),
+      assignees,
+      // Names for owners who can no longer be picked, such as a deactivated account. Key absent when there are none.
+      ...(pastOwners.length ? { pastOwners } : {}),
       stages: { all: st.all, open: st.open, closed: st.closed, responded: st.responded },
       financial: { contractTypes: CONTRACT_TYPES, placeholderTypes: PLACEHOLDER_TYPES },
       agreements: { reminderDays: reminderDays(db) },
@@ -493,7 +498,9 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const baseRows = kind === "pursuits" ? (config.clientsEnabled ? enrichPursuitsWithClient(db, exported, req.user!) : exported)
       : kind === "contacts" && config.clientsEnabled ? siloContacts(db, list(db, c), req.user!) : list(db, c);
     const extra = exportColumns(db, kind, baseRows, archived);
-    const rows = kind === "pursuits" ? extra.rows.map((r: any) => ({ ...r, forecastDate: r.forecast?.date ?? "" })) : extra.rows;
+    // An owner that is an account is written by name, which an import reads back. Team list ids stay as they are.
+    const names = ownerNames(db), ownerCell = (id: string) => (/^\d+$/.test(id) ? names.get(id) ?? id : id);
+    const rows = kind === "pursuits" ? extra.rows.map((r: any) => ({ ...r, owner: ownerCell(String(r.owner || "")), forecastDate: r.forecast?.date ?? "" })) : extra.rows;
     // Set-aside column omitted entirely when SET_ASIDES_ENABLED is off; the field stays on the record and the API unchanged.
     const omitSetAside = kind === "pursuits" && !config.setAsidesEnabled;
     const keys = ["id", ...c.fields.map(f => f.key).filter(k => !omitSetAside || k !== "setAside"), ...(kind === "pursuits" ? ["targetDollars", "weightedValue", "forecastDate"] : [])];
