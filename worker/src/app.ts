@@ -15,7 +15,7 @@ import { activityScope, logActivity, seesAllActivity, type Actor } from "../../a
 import { IDLE_HEADER, idleExpired, idleSignedOutMessage, shouldTouch } from "../../app/src/hardening.js";
 import { OWNER_DEACTIVATE_MSG, OWNER_DEMOTE_MSG, OWNER_FLAG_MSG, OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget, sendsOwnerFlag } from "../../app/src/owner.js";
 import { isQaAccount, lockdownBlocks, QA_DEACTIVATE_MSG } from "../../app/src/qa-accounts.js";
-import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, seesPursuit, type Collection, type Role, type SessionUser } from "../../app/src/records.js";
+import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, seesPursuit, teamIdsFor, type Collection, type Role, type SessionUser } from "../../app/src/records.js";
 import { CONTRACT_TYPES, PLACEHOLDER_TYPES, stageSet } from "../../app/src/pipeline.js";
 import { effectiveCaps, resolveCaps } from "../../app/src/permissions.js";
 import { buildPreview, importTargets, commitImport, findImportBatch, listImportBatches, undoImport, type ImportKind } from "../../app/src/importer.js";
@@ -129,7 +129,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       return;
     }
     if (shouldTouch(row, now, req.headers[IDLE_HEADER], config.sessionIdleMinutes)) db.prepare("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?").run(now, tokenHash);
-    req.user = { id: row.id, email: row.email, name: row.name, role: row.role, caps: resolveCaps(db, row.role), isOwner: row.is_owner === 1, mustChangePassword: row.must_change_password === 1 };
+    req.user = { id: row.id, email: row.email, name: row.name, role: row.role, caps: resolveCaps(db, row.role), isOwner: row.is_owner === 1, mustChangePassword: row.must_change_password === 1, teamIds: teamIdsFor(db, row.name) };
     req.session = { tokenHash, csrf: row.csrf_token, method: row.auth_method };
   };
 
@@ -292,7 +292,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       return c.name === "partners" ? withPartnerStats(db, rows, user) : rows;
     };
     /** A pursuit someone else created is hidden (404) from a role without viewTeam. */
-    const shown = (u: SessionUser, rec: { createdBy?: number | null }) => c.name !== "pursuits" || seesPursuit(u, rec);
+    const shown = (u: SessionUser, rec: { createdBy?: number | null; owner?: string }) => c.name !== "pursuits" || seesPursuit(u, rec);
     // Saving a partner runs its agreement expiry check, so a date inside the reminder window gets its follow-up at once.
     const saved = (id: string, user?: SessionUser | null) => {
       if (c.name === "partners") {

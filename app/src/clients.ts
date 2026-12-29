@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity, activityScope, seesAllActivity } from "./activity.js";
 import {
-  COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, list,
+  COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, ownPursuitSql, list,
   type SessionUser
 } from "./records.js";
 import {
@@ -297,7 +297,8 @@ export function canSeeClient(db: DB, u: SessionUser, c: { id: number; owner_user
   if (!can.read(u)) return false;
   if (!isOwnRecordsOnly(u)) return true;
   if (ownsClient(u, c)) return true;
-  const hit = db.prepare("SELECT 1 FROM pursuits WHERE client_id = ? AND created_by = ? LIMIT 1").get(c.id, u.id);
+  const own = ownPursuitSql(u);
+  const hit = db.prepare(`SELECT 1 FROM pursuits WHERE client_id = ? AND ${own.sql} LIMIT 1`).get(c.id, ...own.args);
   return !!hit;
 }
 
@@ -314,8 +315,9 @@ export function listVisibleClients(db: DB, u: SessionUser): ClientRow[] {
   if (!can.read(u)) return [];
   const all = db.prepare("SELECT * FROM clients ORDER BY sort_order ASC, name COLLATE NOCASE ASC, id ASC").all() as ClientRow[];
   if (!isOwnRecordsOnly(u)) return all;
+  const own = ownPursuitSql(u);
   const ownedPursuitClients = new Set(
-    (db.prepare("SELECT DISTINCT client_id FROM pursuits WHERE created_by = ? AND client_id IS NOT NULL").all(u.id) as { client_id: number }[])
+    (db.prepare(`SELECT DISTINCT client_id FROM pursuits WHERE ${own.sql} AND client_id IS NOT NULL`).all(...own.args) as { client_id: number }[])
       .map(r => r.client_id)
   );
   return all.filter(c => ownsClient(u, c) || ownedPursuitClients.has(c.id));
@@ -831,8 +833,8 @@ export function registerClientRoutes(
     const before = getClientRow(db, id);
     if (!before || !canDeleteClient(req.user!, before)) return reply.code(404).send({ error: "Not found." });
 
-    const assigned = db.prepare("SELECT id, created_by FROM pursuits WHERE client_id = ?").all(id) as Array<{ id: string; created_by: number | null }>;
-    const visibleAssigned = assigned.filter(p => canSeePursuit(req.user!, { createdBy: p.created_by }));
+    const assigned = db.prepare("SELECT id, created_by, owner FROM pursuits WHERE client_id = ?").all(id) as Array<{ id: string; created_by: number | null; owner: string }>;
+    const visibleAssigned = assigned.filter(p => canSeePursuit(req.user!, { createdBy: p.created_by, owner: p.owner }));
     if (visibleAssigned.length > 0) {
       return reply.code(409).send({ error: "Cannot delete a client while pursuits are still assigned to it." });
     }

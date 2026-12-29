@@ -298,7 +298,7 @@ Home holds dashboards that each person can arrange, build from scratch and share
 - A widget builder: weighted value, total value or count, split by stage, owner, agency, award quarter or role, drawn as bars, columns, a table, a grouped list or a single number, for all, prime or sub pursuits. A single number never has a split and every other form always has one. The browser and the server both hold to that.
 - A pipeline over time chart for 30, 90 or 365 days, from one record a day.
 - Sharing: a shared dashboard can be viewed and copied by the team. Only its owner changes it.
-- Role permission **See everyone's pursuits** (`viewTeam`), on for every role by default. Off, a role sees its own pursuits and the contracts, follow-ups, Respond-by items, client pages and partner counts that go with them. Follow-ups and Respond-by items assigned to the person also stay visible.
+- Role permission **See everyone's pursuits** (`viewTeam`), on for every role by default. Off, a role sees pursuits they created or are assigned to (as the pursuit's Owner) and the contracts, follow-ups, Respond-by items, client pages and partner counts that go with them. Follow-ups and Respond-by items assigned to the person also stay visible.
 
 ## Rules worth knowing
 

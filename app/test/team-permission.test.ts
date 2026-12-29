@@ -1,4 +1,4 @@
-// "See everyone's pursuits" (viewTeam): on for every role by default. Off, a role sees only the pursuits it created, on every page.
+// "See everyone's pursuits" (viewTeam): on for every role by default. Off, a role sees only pursuits the person created or is assigned to, on every page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildAssistantContext } from "../src/ai-assistant.js";

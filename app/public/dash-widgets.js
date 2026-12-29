@@ -99,7 +99,7 @@
   let seq = 0;
   const link = (href, text) => `<a class="iq-link" href="${esc(href)}">${esc(text)}</a>`;
   const empty = (title, text) => `<div class="iq-empty"><strong>${esc(title)}</strong>${esc(text)}</div>`;
-  const noOpen = ctx => empty("No open pursuits here", Object.keys(ctx.filters).length ? "Try clearing a filter." : ctx.team ? "Add a pursuit to fill this in." : "Your role shows only pursuits you created.");
+  const noOpen = ctx => empty("No open pursuits here", Object.keys(ctx.filters).length ? "Try clearing a filter." : ctx.team ? "Add a pursuit to fill this in." : "Your role shows only pursuits you created or are assigned to.");
   const loading = what => `<p class="iq-empty dash-loading" role="status">Loading ${esc(what)}…</p>`;
   const note = text => (text ? `<p class="dash-note">${esc(text)}</p>` : "");
   const notValued = list => { const n = list.filter(p => !valued(p)).length; return n ? `${num(n)} not valued` : ""; };

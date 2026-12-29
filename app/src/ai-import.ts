@@ -5,7 +5,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import type { Helpers } from "./features.js";
-import { can, CONTACT_KINDS, NDA, PARTNER_TYPES, TA, type SessionUser } from "./records.js";
+import { can, CONTACT_KINDS, NDA, PARTNER_TYPES, TA, ownPursuitSql, type SessionUser } from "./records.js";
 import { aiGate, extractJson, type AiDeps, type AiRuntime } from "./ai.js";
 import { CONTRACT_TYPES, stageSet } from "./pipeline.js";
 import { COCOMS } from "./roadmap.js";
@@ -81,9 +81,9 @@ export function collectImportCategories(db: DB, kind: ImportKind, user?: Session
   }
 
   // Distinct agencies from pursuits and platforms from roadmap_items, capped at 200 values total.
-  // A person without viewTeam contributes only the agencies on the pursuits they created.
-  const own = user && !can.viewTeam(user) ? user.id : null;
-  const agencies = (db.prepare(`SELECT DISTINCT agency FROM pursuits WHERE agency <> '' ${own === null ? "" : "AND created_by = ? "}ORDER BY agency LIMIT ?`).all(...(own === null ? [] : [own]), AI_IMPORT_MAX_EXISTING_VALUES) as { agency: string }[])
+  // A person without viewTeam contributes only the agencies on their own pursuits.
+  const own = user && !can.viewTeam(user) ? ownPursuitSql(user) : null;
+  const agencies = (db.prepare(`SELECT DISTINCT agency FROM pursuits WHERE agency <> '' ${own ? `AND ${own.sql} ` : ""}ORDER BY agency LIMIT ?`).all(...(own ? own.args : []), AI_IMPORT_MAX_EXISTING_VALUES) as { agency: string }[])
     .map(r => cleanCell(r.agency, AI_IMPORT_MAX_CELL_CHARS)).filter(Boolean);
   const rem = Math.max(0, AI_IMPORT_MAX_EXISTING_VALUES - agencies.length);
   const platforms = rem > 0

@@ -333,9 +333,11 @@ export function deleteRecordLogged(db: DB, c: Collection, actor: Actor, before: 
 // ---------- permissions ----------
 /** `caps` is resolved per request from the role and the Admin's overrides; without it the role's defaults apply. */
 /** isOwner: the account owner (users.is_owner), the one user who sees everyone's activity. */
-export interface SessionUser { id: number; email: string; name: string; role: Role; caps?: Caps; isOwner?: boolean; mustChangePassword?: boolean }
+/** teamIds: the team list entries that stand for this account (teamIdsFor), read fresh on every request. */
+export interface SessionUser { id: number; email: string; name: string; role: Role; caps?: Caps; isOwner?: boolean; mustChangePassword?: boolean; teamIds?: string[] }
 
 type Rec = { createdBy?: number | null };
+type PursuitRec = Rec & { owner?: string | null };
 export const can = {
   read: (u: SessionUser) => allows(u, "read"),
   create: (u: SessionUser) => allows(u, "create"),
@@ -354,7 +356,7 @@ export const can = {
   backup: (u: SessionUser) => allows(u, "backup"),
   manageSchema: (u: SessionUser) => allows(u, "manageSchema"),
   editRoadmap: (u: SessionUser) => allows(u, "editRoadmap"),
-  /** Everyone's pursuits, contracts and team-wide totals. Off: only what the person created. */
+  /** Everyone's pursuits, contracts and team-wide totals. Off: only pursuits the person created or is assigned to. */
   viewTeam: (u: SessionUser) => allows(u, "viewTeam")
 };
 
@@ -365,13 +367,35 @@ export const canEditProfile = (u: SessionUser) => allows(u, "editProfile");
 export const isOwnRecordsOnly = (u?: SessionUser | null) =>
   !!u && !u.isOwner && (u.role === "Member" || u.caps?.edit === "own" || !can.viewTeam(u));
 
-/** True when `u` may see a pursuit on the team-wide pages (lists, Home, Financials, search, export). Everyone may by
- *  default; a role without viewTeam sees only pursuits it created. Client pages and AI use the stricter canSeePursuit. */
-export const seesPursuit = (u: SessionUser, rec: Rec) => can.viewTeam(u) || (rec.createdBy != null && rec.createdBy === u.id);
+// ---------- which pursuits are a person's own ----------
+// The one rule behind every pursuit check. A pursuit is `u`'s own when they created it or, for a role without viewTeam, when
+// they are assigned to it. `owner` is the only pursuit field that names one of our people, and it holds a team list id.
+// ownPursuitSql is the same rule as a WHERE condition; keep the two together. Assignment gives sight only: editing and
+// deleting still go through can.edit and can.delete.
 
-/** True when `u` may read a pursuit (or pursuit-scoped sub-resource / linked pursuit metadata). Members may only see pursuits they created. */
-export const canSeePursuit = (u: SessionUser | null | undefined, rec?: Rec | null) =>
-  !isOwnRecordsOnly(u) || (rec?.createdBy != null && rec.createdBy === u!.id);
+/** The team list entries that stand for this account: same name, ignoring case and outer spaces. None when two active accounts share the name, so neither gets the other's pursuits. */
+export const teamIdsFor = (db: DB, name: string): string[] => {
+  const n = String(name || "").trim();
+  if (!n || (db.prepare("SELECT COUNT(*) n FROM users WHERE active = 1 AND lower(trim(name)) = lower(?)").get(n) as { n: number }).n > 1) return [];
+  return (db.prepare("SELECT id FROM team WHERE lower(trim(name)) = lower(?)").all(n) as { id: string }[]).map(r => r.id);
+};
+const assignedIds = (u: SessionUser) => (can.viewTeam(u) ? [] : u.teamIds ?? []);
+export const isOwnPursuit = (u: SessionUser, rec: PursuitRec) =>
+  (rec.createdBy != null && rec.createdBy === u.id) || (!!rec.owner && assignedIds(u).includes(rec.owner));
+/** isOwnPursuit over the pursuits table. */
+export const ownPursuitSql = (u: SessionUser): { sql: string; args: unknown[] } => {
+  const ids = assignedIds(u);
+  return { sql: `(pursuits.created_by = ?${ids.length ? ` OR pursuits.owner IN (${ids.map(() => "?").join(", ")})` : ""})`, args: [u.id, ...ids] };
+};
+
+/** True when `u` may see a pursuit on the team-wide pages (lists, Home, Financials, search, export). Everyone may by
+ *  default; a role without viewTeam sees only its own. Client pages and AI use the stricter canSeePursuit. */
+export const seesPursuit = (u: SessionUser, rec: PursuitRec) => can.viewTeam(u) || isOwnPursuit(u, rec);
+
+/** True when `u` may read a pursuit (or pursuit-scoped sub-resource / linked pursuit metadata). Members may only see their own. */
+export const canSeePursuit = (u: SessionUser | null | undefined, rec?: PursuitRec | null) => !isOwnRecordsOnly(u) || (!!rec && isOwnPursuit(u!, rec));
+/** The same limit for partners and contacts, whose own `owner` field gives no access: only what the person created. */
+export const canSeeOwnRecord = (u: SessionUser | null | undefined, rec?: Rec | null) => !isOwnRecordsOnly(u) || (rec?.createdBy != null && rec.createdBy === u!.id);
 
 export const recordChangeNote = (c: Collection, changes: Record<string, { from: unknown; to: unknown }>) => {
   if (c.name === "pursuits" && changes.stage) return `Stage moved from ${changes.stage.from} to ${changes.stage.to}.`;
