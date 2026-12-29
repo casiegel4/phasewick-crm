@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT, type Config } from "./config.js";
 import { wordmarkHtml } from "./wordmark.js";
+import { VERSION_LENGTH, VERSIONED_LINK } from "./static-cache.js";
 import { brandLayerFor, registeredBrandLayers } from "./brand-layer.js";
 // Node only: registers the brand layers (the Worker has its own pages.ts and a generated, single-brand registry).
 import "./brands/index.js";
@@ -25,25 +26,25 @@ const publicFile = (file: string) => {
   }
   return shared;
 };
-const versionOf = (file: string) => {
+/** The ?v= content hash of a public file on disk, or null if it can't be read. */
+export const fileVersion = (p: string): string | null => {
   try {
-    const p = publicFile(file), st = fs.statSync(p), key = `${st.mtimeMs}:${st.size}`;
-    const hit = versions.get(file);
+    const st = fs.statSync(p), key = `${st.mtimeMs}:${st.size}`;
+    const hit = versions.get(p);
     if (hit && hit.key === key) return hit.v;
-    const v = crypto.createHash("sha1").update(fs.readFileSync(p)).digest("hex").slice(0, 10);
-    versions.set(file, { key, v });
+    const v = crypto.createHash("sha1").update(fs.readFileSync(p)).digest("hex").slice(0, VERSION_LENGTH);
+    versions.set(p, { key, v });
     return v;
   } catch { return null; }
 };
-const LOCAL_ASSET = /(href|src)="\/([\w.-]+\.(?:css|js))"/g;
-const versionAssets = (html: string) => html.replace(LOCAL_ASSET, (m, attr, file) => { const v = versionOf(file); return v ? `${attr}="/${file}?v=${v}"` : m; });
-/** Cache-bust local /foo.css and /foo.js links (e.g. the manual page shell). */
+const versionAssets = (html: string) => html.replace(VERSIONED_LINK, (m, attr, file) => { const v = fileVersion(publicFile(file)); return v ? `${attr}="/${file}?v=${v}"` : m; });
+/** Cache-bust local /foo.css, /foo.js and /brand image links (e.g. the manual page shell). */
 export function versionPublicAssets(html: string): string {
   return versionAssets(html);
 }
 
 /** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{SAMPLE_BADGE}} and {{LOGIN_NOTICE}} placeholders in a
- *  public HTML page and adds ?v=<hash> to its scripts and styles. */
+ *  public HTML page and adds ?v=<hash> to its scripts, styles and brand images. */
 export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled">>): string {
   const html = fs.readFileSync(path.join(PUBLIC_DIR, page), "utf8");
   // One pass: a value that itself contains a placeholder (an APP_NAME of "{{PUBLIC_URL}}") is never expanded again.

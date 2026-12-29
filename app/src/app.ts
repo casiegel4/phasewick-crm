@@ -29,7 +29,8 @@ import { registerAiScoreRoute, withAiSuggestions } from "./ai-score.js";
 import { registerSearchRoutes } from "./search.js";
 import { logAiAssist } from "./ai-notice.js";
 import { getProfile, withScores } from "./scoring.js";
-import { renderPage, versionPublicAssets, type HtmlPage } from "./pages.js";
+import { fileVersion, renderPage, versionPublicAssets, type HtmlPage } from "./pages.js";
+import { staticCacheControl } from "./static-cache.js";
 import { brandAssetsFor, brandWhatsNew } from "./brand.js";
 import { loadWhatsNew } from "./whats-new.js";
 import { createAuthFlow, securityColumns } from "./auth-flow.js";
@@ -91,11 +92,11 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const n = path.posix.normalize(p);
     return !n.endsWith(".html") || n.startsWith("/brand/");
   };
-  // Static files revalidate on every use (ETag); the pages reference them with ?v=<content hash>, so a deploy is picked up at once.
+  // Pages link static files with ?v=<content hash>; those URLs are cached for a year. Any other URL revalidates on every use (ETag).
   // Brand layers' public/ folders are served at the site root after app/public (a shared file always wins). In Node
   // every layer is registered, so local runs and tests can serve either brand; the Worker embeds only its own.
   const brandPublicDirs = registeredBrandLayers().flatMap(l => (l.publicDir ? [l.publicDir] : []));
-  await app.register(fastifyStatic, { root: [PUBLIC_DIR, ...brandPublicDirs], index: false, wildcard: true, allowedPath: staticAllowed, cacheControl: false, setHeaders: reply => { reply.header("Cache-Control", "no-cache"); } });
+  await app.register(fastifyStatic, { root: [PUBLIC_DIR, ...brandPublicDirs], index: false, wildcard: true, allowedPath: staticAllowed, cacheControl: false, setHeaders: (reply, file) => { reply.header("Cache-Control", staticCacheControl(reply.request.url, file, fileVersion(file))); } });
   const sendPage = (reply: FastifyReply, page: HtmlPage) => reply.header("Cache-Control", "no-store").type("text/html; charset=utf-8").send(renderPage(page, config));
 
   const cookieOpts = { httpOnly: true, sameSite: "strict" as const, secure: config.cookieSecure, path: "/" };

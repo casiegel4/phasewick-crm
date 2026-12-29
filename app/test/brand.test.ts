@@ -33,9 +33,9 @@ test("sign-in page and brand files load without a session, but raw page template
 
   const page = await get("/login");
   assert.equal(page.statusCode, 200);
-  assert.match(page.body, /<img class="auth-mark" src="\/brand\/phasewick-mark\.svg" alt=""/);
-  assert.match(page.body, /<link rel="icon" href="\/brand\/favicon\.svg" type="image\/svg\+xml">/);
-  assert.match(page.body, /<link rel="apple-touch-icon" href="\/brand\/apple-touch-icon\.png">/);
+  assert.match(page.body, /<img class="auth-mark" src="\/brand\/phasewick-mark\.svg\?v=[0-9a-f]{12}" alt=""/);
+  assert.match(page.body, /<link rel="icon" href="\/brand\/favicon\.svg\?v=[0-9a-f]{12}" type="image\/svg\+xml">/);
+  assert.match(page.body, /<link rel="apple-touch-icon" href="\/brand\/apple-touch-icon\.png\?v=[0-9a-f]{12}">/);
   assert.match(page.body, /<meta property="og:image" content="\/brand\/og-card\.png">/);
   assert.match(page.body, /<meta property="og:title" content="Phasewick">/);
   assert.match(page.body, /Your next follow-up, first\./);
@@ -84,8 +84,8 @@ test("everything except the sign-in page and static files needs a session", asyn
   }
 
   const signedIn = (await (await login(app, ADMIN)).get("/")).body;
-  assert.equal((signedIn.match(/<img class="logo" src="\/brand\/phasewick-mark\.svg" alt=""/g) || []).length, 1, "top bar logo");
-  assert.match(signedIn, /<link rel="apple-touch-icon" href="\/brand\/apple-touch-icon\.png">/);
+  assert.equal((signedIn.match(/<img class="logo" src="\/brand\/phasewick-mark\.svg\?v=[0-9a-f]{12}" alt=""/g) || []).length, 1, "top bar logo");
+  assert.match(signedIn, /<link rel="apple-touch-icon" href="\/brand\/apple-touch-icon\.png\?v=[0-9a-f]{12}">/);
 });
 
 test("og:image becomes absolute when PUBLIC_URL is set", async () => {

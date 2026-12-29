@@ -14,7 +14,7 @@ const read = (f: string) => fs.readFileSync(fs.existsSync(path.join(PUBLIC, f)) 
 
 test("Figtree is self-hosted: @font-face points at files that exist, the body stack starts with it, and Inter is gone", () => {
   const styles = read("styles.css");
-  const urls = [...styles.matchAll(/url\("(\/fonts\/[^"]+\.woff2)"\)/g)].map(m => m[1]);
+  const urls = [...styles.matchAll(/url\("(\/fonts\/[^"]+\.woff2)\?v=[0-9a-f]{12}"\)/g)].map(m => m[1]);
   assert.deepEqual(urls, ["regular", "medium", "semibold", "bold", "italic"].map(w => `/fonts/figtree-${w}.woff2`));
   for (const u of urls) {
     const buf = fs.readFileSync(path.join(PUBLIC, u));
