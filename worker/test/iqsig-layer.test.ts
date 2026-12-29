@@ -74,7 +74,7 @@ test("the Worker serves each IQ Sig UI file from the IQ Sig layer", async () => 
   }
 });
 
-test("Home draws its numbers, next six weeks and panels from the records and the real dashboard data, all escaped", async () => {
+test("Home greets the person and hands over to their dashboards; its number cards, week board, funnel and lists draw from the records and the real dashboard data, all escaped", async () => {
   const { app } = await setup({ demoMode: true });
   const c = await login(app, ADMIN);
   const dash = (await c.get("/api/dashboard")).json();
@@ -82,6 +82,7 @@ test("Home draws its numbers, next six weeks and panels from the records and the
   const DAY = 864e5, TODAY = "2026-12-11", ms = (s: string) => Date.parse(`${s}T00:00:00Z`);
   const plus = (n: number) => new Date(ms(TODAY) + n * DAY).toISOString().slice(0, 10);
   const pursuit = (id: string, n: number, over: Record<string, unknown> = {}) => ({ id, title: `Bid ${id} <b>`, stage: "Capture", due: plus(n), ...over });
+  const mounted: unknown[] = [];
   const A: any = {
     views: {}, TODAY, user: { id: 1, name: "Ada Admin" }, RESPONDED: ["Submitted", "Pending Award"],
     db: { pursuits: [pursuit("a", 0), pursuit("b", 8), ...[15, 16, 17, 18, 19].map(n => pursuit(`w${n}`, n)), pursuit("late", -3), pursuit("far", 60), pursuit("sent", 5, { stage: "Submitted" })] },
@@ -89,7 +90,7 @@ test("Home draws its numbers, next six weeks and panels from the records and the
     fmtNum: (n: number) => String(n), fmtMoney: (n: number) => `$${n}`, fmtLong: (s: string) => s, fmtDate: (s: string) => s, isISO: () => true, isOpen: () => true,
     daysFrom: (s: string) => Math.round((ms(s) - ms(TODAY)) / DAY), addDays: (_s: string, n: number) => plus(n),
     can: () => true, route: () => "home", valueLabel: () => "TCV",
-    api: async (method: string, url: string) => { assert.equal(`${method} ${url}`, "GET /api/dashboard"); return dash; }
+    dashboards: { mount: (at: unknown) => { mounted.push(at); } }
   };
   const ctx = vm.createContext({ window: { App: A }, document: { querySelector: () => null }, Date, Math, Number, String, Array, Object, JSON, Set, Map, console });
   vm.runInContext(fs.readFileSync(path.join(APP, "public", "ui-kit.js"), "utf8"), ctx);
@@ -98,14 +99,16 @@ test("Home draws its numbers, next six weeks and panels from the records and the
   const el = { innerHTML: "", isConnected: true, querySelector: (sel: string) => (parts[sel] ??= { innerHTML: "", textContent: "" }) };
   await A.views.home.render(el);
   assert.ok(el.innerHTML.includes("Ada"), "greets the signed-in user");
-  assert.match(el.innerHTML, /This week<span class="home-week-n">1</);
-  assert.match(el.innerHTML, /Next week<span class="home-week-n">1</);
-  assert.match(el.innerHTML, /home-week-n">5<[\s\S]*?>1 more</, "a busy week shows four and says how many more");
-  assert.doesNotMatch(el.innerHTML, /Bid (late|far|sent)/, "late, far-off and already submitted ones are not upcoming deadlines");
-  assert.equal((parts["#home-kpis"].innerHTML.match(/class="home-kpi( is-late)?"/g) || []).length, 6);
-  assert.match(parts["#home-kpis"].innerHTML, /Open pursuits<\/span><span class="home-kpi-v">\d+</);
-  assert.match(parts["#home-stages [data-home-body]"].innerHTML, /<th scope="row">Total<\/th>/);
-  assert.match(parts["#home-best [data-home-body]"].innerHTML, />88<[\s\S]*?&#60;img src=x&#62;/);
-  const all = el.innerHTML + Object.values(parts).map((p: any) => p.innerHTML).join("");
+  assert.deepEqual(mounted, [parts["#home-dash"]], "the dashboards go in their own block under the greeting");
+  const P = A.homeParts, weeks = P.weekBoard(), kpis = P.kpiStrip(dash), funnel = P.stageTable(dash.pipelineByStage), best = P.bestList(dash.bestMatches);
+  assert.match(weeks, /This week<span class="home-week-n">1</);
+  assert.match(weeks, /Next week<span class="home-week-n">1</);
+  assert.match(weeks, /home-week-n">5<[\s\S]*?>1 more</, "a busy week shows four and says how many more");
+  assert.doesNotMatch(weeks, /Bid (late|far|sent)/, "late, far-off and already submitted ones are not upcoming deadlines");
+  assert.equal((kpis.match(/class="home-kpi( is-late)?"/g) || []).length, 6);
+  assert.match(kpis, /Open pursuits<\/span><span class="home-kpi-v">\d+</);
+  assert.match(funnel, /<th scope="row">Total<\/th>/);
+  assert.match(best, />88<[\s\S]*?&#60;img src=x&#62;/);
+  const all = el.innerHTML + weeks + kpis + funnel + best + P.fyBars(dash.tcvByFy) + P.activityList(dash.recentActivity.items);
   assert.doesNotMatch(all, /<img|<b>|NaN|undefined/);
 });

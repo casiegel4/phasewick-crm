@@ -62,12 +62,14 @@
         {
           "d": "@-18",
           "by": "JM",
-          "text": "Teaming agreement signed for the service desk bid."
+          "text": "Teaming agreement signed for the service desk bid.",
+          "pursuitId": "o1"
         },
         {
           "d": "@-130",
           "by": "AP",
-          "text": "Teamed on the help desk surge task order."
+          "text": "Teamed on the help desk surge task order.",
+          "pursuitId": "o15"
         }
       ],
       "contactName": "Jordan Example",
@@ -165,7 +167,8 @@
         {
           "d": "@-40",
           "by": "TC",
-          "text": "Signed teaming agreement for the facilities refresh."
+          "text": "Signed teaming agreement for the facilities refresh.",
+          "pursuitId": "o4"
         }
       ],
       "contactName": "Casey Demo",
@@ -242,7 +245,8 @@
         {
           "d": "@-14",
           "by": "RL",
-          "text": "New call posted: Prototype Field Data Hub."
+          "text": "New call posted: Prototype Field Data Hub.",
+          "pursuitId": "o9"
         }
       ],
       "consortiumType": "OTA consortium",

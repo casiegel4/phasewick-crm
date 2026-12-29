@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "./db.js";
 import { activityScope, diff, logActivity, seesAllActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, canEditProfile, getOne, list, newId, type Role, type SessionUser } from "./records.js";
+import { COLLECTIONS, can, canEditProfile, getOne, list, newId, seesPursuit, type Role, type SessionUser } from "./records.js";
 import { resolveCaps } from "./permissions.js";
 import { ELIGIBILITY, cleanProfile, daysBetween, getProfile, localToday, saveProfile, withScores } from "./scoring.js";
 import { OPEN_STAGES, RESPONDED_STAGES, stageSet, valuation } from "./pipeline.js";
@@ -95,10 +95,29 @@ const fromFollowup = (r: any) => r && ({ id: r.id, text: r.text, type: r.type, d
   partner: r.partner || "", contact: r.contact, pursuit: r.pursuit, notes: r.notes || "", done: !!r.done, doneOn: r.done_on,
   createdBy: r.created_by, createdAt: r.created_at, updatedAt: r.updated_at });
 const FU_SELECT = "SELECT f.*, u.name AS owner_name FROM followups f LEFT JOIN users u ON u.id = f.owner_user";
-export const listResponses = (db: DB) => (db.prepare("SELECT * FROM responses").all() as any[]).map(fromResponse).sort(bySoonest);
-export const listFollowups = (db: DB) => (db.prepare(`${FU_SELECT} ORDER BY f.due, f.id`).all() as any[]).map(fromFollowup);
-const getFollowup = (db: DB, id: string) => fromFollowup(db.prepare(`${FU_SELECT} WHERE f.id = ?`).get(id));
-const getResponse = (db: DB, id: string) => fromResponse(db.prepare("SELECT * FROM responses WHERE id = ?").get(id));
+/**
+ * WHERE conditions limiting Respond-by items (alias r) and follow-ups (alias f) to what `u` may see. Everything with viewTeam;
+ * without it, only what the person added, what is assigned to them, and what belongs to a pursuit they created.
+ * Leaving `u` out means the system itself (backups, timers). Every query that shows these to a person goes through here.
+ */
+export function responseScope(db: DB, u?: SessionUser | null): { sql: string; args: unknown[] } {
+  if (!u || can.viewTeam(u)) return { sql: "1 = 1", args: [] };
+  return { sql: "(r.created_by = ? OR r.owner = ? OR (r.owner <> '' AND r.owner = ?) OR r.pursuit IN (SELECT id FROM pursuits WHERE created_by = ?))", args: [u.id, String(u.id), myTeamId(db, u), u.id] };
+}
+export function followupScope(db: DB, u?: SessionUser | null): { sql: string; args: unknown[] } {
+  if (!u || can.viewTeam(u)) return { sql: "1 = 1", args: [] };
+  return { sql: "(f.created_by = ? OR f.owner_user = ? OR (f.owner_user IS NULL AND f.owner <> '' AND f.owner = ?) OR f.pursuit IN (SELECT id FROM pursuits WHERE created_by = ?))", args: [u.id, u.id, myTeamId(db, u), u.id] };
+}
+export const listResponses = (db: DB, u?: SessionUser | null) => { const s = responseScope(db, u); return (db.prepare(`SELECT r.* FROM responses r WHERE ${s.sql}`).all(...s.args) as any[]).map(fromResponse).sort(bySoonest); };
+export const listFollowups = (db: DB, u?: SessionUser | null) => { const s = followupScope(db, u); return (db.prepare(`${FU_SELECT} WHERE ${s.sql} ORDER BY f.due, f.id`).all(...s.args) as any[]).map(fromFollowup); };
+/** False when `id` names a pursuit `u` may not see, so nobody can link a record to it. An empty or unchanged link is always fine. */
+export const mayLinkPursuit = (db: DB, u: SessionUser, id: unknown, before = "") => {
+  if (!id || id === before || can.viewTeam(u)) return true;
+  const row = db.prepare("SELECT created_by FROM pursuits WHERE id = ?").get(id) as { created_by: number | null } | undefined;
+  return !!row && seesPursuit(u, { createdBy: row.created_by });
+};
+const getFollowup = (db: DB, id: string, u?: SessionUser | null) => { const s = followupScope(db, u); return fromFollowup(db.prepare(`${FU_SELECT} WHERE f.id = ? AND ${s.sql}`).get(id, ...s.args)); };
+const getResponse = (db: DB, id: string, u?: SessionUser | null) => { const s = responseScope(db, u); return fromResponse(db.prepare(`SELECT r.* FROM responses r WHERE r.id = ? AND ${s.sql}`).get(id, ...s.args)); };
 /** Per Respond-by group: open items (not sent or skipped) and how many of them are past their respond-by time. */
 export const respondGroups = (responses: { kind: string; status: string; due: string }[], now = Date.now()) => RB_GROUPS.map(g => {
   const open = responses.filter(r => g.kinds.includes(r.kind) && !isClosed(r));
@@ -154,7 +173,7 @@ const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse
 export const TP_METHODS = ["Call", "Email", "Meeting", "Event", "Note"];
 
 /** Validates a new touchpoint for one contact. A linked follow-up must belong to that contact and still be open. */
-export function cleanTouchpoint(db: DB, contactId: string, input: any) {
+export function cleanTouchpoint(db: DB, contactId: string, input: any, u?: SessionUser | null) {
   const src = input && typeof input === "object" ? input : {};
   const errors: Record<string, string> = {};
   const date = String(src.date ?? "").trim(), method = String(src.method ?? "").trim(), notes = String(src.notes ?? "").trim();
@@ -165,7 +184,7 @@ export function cleanTouchpoint(db: DB, contactId: string, input: any) {
   const followup = typeof raw === "string" ? raw.trim() : "";
   if (typeof raw !== "string" || followup.length > 60) errors.followup = "That follow-up does not exist.";
   else if (followup) {
-    const f = getFollowup(db, followup);
+    const f = getFollowup(db, followup, u);
     if (!f || f.contact !== contactId) errors.followup = "Pick an open follow-up for this contact.";
     else if (f.done) errors.followup = "That follow-up is already done.";
   }
@@ -209,11 +228,12 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   const modifyMsg = (u: SessionUser, verb = "edit", cap: "edit" | "delete" = "edit") => (can[cap](u, { createdBy: u.id }) ? `Members can ${verb} only items they added.` : `Your role cannot ${verb} items.`);
 
   // ---------- respond-by ----------
-  app.get("/api/responses", pre, async () => listResponses(db));
+  app.get("/api/responses", pre, async req => listResponses(db, req.user!));
 
   app.post("/api/responses", pre, async (req, reply) => {
     if (!can.create(req.user!)) return deny(reply, "Your role cannot add items.");
     const { values, errors } = cleanResponse(db, { status: "New", ...(req.body as any || {}) }, false);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit)) errors.pursuit = "That pursuit does not exist.";
     if (values.status === "Sent") errors.status = "New items cannot start as Sent. Add the item, then use Mark as sent.";
     if (Object.keys(errors).length) return bad(reply, errors);
     const id = newId("r");
@@ -228,9 +248,10 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.put("/api/responses/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!));
-    const before = getResponse(db, id);
+    const before = getResponse(db, id, req.user!);
     if (!before || !can.edit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
     const { values, errors } = cleanResponse(db, req.body, true);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit, before.pursuit)) errors.pursuit = "That pursuit does not exist.";
     if (values.status === "Sent" && before.status !== "Sent") errors.status = "Use Mark as sent to record a sent response.";
     if (Object.keys(errors).length) return bad(reply, errors);
     if (values.draft && before.status === "New" && !("status" in values)) values.status = "Drafting";
@@ -251,7 +272,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.post("/api/responses/:id/status", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!, "change"));
-    const before = getResponse(db, id);
+    const before = getResponse(db, id, req.user!);
     if (!before || !can.edit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
     const body = (req.body || {}) as any;
     const status = String(body.status || "");
@@ -273,7 +294,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.delete("/api/responses/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.delete(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!, "delete", "delete"));
-    const before = getResponse(db, id);
+    const before = getResponse(db, id, req.user!);
     if (!before || !can.delete(req.user!, before)) return reply.code(404).send({ error: "Not found." });
     db.transaction(() => {
       db.prepare("DELETE FROM responses WHERE id = ?").run(id);
@@ -287,7 +308,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   const linkMsg = "Link the follow-up to a partner, contact or pursuit.";
   app.get("/api/followups", pre, async req => {
     const q = (req.query || {}) as Record<string, unknown>;
-    const all = listFollowups(db);
+    const all = listFollowups(db, req.user!);
     return Object.keys(q).length ? filterFollowups(all, q, req.user!, myTeamId(db, req.user!)) : all;
   });
 
@@ -295,6 +316,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     if (!can.create(req.user!)) return deny(reply, "Your role cannot add follow-ups.");
     const body = (req.body && typeof req.body === "object" ? req.body : {}) as any;
     const { values, errors } = cleanFollowup(db, { ownerUser: req.user!.id, ...body }, false);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit)) errors.pursuit = "That pursuit does not exist.";
     if (noLink(values) && !errors.partner && !errors.contact && !errors.pursuit) errors.pursuit = linkMsg;
     if (Object.keys(errors).length) return bad(reply, errors);
     const id = newId("f");
@@ -309,9 +331,10 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.put("/api/followups/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!));
-    const before = getFollowup(db, id);
+    const before = getFollowup(db, id, req.user!);
     if (!before || !can.edit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
     const { values, errors } = cleanFollowup(db, req.body, true);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit, before.pursuit)) errors.pursuit = "That pursuit does not exist.";
     const merged = { ...before, ...values };
     if (FU_LINKS.some(([k]) => k in values) && noLink(merged) && !errors.partner && !errors.contact && !errors.pursuit) errors.pursuit = linkMsg;
     if (Object.keys(errors).length) return bad(reply, errors);
@@ -328,7 +351,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.delete("/api/followups/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.delete(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!, "delete", "delete"));
-    const before = getFollowup(db, id);
+    const before = getFollowup(db, id, req.user!);
     if (!before || !can.delete(req.user!, before)) return reply.code(404).send({ error: "Not found." });
     db.transaction(() => {
       db.prepare("DELETE FROM followups WHERE id = ?").run(id);
@@ -340,7 +363,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
   app.post("/api/followups/:id/done", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!, "change"));
-    const before = getFollowup(db, id);
+    const before = getFollowup(db, id, req.user!);
     if (!before || !can.edit(req.user!, completeRec(before, req.user!))) return reply.code(404).send({ error: "Not found." });
     const done = (req.body as any)?.done !== false;
     if (done === before.done) return before;
@@ -360,7 +383,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     const contact = getOne(db, COLLECTIONS.contacts, id);
     // Same own-rights 404 as partners/contacts/pursuits: missing and uneditable look identical; write nothing.
     if (!contact || !can.edit(req.user!, contact)) return reply.code(404).send({ error: "Not found." });
-    const { values, errors } = cleanTouchpoint(db, id, req.body);
+    const { values, errors } = cleanTouchpoint(db, id, req.body, req.user!);
     if (Object.keys(errors).length) return bad(reply, errors);
     const fu = values.followup ? getFollowup(db, values.followup) : null;
     if (fu && !can.edit(req.user!, completeRec(fu, req.user!))) return deny(reply, "Your role cannot complete that follow-up. Log the touchpoint without it, or ask its owner.");
@@ -387,6 +410,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     const before = getProfile(db);
     const pursuits = list(db, COLLECTIONS.pursuits);
     const oldScores = new Map(withScores(db, pursuits, before).map(p => [p.id, p.score.total]));
+    const shown = new Set(pursuits.filter(p => seesPursuit(req.user!, p)).map(p => p.id));
     const changes = diff({ ...before }, { ...profile }, ["naics", "setAsides", "vehicles"]);
     const rescored = withScores(db, pursuits, profile);
     const moved = rescored.filter(p => oldScores.get(p.id) !== p.score.total).map(p => ({ id: p.id, title: p.title, from: oldScores.get(p.id), to: p.score.total }));
@@ -396,7 +420,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
         logActivity(db, actorOf(req), "profile_edit", "profile", "1", `Edited company profile: ${Object.keys(changes).join(", ")}. ${moved.length} match ${moved.length === 1 ? "score" : "scores"} changed.`, changes);
       })();
     }
-    return { profile: getProfile(db), changed: Object.keys(changes), rescored: moved, scores: Object.fromEntries(rescored.map(p => [p.id, p.score])) };
+    return { profile: getProfile(db), changed: Object.keys(changes), rescored: moved.filter(m => shown.has(m.id)), scores: Object.fromEntries(rescored.filter(p => shown.has(p.id)).map(p => [p.id, p.score])) };
   });
 
   // ---------- dashboard ----------
@@ -404,18 +428,18 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     const u = req.user!;
     const today = localToday();
     const days = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? daysBetween(today, iso) : NaN);
-    const pursuits = withScores(db, list(db, COLLECTIONS.pursuits));
+    const pursuits = withScores(db, list(db, COLLECTIONS.pursuits).filter(p => seesPursuit(u, p)));
     const open = pursuits.filter(p => OPEN_STAGES.includes(p.stage));
     const byDue = (a: any, b: any) => (days(a.due) || Infinity) - (days(b.due) || Infinity);
     const due30 = open.filter(p => !RESPONDED_STAGES.includes(p.stage) && days(p.due) >= 0 && days(p.due) <= 30).sort(byDue);
-    const allFus = listFollowups(db);
+    const allFus = listFollowups(db, u);
     const fus = allFus.filter(f => !f.done);
     const lateFu = fus.filter(f => days(f.due) < 0);
     const soonFu = fus.filter(f => days(f.due) <= 7).sort(byDue);
     // The same list narrowed to the signed-in person's own follow-ups, for the card's Mine view.
     const myTeam = myTeamId(db, u);
     const soonMine = soonFu.filter(f => isMine(f, u, myTeam));
-    const responses = listResponses(db);
+    const responses = listResponses(db, u);
     const openRb = responses.filter(r => !isClosed(r));
     const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
     const closed12 = pursuits.filter(p => (p.stage === "Won" || p.stage === "Lost") && p.closed >= yearAgo);
@@ -441,7 +465,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
       followupsDue: { total: soonFu.length, items: soonFu.slice(0, 8) },
       followupsDueMine: { total: soonMine.length, items: soonMine.slice(0, 8) },
       recentActivity: { scope: all ? "team" : "mine", items: recent },
-      // Team-wide counts only (no names, no activity-log rows), so they need no more than the dashboard's own read access.
+      // Counts only (no names, no activity-log rows), over the records this person may see.
       trends: {
         weeks: weekStarts(today),
         pursuitsCreated: weeklyCounts(pursuits.map(p => p.created), today),

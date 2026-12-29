@@ -5,7 +5,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import type { Helpers } from "./features.js";
-import { COLLECTIONS, can, canSeePursuit, list } from "./records.js";
+import { COLLECTIONS, can, canSeePursuit, list, seesPursuit } from "./records.js";
 import { OPEN_STAGES, computeTargetDollars, forecastDateOf, valuation, weightedValue } from "./pipeline.js";
 import { canSeeClient, getClientRow, listVisibleClients } from "./clients.js";
 
@@ -179,7 +179,7 @@ export function registerFinancialsRoutes(
       return reply.code(400).send({ error: `Choose period: ${FINANCIAL_PERIODS.join(", ")}.` });
     }
     const includeClosed = q.closed === "1" || q.closed === "true" || q.includeClosed === "1" || q.includeClosed === "true";
-    const pursuits = list(db, COLLECTIONS.pursuits);
+    const pursuits = list(db, COLLECTIONS.pursuits).filter(p => seesPursuit(req.user!, p));
 
     const rawCid = financialsByClient && q.clientId !== undefined ? String(q.clientId).trim() : "";
     if (!rawCid) {

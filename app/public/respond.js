@@ -421,7 +421,7 @@
   /** Dashboard card. `items` and `groups` come from /api/dashboard; the cache supplies the latest copy of each item. */
   A.respondCard = (items, groups) => {
     const next = (items || []).map(x => A.get("response", x.id) || x).filter(r => !isClosed(r)).sort(bySoonest).slice(0, 3);
-    return `<section class="card" aria-labelledby="d-rb"><div class="card-head"><h2 id="d-rb">Respond next <span class="sub">· soonest due, whole team</span></h2><a class="small" href="#/respond">Respond-by queue</a></div>
+    return `<section class="card" aria-labelledby="d-rb"><div class="card-head"><h2 id="d-rb">Respond next <span class="sub">· soonest due${A.can("viewTeam") ? ", whole team" : ""}</span></h2><a class="small" href="#/respond">Respond-by queue</a></div>
       ${groupCounts(groups)}
       ${next.length ? `<ol class="rb-next">${next.map(r => `<li class="rb-mini clickable-card tone-${esc(countdown(r).level)}">
         <div class="rb-head"><span class="badge ${esc(KIND_BADGE[r.kind] || "")}">${esc(r.kind)}</span>${dueBadge(r)}</div>

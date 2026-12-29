@@ -1,11 +1,10 @@
 // Home (#/ and #/home, and the old #/dashboard links) and the Proposals list (#/proposals).
-// Home is the one landing page: a greeting and six number cards, then what needs you today (today.js), the pipeline as a
-// funnel and the next six weeks of response deadlines, beside best matches, value by fiscal year and recent activity.
-// The deadlines come from the records the page already has; the rest from GET /api/dashboard. A person with an empty site
-// sees the first-run checklist (first-run.js) first.
+// Home is the one landing page: a greeting, the first-run checklist on an empty site (first-run.js), then the person's
+// dashboards (dashboards.js), which open on Today. The number cards, week board, funnel and lists built here are shared
+// with the dashboard widgets (dash-widgets.js) through A.homeParts.
 // Proposals: the open pursuits that are being written up (Capture, Proposal, Submitted), grouped by stage or owner,
 // soonest due first. Each row opens the pursuit on its Proposal tab, where sections are written and saved.
-// Loaded after client.js, today.js and first-run.js. All server and user text goes through esc().
+// Loaded after client.js, today.js and first-run.js; dashboards.js loads later and mounts the dashboards. All server and user text goes through esc().
 (function () {
   "use strict";
   const A = window.App;
@@ -22,11 +21,6 @@
 
   const short = n => (A.charts && A.charts.compactMoney ? A.charts.compactMoney(Number(n) || 0) : money(n));
 
-  // One bordered panel with a heading, an optional link and a body.
-  const panel = (id, title, sub, body, link) => `<section class="iq-card home-panel" id="${esc(id)}" aria-labelledby="${esc(id)}-h">
-      <div class="iq-card-head"><div><h2 class="iq-card-title" id="${esc(id)}-h">${esc(title)}</h2>${sub ? `<p class="iq-card-sub">${esc(sub)}</p>` : ""}</div>${link ? `<div class="iq-card-actions">${link}</div>` : ""}</div>
-      <div class="iq-card-body flush" data-home-body>${body}</div></section>`;
-  const loading = what => `<p class="iq-empty home-loading" role="status">Loading ${esc(what)}…</p>`;
   const emptyState = (title, text) => `<div class="iq-empty"><strong>${esc(title)}</strong>${esc(text)}</div>`;
 
   // The numbers people check first, one card each. Each opens the page behind it. Late work shows in red with an icon.
@@ -92,55 +86,24 @@
       <span class="iq-cell-sub">${esc(r.user_email || (r.user_id === null ? "Automatic" : "unknown"))}</span></div><span class="home-act-d">${esc((A.fmtDate && A.fmtDate(String(r.at || "").slice(0, 10), { year: undefined })) || String(r.at || ""))}</span></li>`).join("")}</ol>`;
   }
 
-  // Fills the panels once GET /api/dashboard answers; a failure leaves a calm note in each.
-  const FROM_SERVER = ["home-stages", "home-best", "home-fy", "home-act"];
-  async function loadPanels(el) {
-    const fill = (id, html) => { const b = el.querySelector(`#${id} [data-home-body]`); if (b) b.innerHTML = html; };
-    if (typeof A.api !== "function") return;
-    let d;
-    try { d = await A.api("GET", "/api/dashboard"); } catch (err) {
-      const msg = emptyState("This could not load", "Reload the page to try again.");
-      FROM_SERVER.forEach(id => fill(id, msg));
-      const k = el.querySelector("#home-kpis");
-      if (k) k.remove();
-      return;
-    }
-    if (!el.isConnected || (typeof A.route === "function" && A.route() !== "home")) return;
-    const kpis = el.querySelector("#home-kpis");
-    if (kpis) kpis.innerHTML = kpiStrip(d);
-    fill("home-stages", stageTable(Array.isArray(d.pipelineByStage) ? d.pipelineByStage : []));
-    fill("home-best", bestList(Array.isArray(d.bestMatches) ? d.bestMatches : []));
-    fill("home-fy", fyBars(Array.isArray(d.tcvByFy) ? d.tcvByFy : []));
-    fill("home-act", activityList(d.recentActivity && Array.isArray(d.recentActivity.items) ? d.recentActivity.items : []));
-    const sub = el.querySelector("#home-act .iq-card-sub");
-    if (sub) sub.textContent = d.recentActivity && d.recentActivity.scope === "team" ? "whole team" : "your changes";
-  }
+  const greetingHtml = () => {
+    const today = A.TODAY && A.fmtLong ? A.fmtLong(A.TODAY) : "";
+    return `<div><h1 id="home-h">${esc(greetingWord())}, ${esc(firstName())}</h1>${today ? `<p class="home-date">${esc(today)}</p>` : ""}</div>`;
+  };
+  A.homeParts = { greetingHtml, kpiStrip, weekBoard, stageTable, bestList, fyBars, activityList };
 
   A.views.home = {
     title: "Home",
     render(el) {
-      const today = A.TODAY && A.fmtLong ? A.fmtLong(A.TODAY) : "";
       el.innerHTML = `<section class="home-page" aria-labelledby="home-h">
-        <div class="page-head home-head"><div><h1 id="home-h">${esc(greetingWord())}, ${esc(firstName())}</h1>${today ? `<p class="home-date">${esc(today)}</p>` : ""}</div></div>
-        <ul class="home-kpis" id="home-kpis" aria-label="Key numbers">${`<li aria-hidden="true"><span class="home-kpi">&nbsp;</span></li>`.repeat(6)}</ul>
-        <div class="home-grid">
-          <div class="home-col">
-            <div class="home-main" id="home-main"></div>
-            ${panel("home-stages", "Pipeline by stage", "open pursuits", loading("pipeline totals"), `<a class="iq-link" href="#/pursuits">All pursuits</a>`)}
-            ${panel("home-due", "Next six weeks", "responses due", weekBoard(), `<a class="iq-link" href="#/calendar">Calendar</a>`)}
-          </div>
-          <div class="home-side">
-            ${panel("home-best", "Best matches", "by match score", loading("best matches"), "")}
-            ${panel("home-fy", "Value by fiscal year", "", loading("fiscal years"), `<a class="iq-link" href="#/financial">Financials</a>`)}
-            ${panel("home-act", "Recent activity", "\u00a0", loading("recent activity"), typeof A.can === "function" && A.can("viewActivity") ? `<a class="iq-link" href="#/activity">Activity log</a>` : "")}
-          </div>
-        </div>
+        <div class="page-head home-head">${greetingHtml()}<div class="actions" data-dash-actions></div></div>
+        <div class="home-main" id="home-main"></div>
+        <div id="home-dash"></div>
       </section>`;
       const main = el.querySelector("#home-main");
-      // A failure in either block never breaks the page.
+      // Setup steps come before the dashboard. A failure here never breaks the page.
       if (A.firstRun && typeof A.firstRun.mount === "function") { try { A.firstRun.mount(main); } catch (e) { /* page still renders */ } }
-      if (A.today && typeof A.today.mount === "function") { try { A.today.mount(main); } catch (e) { /* page still renders */ } }
-      return loadPanels(el);
+      return A.dashboards.mount(el.querySelector("#home-dash"));
     }
   };
 

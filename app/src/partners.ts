@@ -3,13 +3,15 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, getOne, newId } from "./records.js";
+import { COLLECTIONS, ORDINARY_NOTE, can, getOne, legacyPursuitId, namesTitle, newId, seesPursuit, titleKey, type SessionUser } from "./records.js";
 import { daysBetween, isHttpUrl, localToday } from "./pipeline.js";
 import { listAssignees, type Helpers } from "./features.js";
 
 // ---------- joint pursuits ----------
 type PursuitLite = { id: string; title: string; stage: string; prime: string; partners: string[] };
-const pursuitsLite = (db: DB): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners FROM pursuits").all() as any[])
+/** Every pursuit, or only those `u` may see when a person is given. */
+const pursuitsLite = (db: DB, u?: SessionUser | null): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners, created_by FROM pursuits").all() as any[])
+  .filter(r => !u || seesPursuit(u, { createdBy: r.created_by }))
   .map(r => ({ id: r.id, title: r.title, stage: r.stage, prime: r.prime || "", partners: JSON.parse(r.partners || "[]") }));
 
 /** On the pursuit's team, as its prime or a teaming partner. A No-bid pursuit was never pursued, so it does not count. */
@@ -18,15 +20,35 @@ export const isJoint = (p: { stage: string; prime: string; partners: string[] },
 
 export interface Contribution { capability: string; writeup: string; updatedAt: string }
 
-/** Adds `jointPursuits` (how many pursuits we went after together) and `contributions` (per joint pursuit id) to each partner. */
-export function withPartnerStats<T extends { id: string }>(db: DB, partners: T[]): (T & { jointPursuits: number; contributions: Record<string, Contribution> })[] {
-  const pursuits = pursuitsLite(db);
+const linked = (h: any) => !!h && typeof h === "object" && Object.hasOwn(h, "pursuitId");
+const unlink = (h: any) => { if (!linked(h)) return h; const { pursuitId, ...rest } = h; return rest; };
+
+/** Partner history as `user` may see it. The stored pursuit link is always stripped. A person who may not see every pursuit loses
+ * each entry linked to a pursuit they cannot see (or one that is gone or unclear) and each entry that names a hidden pursuit. */
+function historyView(db: DB, user: SessionUser | null | undefined) {
+  if (!user || can.viewTeam(user)) return (_id: string, history: unknown) => Array.isArray(history) ? history.map(unlink) : history;
+  const all = db.prepare("SELECT id, title, created_by FROM pursuits").all() as { id: string; title: string; created_by: number | null }[];
+  const shown = new Set(all.filter(p => seesPursuit(user, { createdBy: p.created_by })).map(p => p.id));
+  const hidden = all.filter(p => !shown.has(p.id)).map(p => titleKey(p.title));
+  return (partnerId: string, history: unknown) => !Array.isArray(history) ? [] : history.filter(h => {
+    if (typeof h?.text !== "string") return false;
+    const id = linked(h) ? h.pursuitId || "" : legacyPursuitId(partnerId, h.text, all);
+    if (id !== null && !shown.has(id)) return false;
+    if (id === null && ORDINARY_NOTE.test(h.text)) return true;
+    const text = h.text.toLowerCase();
+    return !hidden.some(t => namesTitle(text, t));
+  }).map(unlink);
+}
+
+/** For the pursuits `user` may see (all of them when no user is given): adds `jointPursuits` (how many pursuits we went after together) and `contributions` (per joint pursuit id) to each partner. */
+export function withPartnerStats<T extends { id: string }>(db: DB, partners: T[], user?: SessionUser | null): (T & { jointPursuits: number; contributions: Record<string, Contribution> })[] {
+  const pursuits = pursuitsLite(db, user), history = historyView(db, user);
   const rows = db.prepare("SELECT partner, pursuit, capability, writeup, updated_at FROM partner_contributions").all() as any[];
   return partners.map(p => {
     const joint = new Set(pursuits.filter(x => isJoint(x, p.id)).map(x => x.id));
     const contributions: Record<string, Contribution> = {};
     for (const r of rows) if (r.partner === p.id && joint.has(r.pursuit)) contributions[r.pursuit] = { capability: r.capability, writeup: r.writeup, updatedAt: r.updated_at };
-    return { ...p, jointPursuits: joint.size, contributions };
+    return { ...p, ...("history" in p ? { history: history(p.id, p.history) } : {}), jointPursuits: joint.size, contributions };
   });
 }
 
@@ -130,7 +152,7 @@ export function registerPartnerRoutes(app: FastifyInstance, db: DB, { requireUse
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, "Your role cannot edit partners.");
     const partner = getOne(db, COLLECTIONS.partners, id);
     if (!partner || !can.edit(req.user!, partner)) return reply.code(404).send({ error: "Not found." });
-    const pursuit = pursuitsLite(db).find(p => p.id === pursuitId);
+    const pursuit = pursuitsLite(db, req.user!).find(p => p.id === pursuitId);
     if (!pursuit) return reply.code(404).send({ error: "That pursuit does not exist." });
     if (!isJoint(pursuit, id)) return reply.code(400).send({ error: "This partner is not on that pursuit's team." });
     const { values, errors } = cleanContribution(req.body);
@@ -144,12 +166,12 @@ export function registerPartnerRoutes(app: FastifyInstance, db: DB, { requireUse
         else if (before) db.prepare("UPDATE partner_contributions SET capability = ?, writeup = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE partner = ? AND pursuit = ?").run(values.capability, values.writeup, req.user!.id, id, pursuitId);
         else db.prepare("INSERT INTO partner_contributions (id, partner, pursuit, capability, writeup, updated_by) VALUES (?, ?, ?, ?, ?, ?)").run(newId("c"), id, pursuitId, values.capability, values.writeup, req.user!.id);
         const note = values.capability ? `Capability on "${pursuit.title}": ${values.capability}.` : `Cleared the capability on "${pursuit.title}".`;
-        const history = [{ d: localToday(), by: req.user!.name, text: note }, ...(partner.history || [])].slice(0, 200);
+        const history = [{ d: localToday(), by: req.user!.name, text: note, pursuitId }, ...(partner.history || [])].slice(0, 200);
         db.prepare("UPDATE partners SET history = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(JSON.stringify(history), id);
         logActivity(db, actorOf(req), "edit", "partner", id, `Edited partner "${partner.name}": capability contributed to "${pursuit.title}"`, { pursuit: pursuitId, ...changes });
       })();
     }
-    return withPartnerStats(db, [getOne(db, COLLECTIONS.partners, id)!])[0];
+    return withPartnerStats(db, [getOne(db, COLLECTIONS.partners, id)!], req.user!)[0];
   });
 
   // Reminder lead time for agreement expiry follow-ups (Settings, Admin only). Saving runs a sweep with the new value.

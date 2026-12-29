@@ -2,6 +2,14 @@
   "_note": "Shown in the 'What's new' note at the top of the app. Newest first. Each item needs a date (YYYY-MM-DD) and one plain sentence. Add \"demoOnly\": true to show an item only in demo mode (DEMO_MODE=1). Edits show up on the next page load.",
   "items": [
     {
+      "date": "2026-12-29",
+      "text": "Home now holds dashboards. Switch between Today, Pipeline, Financials and Leadership, change any of them, or make your own from charts, lists, groups, the roadmap and financials, and share it with the team."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "Phasewick now saves the pipeline once a day, so a chart can show its value over time. Admins can also choose which roles see everyone's pursuits."
+    },
+    {
       "date": "2026-11-20",
       "text": "Users and Respond-by got a cleaner layout, and Admins can now edit every cell in the role permissions matrix."
     },

@@ -284,3 +284,25 @@ spends nothing). Full detail in `docs/welcome-email.md`; this is the short versi
   From name "Phasewick", guide `Phasewick-Guide.pdf` + inline `cid:phasewick-mark`, wordmark `#4a3d9a`/`#ef7b2b`.
 - **Tests**: `app/test/welcome-email.test.ts` and `worker/test/welcome-email.test.ts` check the wrangler setting,
   escaping, and sending with only the guide and mark assets.
+
+---
+
+# Home dashboards
+
+Home holds dashboards that each person can arrange, build from scratch and share.
+
+## What is built
+
+- Four ready-made dashboards: Today, Pipeline, Financials and Leadership. Changing one saves a personal version, and **Start over** goes back.
+- An editor: add, move (drag, arrow buttons or arrow keys), set a width (quarter to full) and remove. Widths are fixed steps, so every layout also stacks cleanly on a phone.
+- A widget builder: weighted value, total value or count, split by stage, owner, agency, award quarter or role, drawn as bars, columns, a table, a grouped list or a single number, for all, prime or sub pursuits. A single number never has a split and every other form always has one. The browser and the server both hold to that.
+- A pipeline over time chart for 30, 90 or 365 days, from one record a day.
+- Sharing: a shared dashboard can be viewed and copied by the team. Only its owner changes it.
+- Role permission **See everyone's pursuits** (`viewTeam`), on for every role by default. Off, a role sees its own pursuits and the contracts, follow-ups, Respond-by items, client pages and partner counts that go with them. Follow-ups and Respond-by items assigned to the person also stay visible.
+
+## Rules worth knowing
+
+- Sharing gives away a layout, never data. Two people can see different numbers on the same dashboard.
+- Over-time figures cover the whole team, so they need `viewTeam`. They split by stage and role only: owner, agency and client are not in the daily record.
+- Migration: `047_dashboards.sql`, additive.
+- Limits: 30 dashboards per person, 30 widgets per dashboard.

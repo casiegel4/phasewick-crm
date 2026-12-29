@@ -15,6 +15,8 @@ import { CONTRACT_STATUSES, listContracts } from "./contracts.js";
 import { SAM_SET_ASIDES, SAM_SOURCE, listSearches } from "./sam.js";
 import { COCOMS, ROADMAP_STATUSES, listRoadmap } from "./roadmap.js";
 import { MAX_SECTION_BODY, MAX_SECTION_TITLE, MAX_TEMPLATE_BODY, MAX_TEMPLATE_NAME, PROPOSAL_KINDS, PROPOSAL_STATUSES, listProposalTemplates, listPursuitProposals } from "./proposals.js";
+import { dashboardRowProblem } from "./dashboards.js";
+import { snapshotRowProblem } from "./pipeline-history.js";
 import { CLIENT_STATUSES, LAYOUT_KINDS, parseBoardScope, validateLayoutJson } from "./clients.js";
 import {
   CLIENT_FILE_ALLOWED_EXTENSIONS, CLIENT_FILE_CHUNK_SIZE, CLIENT_FILE_MAX_BYTES, CLIENT_FILE_MAX_TOTAL_BYTES,
@@ -39,9 +41,11 @@ const MAX_ROWS = 50000;
  *  (backfillFileText in client-files.ts rebuilds it).
  *  Same spirit as sessions/activity_log staying untouched by a restore, kept separate only because those two are
  *  excluded from the export entirely while chats/chat_messages/client_file_text/user_prefs/ai_memories/ai_memory_settings/proposal_draft_jobs are not. */
-export const RESTORE_TABLES = ["role_permissions", "settings", "custom_fields", "company_profile", "team", "import_batches", "pursuit_import_batches", "partners", "contacts", "clients", "client_stages", "client_folders", "client_files", "client_file_chunks", "pursuits", "board_positions", "contracts", "task_orders", "sam_searches", "sam_notices", "responses", "followups", "ai_suggestions", "partner_contributions", "agreement_reminders", "roadmap_items", "proposal_templates", "pursuit_proposals", "user_layouts"] as const;
+export const RESTORE_TABLES = ["role_permissions", "settings", "custom_fields", "company_profile", "team", "import_batches", "pursuit_import_batches", "partners", "contacts", "clients", "client_stages", "client_folders", "client_files", "client_file_chunks", "pursuits", "board_positions", "contracts", "task_orders", "sam_searches", "sam_notices", "responses", "followups", "ai_suggestions", "partner_contributions", "agreement_reminders", "roadmap_items", "proposal_templates", "pursuit_proposals", "user_layouts", "dashboards", "pipeline_snapshots"] as const;
 /** Additive tables that older backups may omit; treated as empty on restore. */
 const OPTIONAL_TABLES = new Set<string>(["clients", "client_stages", "board_positions", "user_layouts", "client_folders", "client_files", "client_file_chunks"]);
+/** Newer than some backups, and not remade from the records: a file without the table leaves the site's rows in place. */
+const KEPT_WHEN_ABSENT = new Set<string>(["dashboards", "pipeline_snapshots"]);
 /** Login secrets: never exported (sessions, sign-in steps in progress, MFA recovery code hashes, MFA secrets). */
 /** Also never exported: the old Settings > AI models tables (migration 043, now unused), which may hold sealed API keys. */
 const SKIP_TABLES = ["sessions", "auth_challenges", "password_resets", "sso_states", "mfa_recovery_codes", "saved_searches", "ai_provider_settings", "ai_provider_keys"];
@@ -54,7 +58,7 @@ type Row = Record<string, string | number | null>;
 
 /** Record ids come from the file on restore, so they must look like ids the app makes. */
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
-const ID_COLUMNS: Partial<Record<Table, string>> = { custom_fields: "id", team: "id", import_batches: "id", pursuit_import_batches: "id", partners: "id", contacts: "id", pursuits: "id", contracts: "id", task_orders: "id", sam_searches: "id", sam_notices: "notice_id", client_folders: "id", client_files: "id", responses: "id", followups: "id", ai_suggestions: "pursuit_id", partner_contributions: "id", roadmap_items: "id", proposal_templates: "id", pursuit_proposals: "id" };
+const ID_COLUMNS: Partial<Record<Table, string>> = { custom_fields: "id", team: "id", import_batches: "id", pursuit_import_batches: "id", partners: "id", contacts: "id", pursuits: "id", contracts: "id", task_orders: "id", sam_searches: "id", sam_notices: "notice_id", client_folders: "id", client_files: "id", responses: "id", followups: "id", ai_suggestions: "pursuit_id", partner_contributions: "id", roadmap_items: "id", proposal_templates: "id", pursuit_proposals: "id", dashboards: "id" };
 /** BLOB columns exported/restored as base64 text so the JSON backup stays scalar-only. */
 const BLOB_COLUMNS: Partial<Record<Table, string[]>> = { client_file_chunks: ["bytes"] };
 const MAX_DOC_BACKUP_BYTES = 1024 * 1024;
@@ -285,6 +289,8 @@ function checkRow(t: Table, row: Row): string | null {
     if ("shared" in row && row.shared !== 0 && row.shared !== 1) return "has a shared flag that is not 0 or 1.";
     if (row.name != null && (typeof row.name !== "string" || row.name.length > 120)) return "has a layout name that is too long.";
   }
+  if (t === "dashboards") return dashboardRowProblem(row);
+  if (t === "pipeline_snapshots") return snapshotRowProblem(row);
   if (t === "client_folders") {
     if (typeof row.id !== "string" || !ID.test(row.id)) return "has an invalid folder id.";
     if (!Number.isInteger(row.client_id) || (row.client_id as number) <= 0) return "has an invalid client_id.";
@@ -390,8 +396,8 @@ function clearMissingLinks(tables: Record<string, Row[]>) {
   return { tables: out, cleared };
 }
 
-/** Trailing migrations that older backups may omit as a suffix (026..046). Any trailing suffix may be absent. */
-const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql"];
+/** Trailing migrations that older backups may omit as a suffix (026..047). Any trailing suffix may be absent. */
+const TRAILING_OPTIONAL_MIGRATIONS = ["026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql", "047_dashboards.sql"];
 
 function migrationsMatch(here: string[], incoming: unknown): boolean {
   if (!Array.isArray(incoming)) return false;
@@ -428,6 +434,7 @@ export function validateBackup(db: DB, input: unknown): { tables: Record<string,
   const out: Record<string, Row[]> = {};
   let total = 0;
   for (const t of RESTORE_TABLES) {
+    if (input.tables[t] === undefined && KEPT_WHEN_ABSENT.has(t)) continue;
     const rows = input.tables[t] === undefined && OPTIONAL_TABLES.has(t) ? [] : input.tables[t];
     if (!Array.isArray(rows)) return { error: `The backup is missing the ${t} table.` };
     total += rows.length;
@@ -498,7 +505,7 @@ const KEPT_FILE_TABLES = new Set<string>(["client_files", "client_file_chunks"])
 
 export function restoreBackup(db: DB, tables: Record<string, Row[]>, onDone: (counts: Record<string, number>) => void, opts: { keepFiles?: boolean } = {}): { counts: Record<string, number> } | { error: string } {
   const users = new Set((db.prepare("SELECT id FROM users").all() as { id: number }[]).map(r => r.id));
-  const keep = (t: string) => !!opts.keepFiles && KEPT_FILE_TABLES.has(t);
+  const keep = (t: string) => (!!opts.keepFiles && KEPT_FILE_TABLES.has(t)) || (tables[t] === undefined && KEPT_WHEN_ABSENT.has(t));
   let at = "";
   try {
     return db.transaction(() => {
@@ -509,8 +516,8 @@ export function restoreBackup(db: DB, tables: Record<string, Row[]>, onDone: (co
         const stmts = new Map<string, { run: (...args: any[]) => unknown }>();
         let inserted = 0;
         for (const [i, row] of tables[t].entries()) {
-          // user_layouts require an existing user_id; skip rows for users that do not exist in this instance.
-          if (t === "user_layouts" && !users.has(Number(row.user_id))) continue;
+          // user_layouts and dashboards require an existing user_id; skip rows for users that do not exist in this instance.
+          if ((t === "user_layouts" || t === "dashboards") && !users.has(Number(row.user_id))) continue;
           at = `${t} row ${i + 1}`;
           const keys = Object.keys(row);
           const sig = keys.join(",");
@@ -600,6 +607,7 @@ export function registerBackupRoutes(app: FastifyInstance, db: DB, { requireUser
     const incoming = countsOf(checked.tables), current = currentCounts(db);
     const { cleared } = checked;
     const keepFiles = !!checked.keepFiles;
+    for (const t of KEPT_WHEN_ABSENT) if (checked.tables[t] === undefined) incoming[t] = current[t];
     if (keepFiles) {
       // Files stay on the site; only those whose client the backup lacks go. Show that in the "after" counts.
       const clientIds = new Set((checked.tables.clients || []).map(r => Number(r.id)));

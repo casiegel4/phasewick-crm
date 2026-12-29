@@ -9,7 +9,7 @@ import { activityScope, logActivity, seesAllActivity, type Actor } from "./activ
 import { IDLE_HEADER, idleExpired, idleSignedOutMessage, shouldTouch } from "./hardening.js";
 import { OWNER_DEACTIVATE_MSG, OWNER_DEMOTE_MSG, OWNER_FLAG_MSG, OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget, sendsOwnerFlag } from "./owner.js";
 import { isQaAccount, lockdownBlocks, QA_DEACTIVATE_MSG } from "./qa-accounts.js";
-import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, type Collection, type Role, type SessionUser } from "./records.js";
+import { COLLECTIONS, ROLES, applyRecordEdit, can, canEditProfile, cleanInput, withoutServerFields, stampNewPursuit, getOne, insert, list, deleteRecordLogged, seesPursuit, type Collection, type Role, type SessionUser } from "./records.js";
 import { CONTRACT_TYPES, PLACEHOLDER_TYPES, stageSet } from "./pipeline.js";
 import { effectiveCaps, resolveCaps } from "./permissions.js";
 import { buildPreview, importTargets, commitImport, findImportBatch, listImportBatches, undoImport, type ImportKind } from "./importer.js";
@@ -22,6 +22,8 @@ import { registerBackupRoutes } from "./backup.js";
 import { isLastActiveAdmin, registerAdminRoutes } from "./admin.js";
 import { exportColumns, registerCustomFieldRoutes } from "./custom.js";
 import { listSavedSearches, registerSavedSearchRoutes } from "./saved-searches.js";
+import { registerDashboardRoutes } from "./dashboards.js";
+import { registerPipelineHistoryRoutes } from "./pipeline-history.js";
 import { aiKeyFromEnv, aiRoleOk, aiStatus, loadAiConfig, registerAiRoutes, type AiDeps } from "./ai.js";
 import { registerAiScoreRoute, withAiSuggestions } from "./ai-score.js";
 import { registerSearchRoutes } from "./search.js";
@@ -32,7 +34,7 @@ import { brandAssetsFor, brandWhatsNew } from "./brand.js";
 import { loadWhatsNew } from "./whats-new.js";
 import { createAuthFlow, securityColumns } from "./auth-flow.js";
 import { loadAuthConfig, type AuthConfig } from "./oidc.js";
-import { listContracts, registerContractRoutes } from "./contracts.js";
+import { contractsFor, listContracts, registerContractRoutes } from "./contracts.js";
 import { registerIntegrationRoutes } from "./integrations.js";
 import { loadSamConfig, type SamDeps } from "./sam.js";
 import { govwinFromEnv, type GovwinDeps } from "./govwin.js";
@@ -240,20 +242,20 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   app.get("/api/bootstrap", { preHandler: requireUser }, async req => {
     const { enabled, model, canUse } = aiStatus(req.user!, ai);
     const st = stageSet();
-    const pursuitsBase = withAiSuggestions(db, withScores(db, list(db, COLLECTIONS.pursuits)));
+    const pursuitsBase = withAiSuggestions(db, withScores(db, list(db, COLLECTIONS.pursuits).filter(p => seesPursuit(req.user!, p))));
     return {
       team: db.prepare("SELECT id, name, role FROM team ORDER BY name").all(),
       profile: getProfile(db),
-      partners: withPartnerStats(db, list(db, COLLECTIONS.partners)),
+      partners: withPartnerStats(db, list(db, COLLECTIONS.partners), req.user!),
       contacts: shapeContacts(list(db, COLLECTIONS.contacts), req.user!),
       pursuits: config.clientsEnabled ? enrichPursuitsWithClient(db, pursuitsBase, req.user!) : pursuitsBase,
-      responses: listResponses(db),
-      followups: listFollowups(db),
+      responses: listResponses(db, req.user!),
+      followups: listFollowups(db, req.user!),
       assignees: listAssignees(db),
       stages: { all: st.all, open: st.open, closed: st.closed, responded: st.responded },
       financial: { contractTypes: CONTRACT_TYPES, placeholderTypes: PLACEHOLDER_TYPES },
       agreements: { reminderDays: reminderDays(db) },
-      contracts: listContracts(db),
+      contracts: contractsFor(db, req.user!, listContracts(db)),
       savedSearches: listSavedSearches(db, req.user!.id),
       ai: { enabled, model, canUse },
       clientsEnabled: config.clientsEnabled,
@@ -292,13 +294,15 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
         return config.clientsEnabled ? enrichPursuitsWithClient(db, baseRows, user) : baseRows;
       }
       if (c.name === "contacts") return shapeContacts(rows, user);
-      return c.name === "partners" ? withPartnerStats(db, rows) : rows;
+      return c.name === "partners" ? withPartnerStats(db, rows, user) : rows;
     };
+    /** A pursuit someone else created is hidden (404) from a role without viewTeam. */
+    const shown = (u: SessionUser, rec: { createdBy?: number | null }) => c.name !== "pursuits" || seesPursuit(u, rec);
     // Saving a partner runs its agreement expiry check, so a date inside the reminder window gets its follow-up at once.
     const saved = (id: string, user?: SessionUser | null) => {
       if (c.name === "partners") {
         syncAgreementFollowups(db, { partnerId: id });
-        return withPartnerStats(db, [getOne(db, c, id)!])[0];
+        return withPartnerStats(db, [getOne(db, c, id)!], user)[0];
       }
       const rec = getOne(db, c, id);
       if (c.name === "pursuits" && rec) {
@@ -308,11 +312,11 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       return rec;
     };
 
-    app.get(base, { preHandler: requireUser }, async req => shape(list(db, c), req.user!));
+    app.get(base, { preHandler: requireUser }, async req => shape(list(db, c).filter(r => shown(req.user!, r)), req.user!));
 
     app.get(`${base}/:id`, { preHandler: requireUser }, async (req, reply) => {
       const rec = getOne(db, c, (req.params as any).id);
-      if (!rec) return reply.code(404).send({ error: "Not found." });
+      if (!rec || !shown(req.user!, rec)) return reply.code(404).send({ error: "Not found." });
       const shaped = shape([rec], req.user!);
       if (!shaped.length) return reply.code(404).send({ error: "Not found." });
       return shaped[0];
@@ -444,7 +448,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
       const id = (req.params as any).id;
       if (!can.delete(req.user!, { createdBy: req.user!.id })) return deny(reply, "Your role cannot delete records.");
       const before = getOne(db, c, id);
-      if (!before || !can.delete(req.user!, before)) return reply.code(404).send({ error: "Not found." });
+      if (!before || !can.delete(req.user!, before) || !shown(req.user!, before)) return reply.code(404).send({ error: "Not found." });
       if (c.name === "contacts" && config.clientsEnabled && !enrichContactsWithClient(db, [before], req.user!).length) {
         return reply.code(404).send({ error: "Not found." });
       }
@@ -459,6 +463,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
   registerBackupRoutes(app, db, { requireUser, deny, actorOf }, config.appName, config.clientsEnabled && config.clientFilesEnabled);
   registerCustomFieldRoutes(app, db, { requireUser, deny, actorOf });
   registerSavedSearchRoutes(app, db, { requireUser, deny, actorOf });
+  registerDashboardRoutes(app, db, { requireUser, deny });
+  registerPipelineHistoryRoutes(app, db, { requireUser, deny });
   const aiRuntime = registerAiRoutes(app, db, { requireUser, deny, actorOf }, ai, { assistantEnabled: config.aiAssistantEnabled });
   registerAiScoreRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime);
   registerAiImportRoute(app, db, { requireUser, deny, actorOf }, ai, aiRuntime, config.setAsidesEnabled);
@@ -488,7 +494,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const archived = (req.query as any)?.archived === "1";
     if (archived && !can.manageSchema(req.user!)) return deny(reply, "Only Admins can export archived custom fields.");
     // Contacts tied to a client the caller cannot see are left out (silo); columns stay exactly as today.
-    const baseRows = kind === "pursuits" && config.clientsEnabled ? enrichPursuitsWithClient(db, list(db, c), req.user!)
+    const exported = kind === "pursuits" ? list(db, c).filter(p => seesPursuit(req.user!, p)) : [];
+    const baseRows = kind === "pursuits" ? (config.clientsEnabled ? enrichPursuitsWithClient(db, exported, req.user!) : exported)
       : kind === "contacts" && config.clientsEnabled ? siloContacts(db, list(db, c), req.user!) : list(db, c);
     const extra = exportColumns(db, kind, baseRows, archived);
     const rows = kind === "pursuits" ? extra.rows.map((r: any) => ({ ...r, forecastDate: r.forecast?.date ?? "" })) : extra.rows;
@@ -566,7 +573,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     // someone else's is the account owner's to see, as in the activity log.
     const own = !can.viewActivity(req.user!), me = req.user!.id, all = seesAllActivity(req.user!);
     const rows = listImportBatches(db, own ? me : undefined);
-    return rows.map(b => ({
+    // Without viewTeam, someone else's pursuit import stays hidden along with its pursuits.
+    return rows.filter(b => b.kind !== "pursuits" || seesPursuit(req.user!, { createdBy: b.created_by })).map(b => ({
       ...b, canUndo: !b.undone_at && (b.kind === "pursuits" ? can.importPursuits(req.user!) : can.undoImport(req.user!, b)),
       ...(all ? {} : {
         created_by: b.created_by === me ? me : null, created_by_email: b.created_by === me ? b.created_by_email : null,
@@ -585,6 +593,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     }
     if (batch.kind === "pursuits") {
       if (!can.importPursuits(req.user!)) return deny(reply, "Your role cannot undo opportunity imports.");
+      if (!seesPursuit(req.user!, { createdBy: batch.created_by })) return reply.code(404).send({ error: "Import not found." });
     } else if (!can.undoImport(req.user!, batch)) {
       return deny(reply, "Only Admins, Editors, or the person who ran this import can undo it.");
     }
