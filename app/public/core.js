@@ -261,7 +261,34 @@
     if (t) return t;
     const u = ((App.db && App.db.assignees) || []).find(a => String(a.id) === key);
     if (u) return { id: String(u.id), name: u.name, role: "" };
+    const past = ((App.db && App.db.pastOwners) || []).find(a => String(a.id) === key);
+    if (past) return { id: key, name: past.name, role: "" };
     return { id, name: key || "Unassigned", role: "" };
+  };
+  // A pursuit's owner is an account id or an older team list id. Both can mean one person, so filters, tabs and groups compare
+  // ownerKey(): the account id when exactly one account has the team entry's name, else the id as it is.
+  const nameKey = s => String(s || "").trim().toLowerCase();
+  const ownerAccounts = () => {
+    const list = ((App.db && App.db.assignees) || []).map(u => ({ id: String(u.id), name: u.name }));
+    if (App.user && App.user.id != null && !list.some(u => u.id === String(App.user.id))) list.push({ id: String(App.user.id), name: App.user.name });
+    return list;
+  };
+  App.ownerKey = id => {
+    const key = id == null ? "" : String(id), t = ((App.db && App.db.team) || []).find(m => String(m.id) === key);
+    if (!t) return key;
+    const same = ownerAccounts().filter(u => nameKey(u.name) === nameKey(t.name));
+    return same.length === 1 ? same[0].id : key;
+  };
+  /** Owner choices: accounts that can edit, team entries that are not one of them, and `current` as it is stored. */
+  App.ownerOpts = current => {
+    const cur = current == null ? "" : String(current), curKey = App.ownerKey(cur);
+    const opts = ((App.db && App.db.assignees) || []).map(u => ({ value: String(u.id), label: u.name }));
+    for (const m of (App.db && App.db.team) || []) if (!opts.some(o => o.value === App.ownerKey(m.id))) opts.push({ value: String(m.id), label: m.name });
+    if (cur && !opts.some(o => o.value === cur)) {
+      const i = opts.findIndex(o => o.value === curKey);
+      opts.splice(i < 0 ? opts.length : i, i < 0 ? 0 : 1, { value: cur, label: App.member(cur).name });
+    }
+    return opts.sort((a, b) => a.label.localeCompare(b.label));
   };
   App.firstName = id => App.member(id).name.split(" ")[0];
   App.isOpen = p => App.OPEN.includes(p.stage) || (!!p.stage && !App.CLOSED.includes(p.stage));

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { DB } from "./db.js";
 import { diff, logActivity, type Actor } from "./activity.js";
-import { allows, type Caps } from "./permissions.js";
+import { allows, resolveCaps, type Caps } from "./permissions.js";
 import { cleanCustom, customDiff, loadDefs } from "./custom.js";
 import { CLOSED_STAGES, CONTRACT_TYPES, DEFAULT_TARGET_PCT, STAGES, cleanMoney, cleanPct, computeTargetDollars, forecastDateOf, isHttpUrl, phaseOf, probabilityOf, stageEntry, valuation, weightedValue } from "./pipeline.js";
 
@@ -24,7 +24,8 @@ export const PSC = /^[A-Z0-9]{4}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 type Kind = "str" | "list";
-type Ref = "partners" | "contacts" | "team";
+/** `owner`: a team list entry or the id of an account whose role can edit (listAssignees). */
+type Ref = "partners" | "contacts" | "team" | "owner";
 /** `ref` marks a field whose values must be ids of existing rows in that table (checked when cleanInput gets a db).
  * `url` accepts only absolute http(s) links; `money` a non-negative dollar amount, stored as plain number text; `email` an email address. */
 interface Field { key: string; col: string; kind: Kind; max?: number; oneOf?: string[]; required?: boolean; date?: boolean; ref?: Ref; url?: boolean; money?: boolean; pct?: boolean; email?: boolean; psc?: boolean }
@@ -50,7 +51,7 @@ export const COLLECTIONS: Record<Collection["name"], Collection> = {
     name: "pursuits", entity: "pursuit", prefix: "o", label: r => r.title,
     fields: [f("title", { required: true, max: 200 }), f("agency", { max: 160 }), f("solicitation", { max: 60 }), f("naics", { max: 6 }), f("type", { max: 40 }),
       f("setAside", { max: 40 }), f("role", { oneOf: PURSUIT_ROLES }), f("route", { max: 40 }), f("vehicle", { max: 160 }), f("prime", { max: 60, ref: "partners" }),
-      f("partners", { kind: "list", ref: "partners" }), f("contacts", { kind: "list", ref: "contacts" }), f("stage", { oneOf: STAGES }), f("owner", { max: 20, ref: "team" }), f("priority", { oneOf: PRIORITIES }),
+      f("partners", { kind: "list", ref: "partners" }), f("contacts", { kind: "list", ref: "contacts" }), f("stage", { oneOf: STAGES }), f("owner", { max: 20, ref: "owner" }), f("priority", { oneOf: PRIORITIES }),
       f("due", { date: true }), f("qaCutoff", { date: true }), f("bid", { oneOf: BIDS }), f("bidReason", { max: 1000 }), f("incumbent", { max: 160 }), f("notes", { max: 4000 }),
       f("sharepoint", { max: 2000, url: true }), f("totalValue", { max: 20, money: true }), f("shareValue", { max: 20, money: true }), f("contractType", { oneOf: CONTRACT_TYPES }), f("targetPct", { max: 10, pct: true }),
       f("created", { date: true }), f("closed", { date: true }), f("stageEntered", { date: true }),
@@ -100,8 +101,22 @@ export function withoutServerFields(c: Collection, input: any) {
   return out;
 }
 
-const REF_LABEL: Record<Ref, string> = { partners: "partner", contacts: "contact", team: "team member" };
-const refExists = (db: DB, ref: Ref, id: string) => !!db.prepare(`SELECT 1 FROM ${ref} WHERE id = ?`).get(id);
+const REF_LABEL: Record<Ref, string> = { partners: "partner", contacts: "contact", team: "team member", owner: "team member or account" };
+const refExists = (db: DB, ref: Ref, id: string): boolean => (ref === "owner" ? refExists(db, "team", id) || listAssignees(db).some(u => String(u.id) === id)
+  : !!db.prepare(`SELECT 1 FROM ${ref} WHERE id = ?`).get(id));
+
+/** Active users whose role can complete a follow-up (edit, all or own), so Viewers are never assigned one. Ids and names only, never emails. */
+export const listAssignees = (db: DB) => {
+  const edits = new Map<Role, boolean>();
+  const canEdit = (role: Role) => { if (!edits.has(role)) edits.set(role, resolveCaps(db, role).edit !== false); return edits.get(role)!; };
+  return (db.prepare("SELECT id, name, role FROM users WHERE active = 1 ORDER BY name, id").all() as { id: number; name: string; role: Role }[])
+    .filter(u => canEdit(u.role)).map(({ id, name }) => ({ id, name }));
+};
+/** Names for a pursuit's owner: every account by its id, then the team list, which wins when an id is on both. */
+export const ownerNames = (db: DB): Map<string, string> => new Map([
+  ...(db.prepare("SELECT id, name FROM users").all() as { id: number; name: string }[]).map(u => [String(u.id), u.name] as const),
+  ...(db.prepare("SELECT id, name FROM team").all() as { id: string; name: string }[]).map(t => [t.id, t.name] as const)
+]);
 
 /**
  * Validates and normalizes input. Returns errors keyed by field. `partial` keeps unspecified fields out.
@@ -333,8 +348,8 @@ export function deleteRecordLogged(db: DB, c: Collection, actor: Actor, before: 
 // ---------- permissions ----------
 /** `caps` is resolved per request from the role and the Admin's overrides; without it the role's defaults apply. */
 /** isOwner: the account owner (users.is_owner), the one user who sees everyone's activity. */
-/** teamIds: the team list entries that stand for this account (teamIdsFor), read fresh on every request. */
-export interface SessionUser { id: number; email: string; name: string; role: Role; caps?: Caps; isOwner?: boolean; mustChangePassword?: boolean; teamIds?: string[] }
+/** ownerIds: the values of a pursuit's `owner` that mean this account (ownerIdsFor), read fresh on every request. */
+export interface SessionUser { id: number; email: string; name: string; role: Role; caps?: Caps; isOwner?: boolean; mustChangePassword?: boolean; ownerIds?: string[] }
 
 type Rec = { createdBy?: number | null };
 type PursuitRec = Rec & { owner?: string | null };
@@ -369,17 +384,22 @@ export const isOwnRecordsOnly = (u?: SessionUser | null) =>
 
 // ---------- which pursuits are a person's own ----------
 // The one rule behind every pursuit check. A pursuit is `u`'s own when they created it or, for a role without viewTeam, when
-// they are assigned to it. `owner` is the only pursuit field that names one of our people, and it holds a team list id.
+// they are assigned to it. `owner` is the only pursuit field that names one of our people, and it holds an account id or a team list id.
 // ownPursuitSql is the same rule as a WHERE condition; keep the two together. Assignment gives sight only: editing and
 // deleting still go through can.edit and can.delete.
 
-/** The team list entries that stand for this account: same name, ignoring case and outer spaces. None when two active accounts share the name, so neither gets the other's pursuits. */
-export const teamIdsFor = (db: DB, name: string): string[] => {
+/** Every `owner` value that means this account: its own id, and team list entries with the same name (ignoring case and outer
+ *  spaces). No team entry counts when two active accounts share the name, so neither gets the other's pursuits. */
+export const ownerIdsFor = (db: DB, u: { id: number; name: string }): string[] => {
+  const own = db.prepare("SELECT 1 FROM team WHERE id = ?").get(String(u.id)) ? [] : [String(u.id)];
+  return [...own, ...teamEntriesFor(db, u.name)];
+};
+const teamEntriesFor = (db: DB, name: string): string[] => {
   const n = String(name || "").trim();
   if (!n || (db.prepare("SELECT COUNT(*) n FROM users WHERE active = 1 AND lower(trim(name)) = lower(?)").get(n) as { n: number }).n > 1) return [];
   return (db.prepare("SELECT id FROM team WHERE lower(trim(name)) = lower(?)").all(n) as { id: string }[]).map(r => r.id);
 };
-const assignedIds = (u: SessionUser) => (can.viewTeam(u) ? [] : u.teamIds ?? []);
+const assignedIds = (u: SessionUser) => (can.viewTeam(u) ? [] : u.ownerIds ?? []);
 export const isOwnPursuit = (u: SessionUser, rec: PursuitRec) =>
   (rec.createdBy != null && rec.createdBy === u.id) || (!!rec.owner && assignedIds(u).includes(rec.owner));
 /** isOwnPursuit over the pursuits table. */
@@ -421,6 +441,8 @@ export function applyRecordEdit(db: DB, c: Collection, user: SessionUser, actor:
   const before = getOne(db, c, id);
   if (!before || !can.edit(user, before) || (c.name === "pursuits" && !seesPursuit(user, before))) return { status: 404, error: "Not found." };
   const { values, errors } = cleanInput(c, withoutServerFields(c, rawBody), true, db, before.custom);
+  // An owner whose account was later deactivated stays until someone picks another.
+  if (c.name === "pursuits" && values.owner && values.owner === before.owner) delete errors.owner;
   if (Object.keys(errors).length) return { status: 400, error: "Please fix the highlighted fields.", fields: errors };
   const merged = { ...before, ...values };
   if (c.name === "pursuits") {

@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity, activityScope, seesAllActivity } from "./activity.js";
 import {
-  COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, ownPursuitSql, list,
+  COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, ownPursuitSql, ownerNames, list,
   type SessionUser
 } from "./records.js";
 import {
@@ -438,9 +438,7 @@ export function buildAllClientsReport(
 ): ClientReport {
   const clients = listVisibleClients(db, user);
   const pursuits = visiblePursuitsEnriched(db, user);
-  const teamMap = new Map(
-    (db.prepare("SELECT id, name FROM team").all() as Array<{ id: string; name: string }>).map(t => [t.id, t.name])
-  );
+  const teamMap = ownerNames(db);
   // Next open follow-up per pursuit (earliest due date)
   const nextStepMap = new Map<string, { text: string; due: string }>();
   const fuRows = db.prepare("SELECT pursuit, text, due FROM followups WHERE done = 0 AND COALESCE(pursuit, '') != '' ORDER BY due ASC, id ASC").all() as Array<{ pursuit: string; text: string; due: string }>;

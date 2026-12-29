@@ -119,6 +119,7 @@
   const PROP_DUE = [["late", "Late"], ["week", "Next 7 days"], ["month", "Next 30 days"], ["later", "Later"], ["none", "No date"]];
   const propState = { q: "", stage: "", owner: "", due: "" };
   let propGroup = "stage";
+  const ownerKey = id => (A.ownerKey ? A.ownerKey(id) : String(id || ""));
   const ownerName = id => (id && A.member ? A.member(id).name : "") || "No owner";
   const propDue = (p, want) => {
     if (!A.isISO(p.due)) return want === "none";
@@ -135,7 +136,7 @@
         el.innerHTML = `${head}<div class="card">${ui.empty("doc", "No proposals in progress", "Pursuits show here once they reach Capture, Proposal or Submitted.", `<a class="btn ghost" href="#/pursuits">Open pursuits</a>`)}</div>`;
         return;
       }
-      const owners = Array.from(new Set(all.map(p => p.owner).filter(Boolean))).map(id => ({ value: id, label: ownerName(id) })).sort((a, b) => a.label.localeCompare(b.label));
+      const owners = Array.from(new Set(all.map(p => ownerKey(p.owner)).filter(Boolean))).map(id => ({ value: id, label: ownerName(id) })).sort((a, b) => a.label.localeCompare(b.label));
       if (st.owner && !owners.some(o => o.value === st.owner)) st.owner = "";
       el.innerHTML = `${head}<div class="toolbar prop-tools">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search proposals" placeholder="Search proposals" value="${esc(st.q)}"></div>
@@ -154,7 +155,7 @@
     },
     results(el) {
       const box = el.querySelector("#prop-results"), ui = A.ui || {}, st = propState, all = proposalPursuits();
-      const list = all.filter(p => (!st.stage || p.stage === st.stage) && (!st.owner || p.owner === st.owner) && (!st.due || propDue(p, st.due)) && A.matches(st.q, p.title, p.agency, p.solicitation));
+      const list = all.filter(p => (!st.stage || p.stage === st.stage) && (!st.owner || ownerKey(p.owner) === st.owner) && (!st.due || propDue(p, st.due)) && A.matches(st.q, p.title, p.agency, p.solicitation));
       el.querySelector("#prop-count").textContent = ui.countLabel(list.length, all.length, "pursuit");
       if (!list.length) { box.innerHTML = `<div class="card">${ui.empty("filter", "No proposals match", "Try clearing a filter or the search.")}</div>`; return; }
       const value = p => (p.valuation && !p.valuation.placeholder ? esc(money(p.valuation.value)) : `<span class="muted">Not valued</span>`);

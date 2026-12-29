@@ -209,6 +209,8 @@
   // ---------- shared index-page template (spec 4.2): title row, view tabs, filter chips, table card, result count ----------
   // A view tab is a fixed preset over filters that already exist: it sets the fields it owns (its `set`, on top of the page's
   // `base` defaults) and leaves the search box and every other filter alone. When the filters match no preset, no tab is selected.
+  /** Pursuits: this account's own id, which also covers the team entry with the same name (A.ownerKey). */
+  const myOwnerId = () => (A.user && A.user.id != null ? String(A.user.id) : "");
   const myTeamId = () => { const n = lower(A.user && A.user.name), m = A.db.team.find(t => lower(t.name) === n); return m ? m.id : ""; };
   const filterChip = (key, label, opts, value, allLabel) =>
     A.ui.chips([{ key, label, value, allLabel, options: (typeof opts === "function" ? opts() : opts).map(o => (typeof o === "object" ? o : { value: o, label: o })) }]);
@@ -312,7 +314,7 @@
 
   // ================= pipeline =================
   const pursuitMatches = (p, st) =>
-    (st.closed || A.isOpen(p)) && (!st.owner || p.owner === st.owner) && (!st.agency || p.agency === st.agency) &&
+    (st.closed || A.isOpen(p)) && (!st.owner || A.ownerKey(p.owner) === A.ownerKey(st.owner)) && (!st.agency || p.agency === st.agency) &&
     (!st.role || p.role === st.role) && (!st.setAside || p.setAside === st.setAside) &&
     (!A.db || !A.db.clientsEnabled || !st.client || (st.client === "__unassigned__" ? p.client_id == null : String(p.client_id) === String(st.client))) &&
     A.matches(st.q, p.title, p.agency, p.solicitation, p.vehicle, p.naics, partnerName(p.prime), p.incumbent, p.office, p.psc, p.incumbentContract, ...(p.competitors || []), ...cfSearchText("pursuits", p)) && cfMatches("pursuits", p, st);
@@ -348,7 +350,7 @@
 
   // FOR-28 P1/P2: secondary filters live behind "More filters"; tab presets hide the duplicate chip they already set.
   const pipeTabPresets = () => ({ base: { owner: "", role: "", closed: false },
-    presets: [{ key: "all", set: {} }, { key: "mine", set: { owner: myTeamId() } }, { key: "prime", set: { role: "Prime" } }, { key: "sub", set: { role: "Sub" } }, { key: "closed", set: { closed: true } }] });
+    presets: [{ key: "all", set: {} }, { key: "mine", set: { owner: myOwnerId() } }, { key: "prime", set: { role: "Prime" } }, { key: "sub", set: { role: "Sub" } }, { key: "closed", set: { closed: true } }] });
   const pipeMoreActiveCount = st => {
     const tab = activeTab(Object.assign({ st }, pipeTabPresets()));
     let n = 0;
@@ -564,7 +566,7 @@
       cfInitFilters("pursuits", st);
       const mode = pipeMode();
       const tabs = { page: "pipeline", label: "Pipeline views", panel: "pipe-results", st, base: { owner: "", role: "", closed: false }, count: s => A.db.pursuits.filter(p => pursuitMatches(p, s)).length,
-        presets: [{ key: "all", label: "All open", set: {} }, ...(myTeamId() ? [{ key: "mine", label: "Mine", set: { owner: myTeamId() } }] : []),
+        presets: [{ key: "all", label: "All open", set: {} }, ...(myOwnerId() ? [{ key: "mine", label: "Mine", set: { owner: myOwnerId() } }] : []),
           { key: "prime", label: "Prime", set: { role: "Prime" } }, { key: "sub", label: "Sub", set: { role: "Sub" } }, { key: "closed", label: "Show closed", set: { closed: true } }] };
       const seg = `<div class="seg pipe-seg" role="group" aria-label="Layout">
               <button type="button" data-pmode="list" aria-pressed="${mode === "list"}">${icon("list")}Table</button>
@@ -591,7 +593,7 @@
         <div class="toolbar">
           <div class="search-in">${icon("search")}<input type="search" data-filter="q" aria-label="Search pursuits" placeholder="Search title, agency, number, vehicle" value="${esc(st.q)}"></div>
           ${A.db && A.db.clientsEnabled ? filterChip("client", "Client", () => [{ value: "__unassigned__", label: "Unassigned" }].concat((A.db.clients || []).map(c => ({ value: String(c.id), label: c.name }))), st.client, "All clients") : ""}
-          ${filterChip("owner", "Owner", teamOpts, st.owner, "All owners")}
+          ${filterChip("owner", "Owner", () => A.ownerOpts(st.owner), st.owner, "All owners")}
           <button type="button" class="btn ghost sm pipe-more-btn" data-pipe-more aria-expanded="false" aria-controls="pipe-more-panel">${icon("filter")}More filters<span class="pipe-more-n"${moreN ? "" : " hidden"}>${esc(String(moreN))}</span></button>
           <div class="pipe-more-panel is-collapsed" id="pipe-more-panel" role="group" aria-label="More filters">
             ${A.db && A.db.clientsEnabled && mode === "board" ? toggleChip("groupByClient", "Group by client", st.groupByClient) : ""}
@@ -963,7 +965,7 @@
     const defaults = nextPursuitDefaults;
     nextPursuitDefaults = null;
     const aiState = { fillId: "" };
-    const baseRec = rec ? Object.assign({}, rec) : Object.assign({ stage: "Identified", role: "Prime", route: "Own bid", priority: "Medium", bid: "Pending", owner: (A.db.team[0] || {}).id, targetPct: "10", partners: [], contacts: [] }, defaults || {});
+    const baseRec = rec ? Object.assign({}, rec) : Object.assign({ stage: "Identified", role: "Prime", route: "Own bid", priority: "Medium", bid: "Pending", owner: A.can("edit", { createdBy: A.user.id }) ? myOwnerId() : "", targetPct: "10", partners: [], contacts: [] }, defaults || {});
     if (A.db && A.db.clientsEnabled) {
       baseRec.client_id = baseRec.client_id != null && baseRec.client_id !== "" ? String(baseRec.client_id) : "";
     }
@@ -978,7 +980,7 @@
       { name: "title", label: "Title", required: true, max: 200, full: true },
       ...clientField,
       { name: "stage", label: "Stage", type: "select", options: stageOptions },
-      { name: "owner", label: "Owner", type: "select", options: teamOpts, empty: "Unassigned" },
+      { name: "owner", label: "Owner", type: "select", options: () => A.ownerOpts(baseRec.owner), empty: "Unassigned" },
       { name: "due", label: "Response due", type: "date" },
       { name: "awardDate", label: "Expected award", type: "date", help: "Optional. When you expect the award. Forecasts use it; without it they use the response due date." }
     ];

@@ -57,7 +57,7 @@
   };
 
   /* ---------- filters ---------- */
-  const cleanFilters = f => { const out = {}; for (const k of ["owner", "role", "period", "client"]) if (f && f[k]) out[k] = String(f[k]); return out; };
+  const cleanFilters = f => { const out = {}; for (const k of ["owner", "role", "period", "client"]) if (f && f[k]) out[k] = k === "owner" && A.ownerKey ? A.ownerKey(f[k]) : String(f[k]); return out; };
   const filtersOf = d => S.filters[d.key] || cleanFilters(d.layout.filters);
   function chipsHtml(f) {
     const o = W().filterOptions();

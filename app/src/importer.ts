@@ -1,7 +1,7 @@
 import type { DB } from "./db.js";
 import { parseCsv } from "./csv.js";
 import { parseXlsx } from "./xlsx.js";
-import { COLLECTIONS, cleanInput, insert, newId, remove, stampNewPursuit } from "./records.js";
+import { listAssignees, COLLECTIONS, cleanInput, insert, newId, remove, stampNewPursuit } from "./records.js";
 import { CONTRACT_TYPES, STAGES } from "./pipeline.js";
 import { logActivity, type Actor } from "./activity.js";
 import { loadDefs, type FieldDef, type FieldType } from "./custom.js";
@@ -57,7 +57,7 @@ export const TARGETS: Record<ImportKind, ImportTarget[]> = {
     { key: "pgo", label: "pGo % (0-100)", synonyms: ["pgo", "p go", "pgo %", "go probability", "probability of go", "bid probability"] },
     { key: "contractType", label: "Contract type (Standard, IDIQ, GWAC, Unfunded)", synonyms: ["contract type", "funding type", "contract / funding type"] },
     { key: "priority", label: "Priority (High, Medium, Low)", synonyms: ["priority"] },
-    { key: "owner", label: "Owner (team id or name)", synonyms: ["owner", "capture lead", "bd lead", "lead", "assigned to"] },
+    { key: "owner", label: "Owner (name or team id)", synonyms: ["owner", "capture lead", "bd lead", "lead", "assigned to"] },
     { key: "incumbent", label: "Incumbent", synonyms: ["incumbent"] },
     { key: "psc", label: "PSC", synonyms: ["psc", "psc code", "product service code", "classification code"] },
     { key: "office", label: "Office / sub-agency", synonyms: ["office", "sub-agency", "sub agency", "subagency", "contracting office", "buying office"] },
@@ -249,10 +249,14 @@ export function buildPreview(
   }
 
   const teamRows = kind === "pursuits" ? (db.prepare("SELECT id, name FROM team").all() as { id: string; name: string }[]) : [];
+  const accounts = kind === "pursuits" ? listAssignees(db) : [];
   const resolveOwner = (v: string) => {
     if (!v) return "";
     const exact = teamRows.find(t => t.id === v || norm(t.id) === norm(v) || norm(t.name) === norm(v));
-    return exact ? exact.id : v;
+    if (exact) return exact.id;
+    // Then an account, by name. A name two accounts share is left as typed, so the row asks for a fix.
+    const named = accounts.filter(u => norm(u.name) === norm(v));
+    return named.length === 1 ? String(named[0].id) : v;
   };
   const translate = (fieldKey: string, val: string): string => {
     if (!val) return val;
