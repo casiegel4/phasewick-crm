@@ -235,7 +235,7 @@ body.iq-app.iq-auth .auth-aside {
   justify-content: center;
   overflow: hidden;
   padding: var(--iq-s-6) var(--iq-s-3);
-  background: var(--iq-rail-bg) url("/brand/auth-rings.svg") center / cover no-repeat;
+  background: var(--iq-rail-bg) url("/brand/auth-rings.svg?v=32ef4e4151fc") center / cover no-repeat;
   color: var(--iq-rail-ink);
   text-align: center;
 }

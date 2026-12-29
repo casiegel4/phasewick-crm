@@ -7,6 +7,7 @@
 // Worker version of app/src/pages.ts: same rendering, page templates come from the embedded assets.
 import type { Config } from "./config.js";
 import { wordmarkHtml } from "../../app/src/wordmark.js";
+import { VERSIONED_LINK } from "../../app/src/static-cache.js";
 import { brandLayerFor } from "../../app/src/brand-layer.js";
 import { ASSETS } from "./generated/assets.js";
 
@@ -17,16 +18,15 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<
 
 const SAMPLE_BADGE = `<span class="sample-badge" title="Every name, agency, partner and number here is made up"><span class="sb-text">Sample<span class="sb-more"> data</span></span></span>`;
 // The embedded ETag is W/"<size>-<sha1 prefix>"; its hash part is the cache-busting version.
-const versionOf = (file: string) => /-([0-9a-f]+)"$/.exec(ASSETS["/" + file]?.etag || "")?.[1] ?? null;
-const LOCAL_ASSET = /(href|src)="\/([\w.-]+\.(?:css|js))"/g;
-const versionAssets = (html: string) => html.replace(LOCAL_ASSET, (m, attr, file) => { const v = versionOf(file); return v ? `${attr}="/${file}?v=${v}"` : m; });
-/** Cache-bust local /foo.css and /foo.js links (e.g. the manual page shell). */
+export const versionOf = (urlPath: string) => /-([0-9a-f]+)"$/.exec(ASSETS[urlPath]?.etag || "")?.[1] ?? null;
+const versionAssets = (html: string) => html.replace(VERSIONED_LINK, (m, attr, file) => { const v = versionOf("/" + file); return v ? `${attr}="/${file}?v=${v}"` : m; });
+/** Cache-bust local /foo.css, /foo.js and /brand image links (e.g. the manual page shell). */
 export function versionPublicAssets(html: string): string {
   return versionAssets(html);
 }
 
 /** Fills the {{APP_NAME}}, {{APP_WORDMARK}}, {{PUBLIC_URL}}, {{SAMPLE_BADGE}} and {{LOGIN_NOTICE}} placeholders in a
- *  public HTML page and adds ?v=<hash> to its scripts and styles. */
+ *  public HTML page and adds ?v=<hash> to its scripts, styles and brand images. */
 export function renderPage(page: HtmlPage, config: Pick<Config, "appName" | "demoMode" | "publicUrl"> & Partial<Pick<Config, "sampleNotices" | "loginNotice" | "aiAssistantEnabled" | "roadmapFlowEnabled" | "welcomeEmailEnabled">>): string {
   const html = ASSETS["/" + page].text!;
   // One pass: a value that itself contains a placeholder (an APP_NAME of "{{PUBLIC_URL}}") is never expanded again.

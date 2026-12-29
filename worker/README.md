@@ -41,7 +41,7 @@ One-shot extra Admin (optional, after normal seed is complete): plain vars `SEED
 - Times are UTC.
 - Seeding is staged across the first requests.
 - Login rate limit is in memory in the DO and resets when the DO restarts.
-- Static assets are embedded in the script, not served from the assets binding. They send `Cache-Control: no-cache` plus an ETag; pages send `no-store` and load scripts and styles as `?v=<hash>`, taken from the embedded ETag (the Node app hashes the file on disk).
+- Static assets are embedded in the script, not served from the assets binding. They send an ETag and `Cache-Control: no-cache`, except when the URL carries the current `?v=<hash>`: then `public, max-age=31536000, immutable`. Pages send `no-store` and load scripts, styles and brand images as `?v=<hash>`, taken from the embedded ETag (the Node app hashes the file on disk).
 - Free plan limits apply: 100k requests/day, 100k DO rows written/day.
 
 
