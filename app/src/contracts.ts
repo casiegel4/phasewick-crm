@@ -5,7 +5,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { diff, logActivity } from "./activity.js";
-import { can, newId, type SessionUser } from "./records.js";
+import { can, newId, ownPursuitSql, type SessionUser } from "./records.js";
 import { mayLinkPursuit, type Helpers } from "./features.js";
 
 export const CONTRACT_STATUSES = ["Pending award", "Active", "Option period", "Completed", "Terminated"];
@@ -108,10 +108,11 @@ export function cleanTaskOrder(input: unknown, partial: boolean, before?: TaskOr
 
 const label = (c: { number: string }) => `contract "${c.number}"`;
 
-/** Contracts `u` may see: all, or without viewTeam their own and those under a pursuit they created. */
+/** Contracts `u` may see: all, or without viewTeam their own and those under one of their own pursuits. */
 export function contractsFor(db: DB, u: SessionUser, rows: Contract[]): Contract[] {
   if (can.viewTeam(u)) return rows;
-  const mine = new Set((db.prepare("SELECT id FROM pursuits WHERE created_by = ?").all(u.id) as { id: string }[]).map(r => r.id));
+  const own = ownPursuitSql(u);
+  const mine = new Set((db.prepare(`SELECT id FROM pursuits WHERE ${own.sql}`).all(...own.args) as { id: string }[]).map(r => r.id));
   return rows.filter(c => c.createdBy === u.id || (!!c.pursuit && mine.has(c.pursuit)));
 }
 

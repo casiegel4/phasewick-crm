@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "./db.js";
 import { activityScope, diff, logActivity, seesAllActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, canEditProfile, getOne, list, newId, seesPursuit, type Role, type SessionUser } from "./records.js";
+import { COLLECTIONS, can, canEditProfile, getOne, list, newId, ownPursuitSql, seesPursuit, type Role, type SessionUser } from "./records.js";
 import { resolveCaps } from "./permissions.js";
 import { ELIGIBILITY, cleanProfile, daysBetween, getProfile, localToday, saveProfile, withScores } from "./scoring.js";
 import { OPEN_STAGES, RESPONDED_STAGES, stageSet, valuation } from "./pipeline.js";
@@ -97,24 +97,26 @@ const fromFollowup = (r: any) => r && ({ id: r.id, text: r.text, type: r.type, d
 const FU_SELECT = "SELECT f.*, u.name AS owner_name FROM followups f LEFT JOIN users u ON u.id = f.owner_user";
 /**
  * WHERE conditions limiting Respond-by items (alias r) and follow-ups (alias f) to what `u` may see. Everything with viewTeam;
- * without it, only what the person added, what is assigned to them, and what belongs to a pursuit they created.
+ * without it, only what the person added, what is assigned to them, and what belongs to a pursuit of their own (isOwnPursuit).
  * Leaving `u` out means the system itself (backups, timers). Every query that shows these to a person goes through here.
  */
 export function responseScope(db: DB, u?: SessionUser | null): { sql: string; args: unknown[] } {
   if (!u || can.viewTeam(u)) return { sql: "1 = 1", args: [] };
-  return { sql: "(r.created_by = ? OR r.owner = ? OR (r.owner <> '' AND r.owner = ?) OR r.pursuit IN (SELECT id FROM pursuits WHERE created_by = ?))", args: [u.id, String(u.id), myTeamId(db, u), u.id] };
+  const own = ownPursuitSql(u);
+  return { sql: `(r.created_by = ? OR r.owner = ? OR (r.owner <> '' AND r.owner = ?) OR r.pursuit IN (SELECT id FROM pursuits WHERE ${own.sql}))`, args: [u.id, String(u.id), myTeamId(db, u), ...own.args] };
 }
 export function followupScope(db: DB, u?: SessionUser | null): { sql: string; args: unknown[] } {
   if (!u || can.viewTeam(u)) return { sql: "1 = 1", args: [] };
-  return { sql: "(f.created_by = ? OR f.owner_user = ? OR (f.owner_user IS NULL AND f.owner <> '' AND f.owner = ?) OR f.pursuit IN (SELECT id FROM pursuits WHERE created_by = ?))", args: [u.id, u.id, myTeamId(db, u), u.id] };
+  const own = ownPursuitSql(u);
+  return { sql: `(f.created_by = ? OR f.owner_user = ? OR (f.owner_user IS NULL AND f.owner <> '' AND f.owner = ?) OR f.pursuit IN (SELECT id FROM pursuits WHERE ${own.sql}))`, args: [u.id, u.id, myTeamId(db, u), ...own.args] };
 }
 export const listResponses = (db: DB, u?: SessionUser | null) => { const s = responseScope(db, u); return (db.prepare(`SELECT r.* FROM responses r WHERE ${s.sql}`).all(...s.args) as any[]).map(fromResponse).sort(bySoonest); };
 export const listFollowups = (db: DB, u?: SessionUser | null) => { const s = followupScope(db, u); return (db.prepare(`${FU_SELECT} WHERE ${s.sql} ORDER BY f.due, f.id`).all(...s.args) as any[]).map(fromFollowup); };
 /** False when `id` names a pursuit `u` may not see, so nobody can link a record to it. An empty or unchanged link is always fine. */
 export const mayLinkPursuit = (db: DB, u: SessionUser, id: unknown, before = "") => {
   if (!id || id === before || can.viewTeam(u)) return true;
-  const row = db.prepare("SELECT created_by FROM pursuits WHERE id = ?").get(id) as { created_by: number | null } | undefined;
-  return !!row && seesPursuit(u, { createdBy: row.created_by });
+  const row = db.prepare("SELECT created_by, owner FROM pursuits WHERE id = ?").get(id) as { created_by: number | null; owner: string } | undefined;
+  return !!row && seesPursuit(u, { createdBy: row.created_by, owner: row.owner });
 };
 const getFollowup = (db: DB, id: string, u?: SessionUser | null) => { const s = followupScope(db, u); return fromFollowup(db.prepare(`${FU_SELECT} WHERE f.id = ? AND ${s.sql}`).get(id, ...s.args)); };
 const getResponse = (db: DB, id: string, u?: SessionUser | null) => { const s = responseScope(db, u); return fromResponse(db.prepare(`SELECT r.* FROM responses r WHERE r.id = ? AND ${s.sql}`).get(id, ...s.args)); };

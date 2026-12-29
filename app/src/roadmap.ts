@@ -25,7 +25,7 @@ const isDate = (s: string) => {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 };
 
-const RM_SELECT = `SELECT r.*, p.title AS pursuit_title, p.agency AS pursuit_agency, p.stage AS pursuit_stage, p.created_by AS pursuit_created_by
+const RM_SELECT = `SELECT r.*, p.title AS pursuit_title, p.agency AS pursuit_agency, p.stage AS pursuit_stage, p.created_by AS pursuit_created_by, p.owner AS pursuit_owner
   FROM roadmap_items r LEFT JOIN pursuits p ON p.id = r.pursuit_id`;
 const RM_FIELDS = ["pursuitId", "platform", "cocom", "startDate", "endDate", "status", "notes"];
 
@@ -50,7 +50,7 @@ export interface RoadmapItem {
 
 const fromRow = (r: any, user?: SessionUser | null): RoadmapItem | null => {
   if (!r) return null;
-  const visible = !r.pursuit_id || canSeePursuit(user, { createdBy: r.pursuit_created_by ?? null });
+  const visible = !r.pursuit_id || canSeePursuit(user, { createdBy: r.pursuit_created_by ?? null, owner: r.pursuit_owner });
   return {
     id: r.id,
     pursuitId: visible ? (r.pursuit_id || "") : "",
@@ -102,9 +102,9 @@ export function cleanRoadmapItem(db: DB, input: unknown, partial: boolean, user?
   if (pursuitId !== undefined) {
     if (pursuitId) {
       const pRow = typeof src.pursuitId === "string" && pursuitId.length <= 60
-        ? (db.prepare("SELECT created_by FROM pursuits WHERE id = ?").get(pursuitId) as { created_by: number | null } | undefined)
+        ? (db.prepare("SELECT created_by, owner FROM pursuits WHERE id = ?").get(pursuitId) as { created_by: number | null; owner: string } | undefined)
         : undefined;
-      if (!pRow || !canSeePursuit(user, { createdBy: pRow.created_by })) {
+      if (!pRow || !canSeePursuit(user, { createdBy: pRow.created_by, owner: pRow.owner })) {
         errors.pursuitId = "Pick an existing pursuit.";
       }
     }

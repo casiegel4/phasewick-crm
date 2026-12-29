@@ -10,8 +10,8 @@ import { listAssignees, type Helpers } from "./features.js";
 // ---------- joint pursuits ----------
 type PursuitLite = { id: string; title: string; stage: string; prime: string; partners: string[] };
 /** Every pursuit, or only those `u` may see when a person is given. */
-const pursuitsLite = (db: DB, u?: SessionUser | null): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners, created_by FROM pursuits").all() as any[])
-  .filter(r => !u || seesPursuit(u, { createdBy: r.created_by }))
+const pursuitsLite = (db: DB, u?: SessionUser | null): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners, created_by, owner FROM pursuits").all() as any[])
+  .filter(r => !u || seesPursuit(u, { createdBy: r.created_by, owner: r.owner }))
   .map(r => ({ id: r.id, title: r.title, stage: r.stage, prime: r.prime || "", partners: JSON.parse(r.partners || "[]") }));
 
 /** On the pursuit's team, as its prime or a teaming partner. A No-bid pursuit was never pursued, so it does not count. */
@@ -27,8 +27,8 @@ const unlink = (h: any) => { if (!linked(h)) return h; const { pursuitId, ...res
  * each entry linked to a pursuit they cannot see (or one that is gone or unclear) and each entry that names a hidden pursuit. */
 function historyView(db: DB, user: SessionUser | null | undefined) {
   if (!user || can.viewTeam(user)) return (_id: string, history: unknown) => Array.isArray(history) ? history.map(unlink) : history;
-  const all = db.prepare("SELECT id, title, created_by FROM pursuits").all() as { id: string; title: string; created_by: number | null }[];
-  const shown = new Set(all.filter(p => seesPursuit(user, { createdBy: p.created_by })).map(p => p.id));
+  const all = db.prepare("SELECT id, title, owner, created_by FROM pursuits").all() as { id: string; title: string; owner: string; created_by: number | null }[];
+  const shown = new Set(all.filter(p => seesPursuit(user, { createdBy: p.created_by, owner: p.owner })).map(p => p.id));
   const hidden = all.filter(p => !shown.has(p.id)).map(p => titleKey(p.title));
   return (partnerId: string, history: unknown) => !Array.isArray(history) ? [] : history.filter(h => {
     if (typeof h?.text !== "string") return false;

@@ -7,7 +7,7 @@
 // built-in title and subtitle, so a match does not print the custom value.
 import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
-import { can, type SessionUser } from "./records.js";
+import { can, ownPursuitSql, type SessionUser } from "./records.js";
 import { activityScope, seesAllActivity } from "./activity.js";
 import { followupScope, responseScope, type Helpers } from "./features.js";
 import { loadDefs, ownValue, type Entity, type FieldDef } from "./custom.js";
@@ -145,9 +145,9 @@ function searchRecords(db: DB, type: keyof typeof SPECS, q: string, terms: strin
     const visible = siloContacts(db, matched, u);
     return { type, label: s.label, total: visible.length, items: visible.slice(0, limit).map(s.map) };
   }
-  // A role without viewTeam finds only the pursuits it created.
-  const own = type === "pursuits" && !can.viewTeam(u);
-  const where = own ? `(${sql}) AND created_by = ?` : sql, params = own ? [...args, u.id] : args;
+  // A role without viewTeam finds only its own pursuits.
+  const own = type === "pursuits" && !can.viewTeam(u) ? ownPursuitSql(u) : null;
+  const where = own ? `(${sql}) AND ${own.sql}` : sql, params = own ? [...args, ...own.args] : args;
   const total = (db.prepare(`SELECT COUNT(*) n FROM ${s.table} WHERE ${where}`).get(...params) as { n: number }).n;
   const rows = db.prepare(`SELECT ${s.select} FROM ${s.table} WHERE ${where} ${order} LIMIT ?`).all(...params, q, limit) as any[];
   return { type, label: s.label, total, items: rows.map(s.map) };

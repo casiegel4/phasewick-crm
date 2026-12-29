@@ -6,7 +6,7 @@ import type { DB } from "./db.js";
 import { activityScope } from "./activity.js";
 import type { Helpers } from "./features.js";
 import { listFollowups } from "./features.js";
-import { COLLECTIONS, canSeePursuit, getOne, list, type SessionUser } from "./records.js";
+import { COLLECTIONS, canSeeOwnRecord, canSeePursuit, getOne, list, type SessionUser } from "./records.js";
 import { valuation } from "./pipeline.js";
 import { loadDefs, ownValue, type FieldDef } from "./custom.js";
 import { canSeeClient, enrichContactsWithClient, enrichPursuitsWithClient, getClientRow } from "./clients.js";
@@ -238,10 +238,10 @@ export function buildAssistantContext(
 
     const enriched = clientsEnabled ? enrichPursuitsWithClient(db, [rec], user)[0] : rec;
     const partnerMap = new Map(
-      list(db, COLLECTIONS.partners).filter(p => canSeePursuit(user, p)).map(p => [p.id, p.name])
+      list(db, COLLECTIONS.partners).filter(p => canSeeOwnRecord(user, p)).map(p => [p.id, p.name])
     );
     const contactMap = new Map(
-      list(db, COLLECTIONS.contacts).filter(c => canSeePursuit(user, c)).map(c => [c.id, c.name])
+      list(db, COLLECTIONS.contacts).filter(c => canSeeOwnRecord(user, c)).map(c => [c.id, c.name])
     );
 
     const lines: string[] = [`Today: ${today}`, `Record type: Pursuit ${cite("pursuit", rec.id, rec.title)}`];
@@ -333,7 +333,7 @@ export function buildAssistantContext(
     const id = typeof ctx?.id === "string" ? ctx.id.trim() : "";
     if (!id || id.length > 64) return { ok: false, status: 400, error: "Record id is required." };
     const rec = getOne(db, COLLECTIONS.partners, id);
-    if (!rec || !canSeePursuit(user, rec)) return { ok: false, status: 404, error: "Not found." };
+    if (!rec || !canSeeOwnRecord(user, rec)) return { ok: false, status: 404, error: "Not found." };
 
     const lines: string[] = [`Today: ${today}`, `Record type: Partner ${cite("partner", rec.id, rec.name)}`];
     const add = (label: string, val: unknown, max = 1200) => {
@@ -381,7 +381,7 @@ export function buildAssistantContext(
     const id = typeof ctx?.id === "string" ? ctx.id.trim() : "";
     if (!id || id.length > 64) return { ok: false, status: 400, error: "Record id is required." };
     const rec = getOne(db, COLLECTIONS.contacts, id);
-    if (!rec || !canSeePursuit(user, rec)) return { ok: false, status: 404, error: "Not found." };
+    if (!rec || !canSeeOwnRecord(user, rec)) return { ok: false, status: 404, error: "Not found." };
     let contactClientName = "";
     if (clientsEnabled) {
       const enriched = enrichContactsWithClient(db, [rec], user);
