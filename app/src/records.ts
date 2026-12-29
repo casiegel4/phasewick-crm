@@ -187,7 +187,64 @@ export function insert(db: DB, c: Collection, values: Record<string, any>, extra
   return id;
 }
 
+// ---------- partner history tied to pursuits ----------
+// Partner history entries written about a pursuit carry its id in `pursuitId`. Storage only: responses strip it.
+
+/** Unlinked partner history from the sample data, as stored before entries carried a pursuit id. */
+const SAMPLE_NOTES = new Map([
+  ["p1 Teaming agreement signed for the service desk bid.", "o1"],
+  ["p1 Teamed on the help desk surge task order.", "o15"],
+  ["p4 Signed teaming agreement for the facilities refresh.", "o4"],
+  ["p7 New call posted: Prototype Field Data Hub.", "o9"]
+]);
+const PURSUIT_NOTE = /^(?:Capability on "|Cleared the capability on "|New call posted: )/;
+const pursuitNoteFor = (text: string, t: string) => text.startsWith(`Capability on "${t}": `) || text === `Cleared the capability on "${t}".` || text === `New call posted: ${t}.`;
+/** Partner history the server writes about the partner itself. It never quotes a pursuit. */
+export const ORDINARY_NOTE = /^(?:Created\.|(?:Created from LinkedIn import of|Imported from|Updated) [\s\S]+\.|(?:Teaming agreement|NDA): [^.]*\.|(?:Teaming agreement|NDA) (?:expires \d{4}-\d{2}-\d{2}|expiration date cleared)\.)$/;
+const isWord = (ch?: string) => !!ch && /[\p{L}\p{N}_]/u.test(ch);
+/** Whether lowercase `text` names lowercase `title` as whole words. */
+export const namesTitle = (text: string, title: string) => {
+  if (title) for (let i = text.indexOf(title); i >= 0; i = text.indexOf(title, i + 1)) {
+    if (!(isWord(text[i - 1]) && isWord(title[0])) && !(isWord(text[i + title.length]) && isWord(title[title.length - 1]))) return true;
+  }
+  return false;
+};
+export const titleKey = (s: unknown) => String(s ?? "").trim().toLowerCase();
+
+/** The pursuit an unlinked partner history entry is about: an id, "" when it is about a pursuit that cannot be told apart, or null when it is about none. */
+export function legacyPursuitId(partnerId: string, text: string, pursuits: { id: string; title: string }[]): string | null {
+  const sample = SAMPLE_NOTES.get(`${partnerId} ${text}`);
+  if (sample) return sample;
+  if (!PURSUIT_NOTE.test(text)) return null;
+  const hits = pursuits.filter(p => pursuitNoteFor(text, p.title));
+  return hits.length === 1 ? hits[0].id : "";
+}
+
+/** Before a pursuit is renamed or deleted, fixes the link of unlinked partner history that names it by its old title. */
+function pinPartnerHistory(db: DB, id: string) {
+  const pursuits = db.prepare("SELECT id, title FROM pursuits").all() as { id: string; title: string }[];
+  const own = pursuits.find(p => p.id === id), key = titleKey(own?.title);
+  if (!own || !key) return;
+  for (const r of db.prepare("SELECT id, history FROM partners").all() as { id: string; history: string }[]) {
+    let history: any;
+    try { history = JSON.parse(r.history || "[]"); } catch { continue; }
+    if (!Array.isArray(history)) continue;
+    let changed = false;
+    for (const h of history) {
+      if (typeof h?.text !== "string" || "pursuitId" in h) continue;
+      const text = h.text.toLowerCase();
+      if (!namesTitle(text, key)) continue;
+      const link = legacyPursuitId(r.id, h.text, pursuits);
+      if (link === null && ORDINARY_NOTE.test(h.text)) continue;
+      h.pursuitId = link ?? (pursuits.some(p => p.id !== id && namesTitle(text, titleKey(p.title))) ? "" : id);
+      changed = true;
+    }
+    if (changed) db.prepare("UPDATE partners SET history = ? WHERE id = ?").run(JSON.stringify(history), r.id);
+  }
+}
+
 export function update(db: DB, c: Collection, id: string, values: Record<string, any>, history?: unknown[]) {
+  if (c.name === "pursuits" && "title" in values && (db.prepare("SELECT title FROM pursuits WHERE id = ?").get(id) as any)?.title !== values.title) pinPartnerHistory(db, id);
   const fds = c.fields.filter(fd => fd.key in values);
   const sets = fds.map(fd => `${fd.col} = ?`);
   const vals: unknown[] = fds.map(fd => (fd.kind === "list" ? JSON.stringify(values[fd.key]) : values[fd.key]));
@@ -220,6 +277,7 @@ export interface Orphan { entity: "followup" | "contract"; id: string; text: str
  * Follow-ups and contracts linked only to the deleted record are deleted with it (each needs a link; a contract takes its
  * task orders with it); others just lose the link. Returns what was deleted with it, for the activity log. */
 export function remove(db: DB, c: Collection, id: string): Orphan[] {
+  if (c.name === "pursuits") pinPartnerHistory(db, id);
   const fuCol = ({ partners: "partner", contacts: "contact", pursuits: "pursuit" } as Record<string, string>)[c.name];
   const orphans: Orphan[] = fuCol ? (db.prepare(`SELECT id, text FROM followups WHERE ${fuCol} = ? AND ${["partner", "contact", "pursuit"].filter(k => k !== fuCol).map(k => `COALESCE(${k}, '') = ''`).join(" AND ")}`).all(id) as { id: string; text: string }[])
     .map(f => ({ entity: "followup", id: f.id, text: f.text })) : [];

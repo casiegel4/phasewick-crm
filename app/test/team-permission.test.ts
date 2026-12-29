@@ -213,3 +213,119 @@ test("AI context for a pursuit quotes only the activity the person may see", asy
   assert.match(context(me), /Renamed by the member/);
   assert.match(context(boss), /Renamed by the owner/);
 });
+
+const partnerViews = async (c: Client, id: string) => [(await c.get(`/api/partners/${id}`)).json(), (await c.get("/api/partners")).json().find((p: any) => p.id === id), (await c.get("/api/bootstrap")).json().partners.find((p: any) => p.id === id)];
+const storedHistory = (db: any, id: string) => JSON.parse(db.prepare("SELECT history FROM partners WHERE id = ?").get(id).history) as any[];
+const storeHistory = (db: any, id: string, rows: unknown[]) => db.prepare("UPDATE partners SET history = ? WHERE id = ?").run(JSON.stringify(rows), id);
+const note = (text: string, extra: object = {}) => ({ d: "2026-01-05", by: "Sample", text, ...extra });
+
+test("off: the sample partner history does not name the pursuit it is about, for any role", async () => {
+  const { app, db, admin } = await rig("Manager");
+  assert.equal(storedHistory(db, "p7")[0].pursuitId, "o9");
+  const roles = ["Manager", "Editor", "Member", "Viewer"] as const;
+  await admin.send("PUT", "/api/permissions", { overrides: Object.fromEntries(roles.map(r => [r, { viewTeam: false }])) });
+  const people: Client[] = [];
+  for (const role of roles) {
+    await addUser(db, `${role.toLowerCase()}@example.com`, role);
+    const c = await login(app, `${role.toLowerCase()}@example.com`);
+    people.push(c);
+    assert.equal((await c.get("/api/pursuits/o9")).statusCode, 404);
+    for (const p of await partnerViews(c, "p7")) assert.doesNotMatch(JSON.stringify(p), /Prototype Field Data Hub/, role);
+    assert.match(JSON.stringify((await c.get("/api/partners/p8")).json().history), /Referred by Example Prime Systems/, "ordinary history stays");
+  }
+  await admin.send("PUT", "/api/permissions", { overrides: {} });
+  const expected = storedHistory(db, "p7").map(({ d, by, text }) => ({ d, by, text }));
+  assert.equal(expected[0].text, "New call posted: Prototype Field Data Hub.");
+  for (const c of [admin, ...people]) for (const p of await partnerViews(c, "p7")) assert.deepEqual(p.history, expected);
+});
+
+test("off: newly written partner history follows its pursuit through renames and deletes", async () => {
+  const { db, admin, person, mine, theirs, set } = await rig();
+  const partner = (await admin.send("POST", "/api/partners", { name: "Example Linked Partner", type: "Sub", history: [note("Forged", { pursuitId: theirs })] })).json().id;
+  assert.deepEqual(storedHistory(db, partner).map(h => [h.text, h.pursuitId]), [["Created.", undefined]]);
+  for (const id of [mine, theirs]) {
+    await admin.send("PUT", `/api/pursuits/${id}`, { partners: [partner] });
+    const saved = await admin.send("PUT", `/api/partners/${partner}/contributions/${id}`, { capability: id === mine ? "Radar" : "Sonar" });
+    assert.equal(storedHistory(db, partner)[0].pursuitId, id);
+    assert.deepEqual(Object.keys(saved.json().history[0]), ["d", "by", "text"]);
+  }
+  await admin.send("PUT", `/api/partners/${partner}/contributions/${theirs}`, { capability: "", pursuitId: mine });
+  assert.equal(storedHistory(db, partner)[0].pursuitId, theirs);
+  await admin.send("PUT", `/api/pursuits/${mine}`, { title: "Renamed mine" });
+  await admin.send("PUT", `/api/pursuits/${theirs}`, { title: "Renamed theirs" });
+  // A client cannot relink history by sending it back.
+  assert.equal((await person.send("PUT", `/api/partners/${partner}`, { history: storedHistory(db, partner).map(h => ({ ...h, pursuitId: mine })) })).statusCode, 200);
+  assert.equal(storedHistory(db, partner)[0].pursuitId, theirs);
+  await set(false);
+  const texts = async () => (await partnerViews(person, partner)).map(p => { assert.ok(p.history.every((h: any) => !("pursuitId" in h))); return p.history.map((h: any) => h.text).join("|"); });
+  for (const t of await texts()) assert.equal(t, 'Capability on "Zebrafish mine": Radar.|Created.');
+  for (const url of [`/api/partners/${partner}`, `/api/partners/${partner}/contributions/${mine}`]) {
+    const saved = await person.send("PUT", url, url.includes("contributions") ? { capability: "Radar" } : {});
+    assert.equal(saved.statusCode, 200);
+    assert.doesNotMatch(saved.body, /Zebrafish theirs|pursuitId/);
+  }
+  assert.equal((await person.send("DELETE", `/api/pursuits/${mine}`)).statusCode, 200);
+  for (const t of await texts()) assert.equal(t, "Created.");
+  const backup = (await admin.get("/api/backup/export")).json().tables.partners.find((p: any) => p.id === partner);
+  assert.deepEqual(JSON.parse(backup.history).map((h: any) => h.pursuitId), [theirs, theirs, mine, undefined]);
+  await set(true);
+  for (const p of await partnerViews(person, partner)) assert.deepEqual(p.history.map((h: any) => Object.keys(h)), Array(4).fill(["d", "by", "text"]));
+});
+
+test("off: unlinked older partner history is shown only when it clearly belongs to one pursuit the person sees", async () => {
+  const { db, admin, person, mine, theirs, set } = await rig();
+  const partner = (await admin.send("POST", "/api/partners", { name: "Example Legacy Partner", type: "Sub" })).json().id;
+  storeHistory(db, "p7", storedHistory(db, "p7").map(({ pursuitId, ...h }) => h));
+  storeHistory(db, "p1", storedHistory(db, "p1").map(({ pursuitId, ...h }) => h));
+  storeHistory(db, partner, [
+    note('Capability on "Zebrafish mine": Radar.'), note('Cleared the capability on "Zebrafish mine".'),
+    note('Capability on "Zebrafish theirs": Sonar.'), note("New call posted: Zebrafish theirs."), note('Capability on "Long gone": Radio.'),
+    note("Spoke about zebrafish theirs today."), note("Met at the trade show."), note("Updated notes.")
+  ]);
+  await set(false);
+  const texts = async (id = partner) => { const v = (await partnerViews(person, id)).map(p => p.history.map((h: any) => h.text)); assert.deepEqual(v[1], v[0]); assert.deepEqual(v[2], v[0]); return v[0] as string[]; };
+  const plain = ["Met at the trade show.", "Updated notes."];
+  assert.deepEqual(await texts(), ['Capability on "Zebrafish mine": Radar.', 'Cleared the capability on "Zebrafish mine".', ...plain]);
+  assert.deepEqual(await texts("p7"), []);
+  assert.deepEqual(await texts("p1"), []);
+  db.prepare("UPDATE pursuits SET title = ? WHERE id = ?").run("Zebrafish mine", "o6");
+  assert.deepEqual(await texts(), plain, "a duplicate title hides the note");
+  db.prepare("UPDATE pursuits SET title = ? WHERE id = ?").run('Zebrafish mine": Radar', "o6");
+  assert.deepEqual(await texts(), ['Cleared the capability on "Zebrafish mine".', ...plain], "a hidden title inside the text hides the note");
+  db.prepare("UPDATE pursuits SET title = ?, created_by = (SELECT created_by FROM pursuits WHERE id = ?) WHERE id = ?").run('Zebrafish mine": Radar.', mine, "o6");
+  storeHistory(db, partner, [note('Capability on "Zebrafish mine": Radar.": Radio.'), note("Updated notes.")]);
+  assert.deepEqual(await texts(), ["Updated notes."], "overlapping titles hide the note");
+
+  // Renaming or deleting a pursuit fixes the link of its older notes, so a later pursuit with the same title cannot claim them.
+  storeHistory(db, partner, [note('Capability on "Zebrafish theirs": Sonar.'), note("Spoke about Zebrafish theirs today.")]);
+  await admin.send("PUT", `/api/pursuits/${theirs}`, { title: "Somewhere else" });
+  await person.send("PUT", `/api/pursuits/${mine}`, { title: "Zebrafish theirs" });
+  assert.deepEqual(storedHistory(db, partner).map(h => h.pursuitId), [theirs, theirs]);
+  assert.deepEqual(await texts(), []);
+  await admin.send("PUT", "/api/pursuits/o9", { title: "Renamed hub" });
+  assert.deepEqual(await texts("p7"), []);
+  await admin.send("DELETE", `/api/pursuits/${mine}`);
+  storeHistory(db, partner, [note('Capability on "Somewhere else": Sonar.')]);
+  await admin.send("DELETE", `/api/pursuits/${theirs}`);
+  assert.equal(storedHistory(db, partner)[0].pursuitId, theirs);
+});
+
+test("off: partner history with a forged or broken pursuit link is hidden", async () => {
+  const { db, admin, person, mine, theirs, set } = await rig();
+  const partner = (await admin.send("POST", "/api/partners", { name: "Example Forged Partner", type: "Sub" })).json().id;
+  storeHistory(db, partner, [
+    ...["o-missing", "", null, 7, [mine], { id: mine }, theirs].map(pursuitId => note("Linked somewhere.", { pursuitId })),
+    note('Capability on "Zebrafish theirs": Sonar.', { pursuitId: mine }),
+    null, "Loose text", { d: "2026-01-05", text: ["Zebrafish theirs"] },
+    note("Kept.", { pursuitId: mine }), note("Created.")
+  ]);
+  await set(false);
+  for (const p of await partnerViews(person, partner)) assert.deepEqual(p.history, [note("Kept."), note("Created.")]);
+  for (const url of ["/api/search?q=zebrafish", "/api/export/partners.csv"]) assert.doesNotMatch((await person.get(url)).body, /Zebrafish theirs|pursuitId/, url);
+  const me = (await person.get("/api/auth/me")).json().user.id;
+  db.prepare("UPDATE partners SET created_by = ? WHERE id = ?").run(me, partner);
+  const auth = (await person.get("/api/auth/me")).json();
+  const ctx = buildAssistantContext(db, { ...auth.user, caps: auth.capabilities }, { type: "partner", id: partner }, { clientsEnabled: true });
+  assert.ok(ctx.ok);
+  assert.doesNotMatch(ctx.data, /Zebrafish theirs/);
+});
