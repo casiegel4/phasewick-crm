@@ -6,7 +6,7 @@ import type { Config } from "./config.js";
 import type { DB } from "./db.js";
 import { logActivity, type Actor } from "./activity.js";
 import { can } from "./records.js";
-import { isLastActiveAdmin } from "./admin.js";
+import { OWN_MFA_MSG, isLastActiveAdmin } from "./admin.js";
 import { OWNER_MUTATE_MSG, demotesOwner, isProtectedOwnerTarget } from "./owner.js";
 import { isQaAccount, lockdownBlocks, QA_PASSWORD_MSG } from "./qa-accounts.js";
 import { createLoginLimiter } from "./rate-limit.js";
@@ -41,6 +41,8 @@ export const SSO_ONLY_HASH = "sso-only";
 const CHALLENGE_MS = 5 * 60 * 1000, ENROLL_MS = 10 * 60 * 1000, SSO_STATE_MS = 10 * 60 * 1000;
 /** Wrong codes allowed on one challenge before the user must enter the password again. */
 export const MAX_CHALLENGE_ATTEMPTS = 5;
+/** How long one step-up check (current password or MFA code) covers sensitive actions in the same session. */
+export const STEP_UP_MS = 10 * 60 * 1000;
 const REQUIRE_MFA = "require_mfa";
 
 const hasPassword = (u: { password_hash: string }) => !!u.password_hash && u.password_hash !== SSO_ONLY_HASH;
@@ -180,6 +182,35 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
     const uri = otpauthUri(config.appName, email, secret);
     return { secret, otpauthUri: uri, qr: qrDataUri(uri) };
   };
+
+  // ---------- step-up check before sensitive actions ----------
+  type StepUpMethod = "mfa" | "password" | "signin";
+  const sessionRow = (req: FastifyRequest) =>
+    db.prepare("SELECT created_at, auth_method, stepped_up_at FROM sessions WHERE token_hash = ?").get(req.session!.tokenHash) as { created_at: number; auth_method: AuthMethod; stepped_up_at: number | null };
+
+  /**
+   * What this session must show. MFA turned on during this very session does not count as proof: whoever took over an
+   * open session could have set it up themselves, so the password is asked instead. An account with neither (SSO only)
+   * proves itself with a fresh sign-in.
+   */
+  function stepUpMethod(u: any, s: { created_at: number }): StepUpMethod {
+    if (u.mfa_secret && Date.parse(u.mfa_enabled_at || "") <= s.created_at) return "mfa";
+    return hasPassword(u) ? "password" : "signin";
+  }
+
+  function stepUpState(req: FastifyRequest): { validForMs: number; method: StepUpMethod } {
+    const s = sessionRow(req), method = stepUpMethod(userRow(req.user!.id), s), now = Date.now();
+    const at = Math.max(s.stepped_up_at ?? 0, method === "signin" && s.auth_method === "sso" ? s.created_at : 0);
+    return { validForMs: at > now ? 0 : Math.max(0, at + STEP_UP_MS - now), method };
+  }
+
+  function stepUpDenied(req: FastifyRequest, reply: FastifyReply): FastifyReply | null {
+    const { validForMs, method } = stepUpState(req);
+    if (validForMs > 0) return null;
+    const how = method === "mfa" ? "Enter a code from your authenticator app" : method === "password" ? "Enter your current password"
+      : `Sign out and sign in again with ${auth.oidc?.label || "SSO"}`;
+    return reply.code(403).send({ error: `${how} to confirm it's you before this action.`, code: "step_up_required", method });
+  }
 
   function register(app: FastifyInstance) {
     const { requireUser, deny } = deps;
@@ -358,6 +389,36 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
       return { recoveryCodes: codes };
     });
 
+    app.get("/api/account/step-up", pre, async req => stepUpState(req));
+
+    app.post("/api/account/step-up", pre, async (req, reply) => {
+      const u = userRow(req.user!.id), now = Date.now();
+      if (userCodeLimiter.hit(`stepup:${u.id}`)) return reply.code(429).send({ error: "Too many attempts. Wait a few minutes and try again." });
+      if (u.locked_until && u.locked_until > now) return reply.code(423).send({ error: lockMessage(Math.ceil((u.locked_until - now) / 60000)) });
+      const method = stepUpMethod(u, sessionRow(req)), b = (req.body || {}) as any;
+      if (method === "signin") return reply.code(400).send({ error: `Your account has no password here. Sign out and sign in again with ${auth.oidc?.label || "SSO"}.` });
+      let ok: boolean;
+      if (method === "mfa") {
+        const r = checkSecondFactor(u, b.code);
+        ok = r.ok;
+        if (r.ok && r.via === "recovery") logActivity(db, actor(u, req.ip), "mfa_recovery_used", "user", String(u.id), `Used a recovery code to confirm a sensitive action (${plural(r.left!, "code")} left)`, { left: r.left });
+      } else ok = await deps.verifyPassword(String(b.password ?? "").slice(0, 256), u.password_hash);
+      if (!ok) {
+        // Counts toward the account lockout like a failed sign-in, so an open session cannot be used to guess the password.
+        logActivity(db, actor(u, req.ip), "failed_login", "user", String(u.id), `Identity check failed: wrong ${method === "mfa" ? "MFA code" : "password"}`);
+        recordFailure(u, req.ip, now);
+        return reply.code(400).send({ error: "Please fix the highlighted fields.", fields: method === "mfa"
+          ? { code: "That code is not right, or was already used. Wait for the next code and try again." }
+          : { password: "Your password is not right." } });
+      }
+      // As at sign-in, a lock set by parallel wrong guesses while this request was hashing still wins.
+      if (db.prepare("UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ? AND (locked_until IS NULL OR locked_until <= ?)").run(u.id, now).changes === 0) {
+        return reply.code(423).send({ error: lockMessage(config.lockoutMinutes) });
+      }
+      db.prepare("UPDATE sessions SET stepped_up_at = ? WHERE token_hash = ?").run(Date.now(), req.session!.tokenHash);
+      return { ok: true, validForMs: STEP_UP_MS };
+    });
+
     // ---------- Admin: security settings and MFA resets ----------
     app.get("/api/security", pre, async (req, reply) => {
       if (!can.manageUsers(req.user!)) return deny(reply, "Only Admins can manage security settings.");
@@ -385,6 +446,8 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
       if (b.requireMfa === before) return { requireMfa: before, requireMfaLocked: !!config.requireMfa };
       const me = userRow(req.user!.id);
       if (b.requireMfa && !me.mfa_secret) return reply.code(400).send({ error: "Turn on MFA for your own account first, so you are not locked out." });
+      const ask = stepUpDenied(req, reply);
+      if (ask) return ask;
       const revoked = db.transaction(() => {
         db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(REQUIRE_MFA, b.requireMfa ? "1" : "0");
         // Sessions signed in with a password alone end now; those people set up MFA at their next sign-in.
@@ -400,8 +463,11 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
       const id = Number((req.params as any).id);
       const u = db.prepare("SELECT id, email, mfa_secret, is_owner FROM users WHERE id = ?").get(id) as any;
       if (!u) return reply.code(404).send({ error: "User not found." });
+      if (id === req.user!.id) return reply.code(400).send({ error: OWN_MFA_MSG });
       if (isProtectedOwnerTarget(u, req.user!)) return reply.code(400).send({ error: OWNER_MUTATE_MSG });
       if (!u.mfa_secret) return reply.code(400).send({ error: "This user does not have MFA on." });
+      const ask = stepUpDenied(req, reply);
+      if (ask) return ask;
       db.transaction(() => {
         db.prepare("UPDATE users SET mfa_secret = NULL, mfa_enabled_at = NULL, mfa_last_step = NULL, mfa_pending_secret = NULL WHERE id = ?").run(id);
         db.prepare("DELETE FROM mfa_recovery_codes WHERE user_id = ?").run(id);
@@ -493,7 +559,7 @@ export function createAuthFlow(db: DB, deps: AuthDeps) {
     });
   }
 
-  return { passwordAccepted, recordFailure, startSession, register, requireMfaSetting };
+  return { passwordAccepted, recordFailure, startSession, register, requireMfaSetting, stepUpDenied };
 }
 
 /** Users table extras for the Admin list. */

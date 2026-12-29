@@ -203,6 +203,9 @@ export function cleanResponse(db: DB, input: any, partial: boolean) {
 
 export interface Helpers { requireUser: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>; deny: (reply: FastifyReply, msg?: string) => unknown; actorOf: (req: FastifyRequest) => Actor }
 
+/** Sensitive routes also take this: null when the session passed the step-up check lately, else the 403 that asks for it. */
+export interface StepUpHelper { stepUpDenied: (req: FastifyRequest, reply: FastifyReply) => FastifyReply | null }
+
 export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf }: Helpers) {
   const pre = { preHandler: requireUser };
   const bad = (reply: FastifyReply, fields: Record<string, string>) => reply.code(400).send({ error: Object.keys(fields).length === 1 ? "Please fix the highlighted field." : "Please fix the highlighted fields.", fields });

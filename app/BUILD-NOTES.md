@@ -255,3 +255,9 @@
 - **Encrypted backups (`app/src/scheduled-backup.ts`):** `BACKUP_DIR`, `BACKUP_KEY`, `BACKUP_EVERY_HOURS`, `BACKUP_KEEP`. SQLite online backup, gzip, AES-256-GCM (`PWBK1` header), mode 600, pruned to the newest N; started from `startScheduledJobs`. `npm run backup:decrypt` restores a file.
 - **CI:** `.github/workflows/ci.yml` runs typecheck and tests for `app/` and `worker/`.
 - Settings and how to use them: `docs/security.md`.
+
+## Step-up check before sensitive actions (December 29, 2026)
+- `auth-flow.ts` owns the rule (`stepUpDenied`, `GET`/`POST /api/account/step-up`); `admin.ts`, `backup.ts` and both `app.ts` files call it after the role check and validation, just before the change. Restore checks it in `onRequest`, before the body is read.
+- Migration `048_step_up.sql` adds `sessions.stepped_up_at`. Backups made before it still restore (trailing optional migration).
+- In the browser, `App.api` handles `step_up_required` for every caller, so a new guarded route needs no client work. Downloads and large uploads call `App.ensureIdentity` first.
+- The list of guarded actions is in `docs/auth.md`.

@@ -47,6 +47,45 @@
   const pwField = (id, name, label, auto) =>
     `<div class="field"><label class="lbl" for="${esc(id)}">${esc(label)}</label><input id="${esc(id)}" name="${esc(name)}" type="password" autocomplete="${esc(auto)}" required></div>`;
 
+  // ---------- identity check before a sensitive action ----------
+  // The server answers 403 "step_up_required" until this session gave a password or MFA code in the last 10 minutes.
+  // A.api calls confirmIdentity and then repeats the request. Resolves true once confirmed, false when closed.
+  let asking = null;
+  A.confirmIdentity = method => asking || (asking = new Promise(resolve => {
+    let ok = false;
+    const mfa = method === "mfa", signin = method === "signin", id = A.uid("stepup");
+    A.openDialog({
+      title: "Confirm it's you", className: "modal-sm", dirtyGuard: false,
+      body: signin
+        ? `<p class="small">This action needs a recent sign-in. Sign out, sign in again, and repeat it within 10 minutes.</p>`
+        : `<form class="form" id="${esc(id)}" novalidate><div class="form-summary" role="alert" hidden></div>
+            <p class="small">This is a sensitive action. You won't be asked again for 10 minutes.</p>
+            ${mfa ? codeField(`${id}-code`, "Code from your app, or a recovery code") : pwField(`${id}-pw`, "password", "Your current password", "current-password")}</form>`,
+      footer: `<button type="button" class="btn ghost" data-close>Cancel</button>${signin ? "" : `<button type="submit" class="btn" form="${esc(id)}">Confirm</button>`}`,
+      onMount: (dlg, api) => {
+        const f = A.$("form", dlg);
+        if (!f) return;
+        const input = mfa ? f.elements.code : f.elements.password, btn = A.$('button[type="submit"]', dlg);
+        f.addEventListener("submit", async ev => {
+          ev.preventDefault();
+          if (btn.disabled) return;
+          busy(btn, true);
+          try {
+            await A.api("POST", "/api/account/step-up", mfa ? { code: input.value.trim() } : { password: input.value });
+            ok = true;
+            api.close();
+          } catch (err) { fieldErr(f, err); input.value = ""; busy(btn, false); input.focus(); }
+        });
+      },
+      onClose: () => { asking = null; resolve(ok); }
+    });
+  }));
+  /** For downloads and large uploads: asks only when the last check is missing or about to run out. */
+  A.ensureIdentity = async () => {
+    const s = await A.api("GET", "/api/account/step-up");
+    return s.validForMs > 15000 || A.confirmIdentity(s.method);
+  };
+
   A.views.account = {
     title: "Account security",
     async render(el) {

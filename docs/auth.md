@@ -31,6 +31,24 @@ This is built to fit NIST SP 800-171 / CMMC Level 2 expectations for identificat
 - **Lost phone.** The person uses a recovery code, then makes new ones under Account security. If they have none left, an Admin uses **Reset MFA** on the Users page after checking it's really them. That signs them out everywhere. If MFA is required, they set it up again at their next sign-in.
 - **Turning it off** asks for the password and a current code, and isn't allowed while MFA is required.
 
+## Confirming it's you before sensitive actions
+
+An open session alone cannot do these. The person must have given their current password in the same session within the last 10 minutes, or an MFA code (or recovery code) if MFA is on:
+
+- resetting another user's password or MFA;
+- changing a role, or adding a user whose role can manage users, reset passwords or back up;
+- changing or resetting role permissions;
+- changing Settings > Security;
+- downloading or restoring a backup, including the check of a backup file.
+
+AI and other API keys are not on this list because the app has no screen or route that changes them. They are server secrets.
+
+- **How it works.** The server answers 403 with `code: "step_up_required"` and a `method` (`password`, `mfa` or `signin`). The page asks, sends `POST /api/account/step-up`, and repeats the request. The time is kept on the session (`sessions.stepped_up_at`, migration 048), so another browser is asked separately.
+- **Limits.** Wrong answers are logged, count toward the account lockout, and are rate-limited per user.
+- **MFA set up in the open session does not count** until the next sign-in; the password is asked instead. Otherwise someone at an unlocked computer could enroll their own phone and pass.
+- **SSO accounts with no password and no MFA here** need an SSO sign-in from the last 10 minutes.
+- **Your own account.** **Reset password** and **Reset MFA** refuse the Admin's own account, the account owner included. Use Account security. Keep at least two Admins: when MFA is required, a lone Admin who loses both their phone and their recovery codes needs whoever runs the server.
+
 ## Single sign-on (OIDC)
 
 The app uses the authorization code flow with PKCE (S256), `state` and `nonce`. It reads the provider's discovery document and keys, and checks the ID token's signature (RS256, PS256 or ES256), issuer, audience, expiry and nonce before signing anyone in.

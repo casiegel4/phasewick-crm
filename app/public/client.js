@@ -2618,7 +2618,7 @@
       box.innerHTML = `<div class="bk-block"><h3>Export all</h3>
           <p class="small muted bk-intro">Downloads one JSON file with every table: records, Respond-by, follow-ups, imports, settings, role permissions, users (without passwords) and the activity log. Sign-in sessions and password hashes are never included. The export is recorded in the activity log.</p>
           ${A.db && A.db.clientFilesEnabled ? `<p class="small muted bk-intro">Client files are in the download while they add up to 20 MB or less. Past that the download leaves them out, and restoring it keeps the files already on this site.</p>` : ""}
-          <a class="btn" href="/api/backup/export" download>${icon("download")}Download backup (JSON)</a></div>
+          <a class="btn" href="/api/backup/export" download data-backup-export>${icon("download")}Download backup (JSON)</a></div>
         <div class="bk-block"><h3>Restore from a backup</h3>
           <p class="small muted bk-intro">Replaces all CRM data with the file's copy, in one step: if any row fails, nothing changes. Users, passwords, sessions, the activity log and AI usage are kept as they are, so everyone keeps their sign-in and role, and you stay signed in as Admin.</p>
           <div class="field bk-file"><label for="${esc(fid)}-file">Backup file</label><input type="file" id="${esc(fid)}-file" accept="application/json,.json" data-backup-file></div>
@@ -2627,6 +2627,15 @@
       const status = (text, bad) => { const s = $(".bk-status", box); if (!s) return; s.textContent = text; s.classList.toggle("err-text", !!bad); };
       const preview = $(".bk-preview", box);
       let backup = null;
+      // The browser downloads the link itself, so the identity check has to pass before the link is followed.
+      let confirmed = false;
+      $("[data-backup-export]", box).addEventListener("click", async e => {
+        if (confirmed) { confirmed = false; return; }
+        const link = e.currentTarget;
+        e.preventDefault();
+        try { confirmed = await A.ensureIdentity(); } catch (err) { return A.toast(err.message); }
+        if (confirmed) link.click();
+      });
       $("[data-backup-file]", box).addEventListener("change", async e => {
         const file = e.target.files && e.target.files[0];
         backup = null; preview.hidden = true; preview.innerHTML = "";
@@ -2636,7 +2645,11 @@
         if (new Blob([JSON.stringify({ backup, confirm: PHRASE })]).size > MAX_BODY_BYTES) { backup = null; return status("This file is too large to restore here.", true); }
         status("Checking the file…");
         let check;
-        try { check = await A.api("POST", "/api/backup/restore", { backup, dryRun: true }); } catch (err) { backup = null; return status(err.message, true); }
+        try {
+          // Asked first, so a large file is not sent twice.
+          if (!(await A.ensureIdentity())) { backup = null; e.target.value = ""; return status("Not confirmed, so the file was not checked.", true); }
+          check = await A.api("POST", "/api/backup/restore", { backup, dryRun: true });
+        } catch (err) { backup = null; return status(err.message, true); }
         if (!box.isConnected) return;
         const when = check.exportedAt ? new Date(check.exportedAt) : null;
         const cleared = Number(check.cleared) || 0;
@@ -2726,8 +2739,10 @@
         const btn = (label, attrs, danger) => `<button type="button" class="row-act${danger ? " danger" : ""}" data-id="${esc(u.id)}" ${attrs}>${esc(label)}</button>`;
         const items = [];
         if (u.lockedUntil) items.push(btn("Unlock", `data-action="user-patch" data-patch='{"unlock":true}'`));
-        items.push(btn("Reset password", `data-action="reset-password" data-email="${esc(u.email)}"`));
-        if (u.mfa) items.push(btn("Reset MFA", `data-action="reset-mfa" data-email="${esc(u.email)}"`, true));
+        // The resets are for other people; your own password and MFA are changed on the Account security page.
+        if (u.id === A.user.id) items.push(`<a class="row-act" href="#/account">Account security</a>`);
+        else items.push(btn("Reset password", `data-action="reset-password" data-email="${esc(u.email)}"`));
+        if (u.mfa && u.id !== A.user.id) items.push(btn("Reset MFA", `data-action="reset-mfa" data-email="${esc(u.email)}"`, true));
         if (u.id !== A.user.id && !(u.isOwner && u.active)) items.push(btn(u.active ? "Deactivate" : "Reactivate", `data-action="user-patch" data-email="${esc(u.email)}" data-patch='{"active":${!u.active}}'`, !!u.active));
         return `<div class="row-actions">${items.join("")}</div>`;
       };
@@ -3051,25 +3066,25 @@
   };
   actions["reset-password"] = (id, el) => {
     if (!el.closest("#user-results")) return;
-    const email = el.dataset.email, self = Number(id) === A.user.id;
+    const email = el.dataset.email;
     A.confirm({
       title: "Reset password?", confirmLabel: "Reset password", danger: false,
-      message: `Create a new temporary password for <strong>${esc(email)}</strong>? Their current password stops working, any lockout is cleared, and they are signed out everywhere.${self ? " This includes you: you will need to sign in again." : ""}`,
+      message: `Create a new temporary password for <strong>${esc(email)}</strong>? Their current password stops working, any lockout is cleared, and they are signed out everywhere.`,
       onConfirm: async () => {
         let out;
         try { out = await A.api("POST", `/api/users/${encodeURIComponent(id)}/reset-password`); } catch (err) { A.toast(err.message); return; }
-        showTempPassword(email, out.tempPassword, self);
+        showTempPassword(email, out.tempPassword);
       }
     });
   };
   // The temporary password lives only in this dialog's input and is cleared when the dialog closes.
-  function showTempPassword(email, tempPassword, self) {
+  function showTempPassword(email, tempPassword) {
     A.openDialog({
       title: "Temporary password", className: "modal-sm",
       body: `<p class="small dlg-lead">New password for <strong>${esc(email)}</strong>:</p>
         <div class="temp-pw"><input type="text" readonly class="mono" aria-label="Temporary password" autocomplete="off" spellcheck="false">
           <button type="button" class="btn ghost" data-copy>${icon("copy")}Copy</button></div>
-        <p class="callout small block-gap">${icon("user")}<span>Shown once. Share it directly, not by email.${self ? " You have been signed out; sign in again with this password." : ""}</span></p>`,
+        <p class="callout small block-gap">${icon("user")}<span>Shown once. Share it directly, not by email.</span></p>`,
       footer: `<button type="button" class="btn" data-close>Done</button>`,
       onMount: dlg => {
         const input = $("input", dlg);
@@ -4263,6 +4278,7 @@
 
   // Only a real permission denial (code "forbidden") says "Only Admins". Other 403s, such as an expired CSRF token, get a generic message.
   function permSaveError(err) {
+    if (err && err.data && err.data.code === "step_up_required") return err.message;
     if (err && err.status === 403) return err.data && err.data.code === "forbidden" ? "Only Admins can change permissions." : "Could not save. Reload the page and try again.";
     return (err && err.message) || "Could not save permissions. Try again.";
   }
