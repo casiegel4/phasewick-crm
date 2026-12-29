@@ -2,7 +2,7 @@
 // Gated behind CLIENTS_ENABLED (Config.clientsEnabled). Shared by app/src/app.ts and worker/src/app.ts.
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
-import { logActivity, seesAllActivity } from "./activity.js";
+import { logActivity, activityScope, seesAllActivity } from "./activity.js";
 import {
   COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, list,
   type SessionUser
@@ -728,14 +728,15 @@ export function registerClientRoutes(
 
     // Follow-ups whose pursuit is one of this client's visible pursuits, or whose contact is one of this client's contacts.
     const contactIdSet = new Set(contactIds);
-    const relevantFollowups = listFollowups(db).filter(f => (f.pursuit && pursuitIdSet.has(f.pursuit)) || (f.contact && contactIdSet.has(f.contact)));
+    const relevantFollowups = listFollowups(db, req.user!).filter(f => (f.pursuit && pursuitIdSet.has(f.pursuit)) || (f.contact && contactIdSet.has(f.contact)));
     const followups = relevantFollowups.slice().sort((a, b) => {
       if (a.done !== b.done) return a.done ? 1 : -1;
       if (!a.done) return String(a.due || "").localeCompare(String(b.due || ""));
       return String(b.doneOn || "").localeCompare(String(a.doneOn || ""));
     }).slice(0, 200);
 
-    // Recent activity for this client, its visible pursuits, and its contacts.
+    // Recent activity for this client, its visible pursuits, and its contacts, limited like the Activity log (activityScope).
+    const scope = activityScope(req.user!);
     const clauses = ["(entity = 'client' AND entity_id = ?)"];
     const args: unknown[] = [String(id)];
     if (pursuitIds.length) { clauses.push(`(entity = 'pursuit' AND entity_id IN (${pursuitIds.map(() => "?").join(",")}))`); args.push(...pursuitIds); }
@@ -743,9 +744,9 @@ export function registerClientRoutes(
     const recentActivity = db.prepare(
       `SELECT id, at, user_id, user_email, action, entity, entity_id, summary, changes
        FROM activity_log
-       WHERE ${clauses.join(" OR ")}
+       WHERE ${scope.sql} AND (${clauses.join(" OR ")})
        ORDER BY id DESC LIMIT 50`
-    ).all(...args) as any[];
+    ).all(...scope.args, ...args) as any[];
     const showEmails = seesAllActivity(req.user!);
     const formattedActivity = recentActivity.map(r => ({
       id: r.id,

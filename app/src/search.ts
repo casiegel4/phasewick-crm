@@ -9,7 +9,7 @@ import type { FastifyInstance } from "fastify";
 import type { DB } from "./db.js";
 import { can, type SessionUser } from "./records.js";
 import { activityScope, seesAllActivity } from "./activity.js";
-import type { Helpers } from "./features.js";
+import { followupScope, responseScope, type Helpers } from "./features.js";
 import { loadDefs, ownValue, type Entity, type FieldDef } from "./custom.js";
 import { canSeeClient, getClientRow, listVisibleClients, siloContacts } from "./clients.js";
 import { listRoadmap } from "./roadmap.js";
@@ -176,11 +176,11 @@ function followupHref(r: { pursuit?: string; partner?: string; contact?: string;
   return "#/followups";
 }
 
-function searchFollowups(db: DB, q: string, terms: string[], limit: number): SearchGroup {
-  const cols = ["text", "notes", "type"];
-  const { sql, args } = termClause(cols, terms);
-  const total = (db.prepare(`SELECT COUNT(*) n FROM followups WHERE ${sql}`).get(...args) as { n: number }).n;
-  const rows = db.prepare(`SELECT id, text, type, due, partner, contact, pursuit, done FROM followups WHERE ${sql}
+function searchFollowups(db: DB, u: SessionUser, q: string, terms: string[], limit: number): SearchGroup {
+  const match = termClause(["f.text", "f.notes", "f.type"], terms), scope = followupScope(db, u);
+  const sql = `${scope.sql} AND ${match.sql}`, args = [...scope.args, ...match.args];
+  const total = (db.prepare(`SELECT COUNT(*) n FROM followups f WHERE ${sql}`).get(...args) as { n: number }).n;
+  const rows = db.prepare(`SELECT id, text, type, due, partner, contact, pursuit, done FROM followups f WHERE ${sql}
     ORDER BY CASE WHEN instr(lower(text), lower(?)) = 1 THEN 0 ELSE 1 END, due, id LIMIT ?`).all(...args, q, limit) as any[];
   return {
     type: "followups", label: "Follow-ups", total,
@@ -191,11 +191,11 @@ function searchFollowups(db: DB, q: string, terms: string[], limit: number): Sea
   };
 }
 
-function searchResponses(db: DB, q: string, terms: string[], limit: number): SearchGroup {
-  const cols = ["title", "org", "kind", "status"];
-  const { sql, args } = termClause(cols, terms);
-  const total = (db.prepare(`SELECT COUNT(*) n FROM responses WHERE ${sql}`).get(...args) as { n: number }).n;
-  const rows = db.prepare(`SELECT id, title, org, kind, status, due FROM responses WHERE ${sql}
+function searchResponses(db: DB, u: SessionUser, q: string, terms: string[], limit: number): SearchGroup {
+  const match = termClause(["r.title", "r.org", "r.kind", "r.status"], terms), scope = responseScope(db, u);
+  const sql = `${scope.sql} AND ${match.sql}`, args = [...scope.args, ...match.args];
+  const total = (db.prepare(`SELECT COUNT(*) n FROM responses r WHERE ${sql}`).get(...args) as { n: number }).n;
+  const rows = db.prepare(`SELECT id, title, org, kind, status, due FROM responses r WHERE ${sql}
     ORDER BY CASE WHEN instr(lower(title), lower(?)) = 1 THEN 0 ELSE 1 END, due, id LIMIT ?`).all(...args, q, limit) as any[];
   return {
     type: "responses", label: "Respond-by", total,
@@ -314,8 +314,8 @@ export function search(db: DB, u: SessionUser, rawQ: unknown, opts: { limit?: un
       if (filesOn) groups.push(searchFiles(db, u, q, terms, limit));
       continue;
     }
-    if (type === "followups") { groups.push(searchFollowups(db, q, terms, limit)); continue; }
-    if (type === "responses") { groups.push(searchResponses(db, q, terms, limit)); continue; }
+    if (type === "followups") { groups.push(searchFollowups(db, u, q, terms, limit)); continue; }
+    if (type === "responses") { groups.push(searchResponses(db, u, q, terms, limit)); continue; }
     if (type === "roadmap") { groups.push(searchRoadmap(db, u, q, terms, limit)); continue; }
     groups.push(searchRecords(db, type, q, terms, limit, u, clientsOn));
   }

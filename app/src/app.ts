@@ -246,11 +246,11 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     return {
       team: db.prepare("SELECT id, name, role FROM team ORDER BY name").all(),
       profile: getProfile(db),
-      partners: withPartnerStats(db, list(db, COLLECTIONS.partners)),
+      partners: withPartnerStats(db, list(db, COLLECTIONS.partners), req.user!),
       contacts: shapeContacts(list(db, COLLECTIONS.contacts), req.user!),
       pursuits: config.clientsEnabled ? enrichPursuitsWithClient(db, pursuitsBase, req.user!) : pursuitsBase,
-      responses: listResponses(db),
-      followups: listFollowups(db),
+      responses: listResponses(db, req.user!),
+      followups: listFollowups(db, req.user!),
       assignees: listAssignees(db),
       stages: { all: st.all, open: st.open, closed: st.closed, responded: st.responded },
       financial: { contractTypes: CONTRACT_TYPES, placeholderTypes: PLACEHOLDER_TYPES },
@@ -294,7 +294,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
         return config.clientsEnabled ? enrichPursuitsWithClient(db, baseRows, user) : baseRows;
       }
       if (c.name === "contacts") return shapeContacts(rows, user);
-      return c.name === "partners" ? withPartnerStats(db, rows) : rows;
+      return c.name === "partners" ? withPartnerStats(db, rows, user) : rows;
     };
     /** A pursuit someone else created is hidden (404) from a role without viewTeam. */
     const shown = (u: SessionUser, rec: { createdBy?: number | null }) => c.name !== "pursuits" || seesPursuit(u, rec);
@@ -302,7 +302,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     const saved = (id: string, user?: SessionUser | null) => {
       if (c.name === "partners") {
         syncAgreementFollowups(db, { partnerId: id });
-        return withPartnerStats(db, [getOne(db, c, id)!])[0];
+        return withPartnerStats(db, [getOne(db, c, id)!], user)[0];
       }
       const rec = getOne(db, c, id);
       if (c.name === "pursuits" && rec) {
@@ -573,7 +573,8 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     // someone else's is the account owner's to see, as in the activity log.
     const own = !can.viewActivity(req.user!), me = req.user!.id, all = seesAllActivity(req.user!);
     const rows = listImportBatches(db, own ? me : undefined);
-    return rows.map(b => ({
+    // Without viewTeam, someone else's pursuit import stays hidden along with its pursuits.
+    return rows.filter(b => b.kind !== "pursuits" || seesPursuit(req.user!, { createdBy: b.created_by })).map(b => ({
       ...b, canUndo: !b.undone_at && (b.kind === "pursuits" ? can.importPursuits(req.user!) : can.undoImport(req.user!, b)),
       ...(all ? {} : {
         created_by: b.created_by === me ? me : null, created_by_email: b.created_by === me ? b.created_by_email : null,
@@ -592,6 +593,7 @@ export async function buildApp(config: Config, db: DB, extra: { ai?: Partial<AiD
     }
     if (batch.kind === "pursuits") {
       if (!can.importPursuits(req.user!)) return deny(reply, "Your role cannot undo opportunity imports.");
+      if (!seesPursuit(req.user!, { createdBy: batch.created_by })) return reply.code(404).send({ error: "Import not found." });
     } else if (!can.undoImport(req.user!, batch)) {
       return deny(reply, "Only Admins, Editors, or the person who ran this import can undo it.");
     }

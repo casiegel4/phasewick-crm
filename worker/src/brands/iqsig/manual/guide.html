@@ -324,7 +324,7 @@ figure.fig.wide2 img { max-height:4.2in; }
 <li><strong>Pursuits</strong>: this client's pursuits as a <strong>Board</strong> or a <strong>List</strong>. The Board uses the client's own stages.</li>
 <li><strong>Files</strong>: documents for this client, described below.</li>
 <li><strong>People</strong>: the client's contacts, with <strong>Add contact</strong> and a menu to assign a contact you already have. The <strong>Remove from client</strong> button sends a contact back to the shared Contacts list without deleting it. This tab also lists follow-ups and partners from the client's pursuits.</li>
-<li><strong>Activity</strong>: a timeline of recent changes, for roles that can see the activity log.</li>
+<li><strong>Activity</strong>: a timeline of recent changes, for roles that can see the activity log. As in the Activity log, you see your own changes, and the account owner sees everyone's.</li>
 <li><strong>Overview</strong>: the client's pipeline stages. Add, rename or reorder stages here, and use <strong>Counts as</strong> to match each one to a main pipeline stage, so totals still add up. Press <strong>Save stages</strong> when you are done.</li>
 </ul>
 <p>The page also shows cards for the client's contacts and next dates, and an <strong>Ask AI</strong> box.</p>
@@ -478,7 +478,15 @@ figure.fig.wide2 img { max-height:4.2in; }
 <p>* The Activity log shows each person only the entries they made themselves. Exactly one person, the account's designated <strong>owner</strong>, sees everyone's. This applies everywhere activity is shown, including Home and search.</p>
 <blockquote class="note"><p><strong>Note</strong> The grid in Settings lists <strong>Import opportunities</strong> as its own right. It decides who sees <strong>Pursuits</strong> on the <strong>Import</strong> page. Only Admins have it to begin with.</p>
 </blockquote>
-<p><strong>See everyone's pursuits</strong> decides whether a role sees the whole team's pursuits, contracts and totals. Every role has it to begin with. If an Admin turns it off for a role, people in that role see only the pursuits they created, and their dashboards, Financials, search and exports count only those. They also can't open the Pipeline value over time chart, because it covers the whole team.</p>
+<p><strong>See everyone's pursuits</strong> decides whether a role sees the whole team's work or only their own. Every role has it to begin with, and then nothing is hidden. If an Admin turns it off for a role, people in that role see only:</p>
+<ul>
+<li><strong>Pursuits</strong> they created, with those pursuits' proposals. A pursuit that is only assigned to them stays hidden.</li>
+<li><strong>Contracts</strong> they added, or that belong to one of their pursuits.</li>
+<li><strong>Follow-ups and Respond-by items</strong> they added, that are assigned to them, or that belong to one of their pursuits.</li>
+<li><strong>Partners</strong> as before, but joint pursuits and contributed capabilities count only their own pursuits.</li>
+<li><strong>Clients</strong> they own or added, or that have one of their pursuits.</li>
+</ul>
+<p>Home, dashboards, Financials, the Calendar, search, exports, import history and Ask AI follow the same rule. The Roadmap still shows every company item, without the name of a pursuit they can't see. They can't open the Pipeline value over time chart, because it covers the whole team. A backup is always a full copy, so take <strong>Back up and restore</strong> away from a role that should not see everything.</p>
 <p>A <strong>Member</strong> can add most kinds of records but can only edit or delete the ones they personally created; everything else is read-only to them. A <strong>Viewer</strong> can look at almost everything but change nothing at all.</p>
 <p>An Admin can fine-tune these defaults for any role (except the Admin role's own locked abilities) under Settings → <strong>People</strong> → <strong>Role permissions</strong>. It is a grid of checkboxes, with one row per ability and one column per role. <strong>Reset to defaults</strong> undoes any changes. Whoever is set as the account's owner always keeps every ability, no matter what the grid says, so the system can never be locked out of its own settings.</p>
 <h2>The Settings page (Admin)</h2>

@@ -179,11 +179,11 @@
           <div class="label">${esc(label)}</div><div class="value">${esc(A.fmtNum(value))}</div><div class="hint">${esc(hint)}</div></button>`;
       const presetTiles = `<div class="tiles fu-tiles" role="group" aria-label="Follow-up presets">
           ${tile("mineLate", "Your overdue", mineLateN, `${A.plural(open.filter(isMine).length, "open follow-up")} assigned to you`, !!mineLateN)}
-          ${tile("teamLate", "Overdue, whole team", teamLateN, A.plural(open.length, "open follow-up"), false)}
+          ${tile("teamLate", A.can("viewTeam") ? "Overdue, whole team" : "Overdue, all you can see", teamLateN, A.plural(open.length, "open follow-up"), false)}
           ${tile("due7", "Due in the next 7 days", due7N, "not overdue yet", false)}
         </div>`;
       el.innerHTML = `
-        <div class="page-head"><div><h1>Follow-ups</h1><p>${esc(A.fmtNum(open.length))} open, ${esc(A.fmtNum(teamLateN))} overdue across the team</p></div>
+        <div class="page-head"><div><h1>Follow-ups</h1><p>${esc(A.fmtNum(open.length))} open, ${esc(A.fmtNum(teamLateN))} overdue${A.can("viewTeam") ? " across the team" : ""}</p></div>
           <div class="actions">${A.can("create") ? `<button type="button" class="btn" data-action="fu-new">${icon("plus")}New follow-up</button>` : ""}</div></div>
         ${readOnlyNote()}
         ${presetTiles}

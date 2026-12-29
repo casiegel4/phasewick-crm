@@ -3,13 +3,15 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, getOne, newId } from "./records.js";
+import { COLLECTIONS, can, getOne, newId, seesPursuit, type SessionUser } from "./records.js";
 import { daysBetween, isHttpUrl, localToday } from "./pipeline.js";
 import { listAssignees, type Helpers } from "./features.js";
 
 // ---------- joint pursuits ----------
 type PursuitLite = { id: string; title: string; stage: string; prime: string; partners: string[] };
-const pursuitsLite = (db: DB): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners FROM pursuits").all() as any[])
+/** Every pursuit, or only those `u` may see when a person is given. */
+const pursuitsLite = (db: DB, u?: SessionUser | null): PursuitLite[] => (db.prepare("SELECT id, title, stage, prime, partners, created_by FROM pursuits").all() as any[])
+  .filter(r => !u || seesPursuit(u, { createdBy: r.created_by }))
   .map(r => ({ id: r.id, title: r.title, stage: r.stage, prime: r.prime || "", partners: JSON.parse(r.partners || "[]") }));
 
 /** On the pursuit's team, as its prime or a teaming partner. A No-bid pursuit was never pursued, so it does not count. */
@@ -18,15 +20,23 @@ export const isJoint = (p: { stage: string; prime: string; partners: string[] },
 
 export interface Contribution { capability: string; writeup: string; updatedAt: string }
 
-/** Adds `jointPursuits` (how many pursuits we went after together) and `contributions` (per joint pursuit id) to each partner. */
-export function withPartnerStats<T extends { id: string }>(db: DB, partners: T[]): (T & { jointPursuits: number; contributions: Record<string, Contribution> })[] {
-  const pursuits = pursuitsLite(db);
+/** Partner history lines written when a contribution is saved. They quote the pursuit's title. */
+const CONTRIBUTION_NOTE = /^(?:Capability on|Cleared the capability on) "/;
+/** Drops the history lines that quote a pursuit outside `titles`, for a person who may not see every pursuit. */
+const historyFor = (history: unknown, titles: string[]) => (Array.isArray(history) ? history.filter(h => {
+  const text = String(h?.text || "");
+  return !CONTRIBUTION_NOTE.test(text) || titles.some(t => text.startsWith(`Capability on "${t}": `) || text === `Cleared the capability on "${t}".`);
+}) : history);
+
+/** For the pursuits `user` may see (all of them when no user is given): adds `jointPursuits` (how many pursuits we went after together) and `contributions` (per joint pursuit id) to each partner. */
+export function withPartnerStats<T extends { id: string }>(db: DB, partners: T[], user?: SessionUser | null): (T & { jointPursuits: number; contributions: Record<string, Contribution> })[] {
+  const pursuits = pursuitsLite(db, user), titles = user && !can.viewTeam(user) ? pursuits.map(p => p.title) : null;
   const rows = db.prepare("SELECT partner, pursuit, capability, writeup, updated_at FROM partner_contributions").all() as any[];
   return partners.map(p => {
     const joint = new Set(pursuits.filter(x => isJoint(x, p.id)).map(x => x.id));
     const contributions: Record<string, Contribution> = {};
     for (const r of rows) if (r.partner === p.id && joint.has(r.pursuit)) contributions[r.pursuit] = { capability: r.capability, writeup: r.writeup, updatedAt: r.updated_at };
-    return { ...p, jointPursuits: joint.size, contributions };
+    return { ...p, ...(titles && "history" in p ? { history: historyFor(p.history, titles) } : {}), jointPursuits: joint.size, contributions };
   });
 }
 
@@ -130,7 +140,7 @@ export function registerPartnerRoutes(app: FastifyInstance, db: DB, { requireUse
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, "Your role cannot edit partners.");
     const partner = getOne(db, COLLECTIONS.partners, id);
     if (!partner || !can.edit(req.user!, partner)) return reply.code(404).send({ error: "Not found." });
-    const pursuit = pursuitsLite(db).find(p => p.id === pursuitId);
+    const pursuit = pursuitsLite(db, req.user!).find(p => p.id === pursuitId);
     if (!pursuit) return reply.code(404).send({ error: "That pursuit does not exist." });
     if (!isJoint(pursuit, id)) return reply.code(400).send({ error: "This partner is not on that pursuit's team." });
     const { values, errors } = cleanContribution(req.body);
@@ -149,7 +159,7 @@ export function registerPartnerRoutes(app: FastifyInstance, db: DB, { requireUse
         logActivity(db, actorOf(req), "edit", "partner", id, `Edited partner "${partner.name}": capability contributed to "${pursuit.title}"`, { pursuit: pursuitId, ...changes });
       })();
     }
-    return withPartnerStats(db, [getOne(db, COLLECTIONS.partners, id)!])[0];
+    return withPartnerStats(db, [getOne(db, COLLECTIONS.partners, id)!], req.user!)[0];
   });
 
   // Reminder lead time for agreement expiry follow-ups (Settings, Admin only). Saving runs a sweep with the new value.

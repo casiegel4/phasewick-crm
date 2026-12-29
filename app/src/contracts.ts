@@ -6,7 +6,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { diff, logActivity } from "./activity.js";
 import { can, newId, type SessionUser } from "./records.js";
-import type { Helpers } from "./features.js";
+import { mayLinkPursuit, type Helpers } from "./features.js";
 
 export const CONTRACT_STATUSES = ["Pending award", "Active", "Option period", "Completed", "Terminated"];
 export const MAX_TASK_ORDERS = 200;
@@ -138,6 +138,7 @@ export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUs
   app.post("/api/contracts", pre, async (req, reply) => {
     if (!can.create(req.user!)) return deny(reply, "Your role cannot add contracts.");
     const { values, errors } = cleanContract(db, req.body, false);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit)) errors.pursuit = "That pursuit does not exist.";
     if (Object.keys(errors).length) return bad(reply, errors);
     const id = newId("c");
     db.transaction(() => {
@@ -154,6 +155,7 @@ export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUs
     const before = visible(req.user!, id);
     if (!before || !can.edit(req.user!, before)) return notFound(reply);
     const { values, errors } = cleanContract(db, req.body, true, before);
+    if (!mayLinkPursuit(db, req.user!, values.pursuit, before.pursuit)) errors.pursuit = "That pursuit does not exist.";
     if (Object.keys(errors).length) return bad(reply, errors);
     const merged = { ...before, ...values };
     const changes = diff(before, merged, CT_FIELDS);

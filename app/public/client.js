@@ -3304,7 +3304,7 @@
           : empty("checkCircle", "You're all caught up", "Nothing overdue or due in the next week.", "", true);
         return (fuRows(list) || none) + (data.total > list.length ? `<p class="small muted note-gap">+ ${esc(num(data.total - list.length))} more</p>` : "");
       };
-      const fuSub = () => (fuScope === "mine" ? "yours, overdue and next 7 days" : "whole team, overdue and next 7 days");
+      const fuSub = () => (fuScope === "mine" ? "yours, overdue and next 7 days" : `${A.can("viewTeam") ? "whole team" : "all you can see"}, overdue and next 7 days`);
       const fuSeg = fuMineData ? `<div class="seg seg-sm" role="group" aria-label="Whose follow-ups">${[["mine", "Mine"], ["team", "Team"]].map(([k, lbl]) => `<button type="button" data-fu-scope="${esc(k)}" aria-pressed="${esc(String(fuScope === k))}">${lbl}</button>`).join("")}</div>` : "";
       const card = (id, title, sub, body, extra = {}) => A.ui.card(Object.assign({ id, title, sub, bodyHtml: body }, extra));
       const acts = d.recentActivity.items.slice(0, 8);
