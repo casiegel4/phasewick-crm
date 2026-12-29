@@ -9,6 +9,7 @@ Runs the same app as `../app` on one Worker plus one SQLite-backed Durable Objec
 - `src/app.ts` app wiring; `security.ts` PBKDF2/sessions/CSRF; `do-seed.ts` staged seeding.
 - Shared from `../app/src`: records, features (respond-by, profile, dashboard), backup (`/api/backup/export` and `/api/backup/restore`, restore runs in one `transactionSync`) and admin (`GET /api/permissions`, `POST /api/users/:id/reset-password`, which gets this Worker's PBKDF2 `hashPassword` through deps).
 - `scripts/build-assets.mjs` embeds `../app/public`, migrations and fixtures into `src/generated/` (gitignored).
+- `scripts/load-test.mjs` local-only load test (see "Load test").
 - `scripts/blackbox.mjs` live black-box suite (login, Viewer 403 matrix, CSRF, cookies, import/export).
 
 ## Commands
@@ -16,6 +17,14 @@ Runs the same app as `../app` on one Worker plus one SQLite-backed Durable Objec
 - `npm run dev` (wrangler dev, needs `.dev.vars`, gitignored).
 - `npm run bundle` creates `dist/index.js` offline (`wrangler deploy --dry-run --outdir dist`).
 - Black-box: `ADMIN_EMAIL=.. ADMIN_PASSWORD=.. VIEWER_EMAIL=.. VIEWER_PASSWORD=.. node scripts/blackbox.mjs https://host` (signs in 3 times). `VIEWER_*` must be a Viewer account (for example `SEED_EXTRA_ROLE=Viewer`); the `SEED_VIEWER_*` login is a Manager.
+
+## Load test (local only)
+`npm run load-test` (after `npm ci` in both `app/` and `worker/`) acts like 15 people using the app at once for 30 seconds: login, bootstrap, Home dashboards, search and pursuit list. It prints p50 and p95 latency and the error count for each step, and exits with 1 if anything failed.
+
+- It cannot be pointed at the live site. It takes no address; it starts its own `wrangler dev --local` on `127.0.0.1` with a throwaway database, and deletes that database when it ends. It does not read `.dev.vars`.
+- All data is made up. AI questions go to a stand-in inside the script, and no mail sender is attached, so nothing is sent or paid for.
+- Options go after `--`, for example `npm run load-test -- --users 30 --seconds 60`. `--think` sets the average pause between one person's steps (500 ms) and `--pursuits` the made-up pursuits added (300). `--help` lists them.
+- Compare runs from the same computer, for example before and after a change. The numbers leave out internet travel time and Cloudflare's own limits, so they are not what a live visitor sees.
 
 ## Config
 Vars: `APP_NAME=Phasewick`, `DEMO_MODE=1`, `PUBLIC_URL`, `SEED_ADMIN_EMAIL`, `SEED_VIEWER_EMAIL`, `SEED_VIEWER_NAME`, optional `LOGIN_RATE_LIMIT`, optional `OWNER_EMAIL` (moves the account owner, the one user who sees everyone's activity; applied when the object starts and again once first-run seeding finishes; see "Activity visibility" in [app/README.md](../app/README.md)).
