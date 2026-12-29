@@ -372,8 +372,9 @@ test("First-run: roles only see what they can do; no create, no checklist", () =
 
 test("First-run: placed on the welcome page above Today, not on the Dashboard; escaped; no secret or IQ Sig strings", () => {
   const home = read("home.js");
-  const fr = home.indexOf("A.firstRun.mount(main)"), today = home.indexOf("A.today.mount(main)");
-  assert.ok(fr > 0 && fr < today, "checklist before Today");
+  const fr = home.indexOf("A.firstRun.mount(main)"), dash = home.indexOf("A.dashboards.mount(");
+  assert.ok(fr > 0 && fr < dash, "checklist before the dashboards, which open on Today");
+  assert.ok(home.indexOf('id="home-main"') < home.indexOf('id="home-dash"'), "and above them on the page");
   const client = read("client.js");
   assert.doesNotMatch(client, /firstRun\.mount/, "not on the shared Dashboard");
   assert.match(read("index.html"), /<script src="\/first-run\.js"><\/script>\s*<script src="\/today\.js"><\/script>\s*<script src="\/home\.js"><\/script>/);

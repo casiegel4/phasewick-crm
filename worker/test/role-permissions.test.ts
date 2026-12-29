@@ -24,7 +24,8 @@ const OLD: Record<string, Cell> = {
   resetPasswords: { Admin: true, Manager: false, Editor: false, Member: false, Viewer: false },
   backup: { Admin: true, Manager: false, Editor: false, Member: false, Viewer: false },
   manageSchema: { Admin: true, Manager: false, Editor: false, Member: false, Viewer: false },
-  editRoadmap: { Admin: true, Manager: true, Editor: true, Member: false, Viewer: false }
+  editRoadmap: { Admin: true, Manager: true, Editor: true, Member: false, Viewer: false },
+  viewTeam: { Admin: true, Manager: true, Editor: true, Member: true, Viewer: true }
 };
 const KEYS = Object.keys(OLD);
 const URL = "/api/permissions";
@@ -68,7 +69,8 @@ async function probe(db: DB, c: Client, uid: number, target: number) {
     resetPasswords: await ok(c.send("POST", `/api/users/${target}/reset-password`)),
     backup: await ok(c.get("/api/backup/export")),
     manageSchema: await ok(c.send("POST", "/api/custom-fields", { entity: "partners", type: "text", label: `Probe field ${Math.random().toString(36).slice(2, 8)}` })),
-    editRoadmap: await ok(c.send("POST", "/api/roadmap", { scope: "company", platform: "Probe Platform", cocom: "INDOPACOM", startDate: "2026-10-01", endDate: "2026-12-31" }))
+    editRoadmap: await ok(c.send("POST", "/api/roadmap", { scope: "company", platform: "Probe Platform", cocom: "INDOPACOM", startDate: "2026-10-01", endDate: "2026-12-31" })),
+    viewTeam: (await c.get("/api/bootstrap")).json().pursuits.length > 0
   };
 }
 
@@ -83,7 +85,7 @@ test("defaults are unchanged for every role and capability", async () => {
   const record = (check: (u: SessionUser, r: { createdBy: number }) => boolean) => (u: SessionUser) => (check(u, { createdBy: 999 }) ? true : check(u, { createdBy: u.id }) ? "own" : false);
   const noDb: Record<string, (u: SessionUser) => boolean | "own"> = {
     read: can.read, create: can.create, edit: record(can.edit), delete: record(can.delete), import: can.import, importPursuits: can.importPursuits, export: can.export,
-    viewActivity: can.viewActivity, editProfile: canEditProfile, manageUsers: can.manageUsers, resetPasswords: can.resetPasswords, backup: can.backup, manageSchema: can.manageSchema, editRoadmap: can.editRoadmap
+    viewActivity: can.viewActivity, editProfile: canEditProfile, manageUsers: can.manageUsers, resetPasswords: can.resetPasswords, backup: can.backup, manageSchema: can.manageSchema, editRoadmap: can.editRoadmap, viewTeam: can.viewTeam
   };
   for (const k of KEYS) for (const role of ROLES) assert.equal(noDb[k](sample(role)), OLD[k][role], `can.${k} for ${role} without caps`);
   for (const role of ROLES) assert.equal(record(can.modify)(sample(role)), OLD.edit[role], `can.modify for ${role}`);

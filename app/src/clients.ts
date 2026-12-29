@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "./db.js";
 import { logActivity, seesAllActivity } from "./activity.js";
 import {
-  COLLECTIONS, applyRecordEdit, can, canSeePursuit, getOne, isOwnRecordsOnly, list,
+  COLLECTIONS, applyRecordEdit, can, canSeePursuit, seesPursuit, getOne, isOwnRecordsOnly, list,
   type SessionUser
 } from "./records.js";
 import {
@@ -942,7 +942,7 @@ export function registerClientRoutes(
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, "Your role cannot edit records.");
     const pursuitId = String((req.params as any).id || "");
     const before = getOne(db, COLLECTIONS.pursuits, pursuitId);
-    if (!before || !can.edit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
+    if (!before || !can.edit(req.user!, before) || !seesPursuit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
 
     const b = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;
     const rawCid = "client_id" in b ? b.client_id : b.clientId;
@@ -1057,7 +1057,7 @@ export function registerClientRoutes(
     if (!parsed) return bad(reply, "Invalid scope. Use 'main' or 'client:<id>'.");
 
     const before = getOne(db, COLLECTIONS.pursuits, pursuitId);
-    if (!before || !can.edit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
+    if (!before || !can.edit(req.user!, before) || !seesPursuit(req.user!, before)) return reply.code(404).send({ error: "Not found." });
 
     let targetStage: string | undefined;
     let targetClientStageId: number | null | undefined;

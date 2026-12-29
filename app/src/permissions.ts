@@ -3,7 +3,7 @@
 import type { DB } from "./db.js";
 import type { Role, SessionUser } from "./records.js";
 
-const CAPABILITIES = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap"] as const;
+const CAPABILITIES = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap", "viewTeam"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 /** "own": only records the user created. */
 export type Allowed = boolean | "own";
@@ -19,10 +19,10 @@ const caps = (on: readonly Capability[], own: Capability[] = []): Caps =>
 const DEFAULTS: Record<Role, Caps> = {
   Admin: caps(CAPABILITIES),
   /** Every record right an Admin has, and none of Settings (users, passwords, permissions, match-score profile). */
-  Manager: caps(["read", "create", "edit", "delete", "import", "export", "viewActivity", "editRoadmap"]),
-  Editor: caps(["read", "create", "edit", "delete", "import", "export", "viewActivity", "editProfile", "editRoadmap"]),
-  Member: caps(["read", "create", "import"], ["edit", "delete"]),
-  Viewer: caps(["read"])
+  Manager: caps(["read", "create", "edit", "delete", "import", "export", "viewActivity", "editRoadmap", "viewTeam"]),
+  Editor: caps(["read", "create", "edit", "delete", "import", "export", "viewActivity", "editProfile", "editRoadmap", "viewTeam"]),
+  Member: caps(["read", "create", "import", "viewTeam"], ["edit", "delete"]),
+  Viewer: caps(["read", "viewTeam"])
 };
 
 /** Own keys of DEFAULTS only — never `in`, which is true for inherited names like constructor/toString. */

@@ -1,0 +1,137 @@
+/* Dashboards on Home (IQ Sig layer), for dashboards.js: the tab strip, filter chips, the 12-column grid, the editor with
+   its widget gallery, and the New dashboard page. What is inside a widget is styled in iq-dash-widgets.css. */
+
+/* ---------- tabs, chips and notes ---------- */
+#home-dash { min-width: 0; }
+.home-main:empty { display: none; }
+.home-main:not(:empty) { margin-bottom: var(--iq-s-2); }
+.dsh-tabs { position: relative; display: flex; gap: var(--iq-s-half); margin: 0 0 var(--iq-s-2); border-bottom: 1px solid var(--iq-line); overflow-x: auto; scrollbar-width: none; }
+.dsh-tabs::-webkit-scrollbar { display: none; }
+.dsh-tabs a { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; max-width: 260px; min-height: 40px; padding: 0 14px; border-radius: var(--iq-r-sm) var(--iq-r-sm) 0 0; color: var(--iq-ink-2); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dsh-tabs a:hover { background: var(--iq-surface-sunk); color: var(--iq-ink); }
+.dsh-tabs a:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: -2px; }
+.dsh-tabs a[aria-current] { color: var(--iq-ink); }
+.dsh-tabs a[aria-current]::after { content: ""; position: absolute; right: 10px; bottom: 0; left: 10px; height: 3px; border-radius: 3px 3px 0 0; background: var(--iq-orange); }
+.dsh-tabs .is-new { color: var(--iq-link); }
+.dsh-tabs .is-new .i { width: 16px; height: 16px; }
+.dsh-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--iq-s-1); margin: 0 0 var(--iq-s-2); }
+.dsh-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 var(--iq-s-2); padding: 10px 14px; border-radius: var(--iq-r); background: var(--iq-info-soft); color: var(--iq-info); }
+.dsh-loading { padding: 60px 0; }
+
+/* ---------- grid ---------- */
+.dsh-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--iq-gap); align-items: stretch; }
+.dsh-cell { display: flex; flex-direction: column; min-width: 0; grid-column: span 6; }
+.dsh-cell.w-3 { grid-column: span 3; }
+.dsh-cell.w-4 { grid-column: span 4; }
+.dsh-cell.w-8 { grid-column: span 8; }
+.dsh-cell.w-12 { grid-column: span 12; }
+.dsh-body { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.dsh-body > * { flex: 1 1 auto; min-width: 0; }
+.dsh-none { grid-column: 1 / -1; margin: 0; padding: 60px 20px; border: 1.5px dashed var(--iq-control-line); border-radius: var(--iq-r-lg); color: var(--iq-ink-3); text-align: center; }
+
+/* ---------- editor ---------- */
+.dsh-ed-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--iq-s-2); margin: 0 0 var(--iq-s-2); }
+.dsh-ed-bar label { display: grid; gap: 4px; color: var(--iq-ink); font-size: var(--iq-fs-small); font-weight: 600; }
+.dsh-name { flex: 1 1 240px; max-width: 420px; }
+.dsh-ed-bar :is(input, select) { width: 100%; min-height: 40px; font-weight: 500; }
+.dsh-ed-btns { display: flex; flex-wrap: wrap; gap: var(--iq-s-1); margin-left: auto; }
+.dsh-ed-btns .btn { min-height: 40px; }
+.dsh-ed-btns [data-dsh="jump"] { display: none; }
+.dsh-err { flex-basis: 100%; margin: 0; color: var(--iq-bad); font-weight: 600; }
+.dsh-chips select { height: calc(var(--ctl) - 6px); max-width: 170px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; }
+.dsh-chips select:is(:focus, :focus-visible) { box-shadow: none; outline: none; } /* the chip shows the focus ring */
+.dsh-ed .dsh-chips { justify-content: flex-start; margin-bottom: var(--iq-s-1); }
+.dsh-hint { margin: 0 0 var(--iq-s-2); color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
+.dsh-ed-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--iq-gap); align-items: start; }
+.dsh-ed-main { min-width: 0; }
+.dsh-ed-foot { margin-top: var(--iq-s-3); padding-top: var(--iq-s-2); border-top: 1px solid var(--iq-line); }
+.is-editing > .dsh-cell { overflow: hidden; border: 1px solid var(--iq-indigo-200); border-radius: var(--iq-r-lg); background: var(--iq-surface); }
+.is-editing .dsh-body > * { border: 0; border-radius: 0; box-shadow: none; }
+.is-editing .dsh-body > :not(.iq-card) { padding: 12px; } /* the row of key numbers is not one card */
+.is-editing > .dnd-dragging { opacity: .5; }
+.is-editing > .dnd-over { outline: 2px dashed var(--iq-action); outline-offset: 2px; }
+.dsh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid var(--iq-indigo-200); background: var(--iq-action-soft); cursor: grab; }
+.dsh-tools .grow { flex: 1 1 0; }
+.dsh-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 32px; padding: 0; border: 0; border-radius: var(--iq-r-sm); background: none; color: var(--iq-ink); cursor: pointer; }
+.dsh-tool .i { width: 17px; height: 17px; }
+.dsh-tool:hover { background: var(--iq-indigo-200); }
+.dsh-tool:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: -2px; }
+.dsh-grip { color: var(--iq-link); cursor: grab; touch-action: none; }
+.dsh-grip:active { cursor: grabbing; }
+body.iq-app #view .dsh-tools select { width: auto; max-width: 100%; min-height: 30px; height: 30px; padding: 0 24px 0 8px; font-size: var(--iq-fs-small); font-weight: 600; }
+
+/* ---------- gallery ---------- */
+.dsh-gal { position: sticky; top: calc(var(--topbar-h, 56px) + 12px); display: flex; flex-direction: column; max-height: calc(100vh - 90px); padding: var(--iq-pad) 0 0; overflow: hidden; }
+.dsh-gal > :not(.dsh-gal-list) { margin-right: var(--iq-pad); margin-left: var(--iq-pad); }
+.dsh-gal h2 { scroll-margin-top: 80px; margin-top: 0; margin-bottom: 12px; font-size: var(--iq-fs-card); line-height: var(--iq-lh-card); }
+.dsh-gal h2:focus { outline: none; }
+body.iq-app #view .dsh-build { flex: none; justify-content: center; }
+.dsh-full { margin-top: 10px; margin-bottom: 0; color: var(--iq-warn); font-size: var(--iq-fs-small); }
+.dsh-gal-list { flex: 1 1 auto; min-height: 0; margin-top: 12px; padding: 0 var(--iq-pad) var(--iq-pad); overflow-y: auto; border-top: 1px solid var(--iq-line); }
+.dsh-gal h3 { margin: 14px 0 2px; }
+.dsh-gal ul, .dsh-list ul, .dsh-tpls { margin: 0; padding: 0; list-style: none; }
+.dsh-gal li { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.dsh-gal li + li { border-top: 1px solid var(--iq-line); }
+.dsh-gal .grow, .dsh-list .grow { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.dsh-gal strong { color: var(--iq-ink); font-weight: 600; }
+.dsh-gal .grow > span { color: var(--iq-ink-3); font-size: var(--iq-fs-label); line-height: var(--iq-lh-label); }
+.dsh-gal li .btn { flex: none; }
+body.iq-app #view .dsh-gal .btn.is-added { border-color: transparent; background: none; color: var(--iq-ok); opacity: 1; }
+
+/* ---------- New dashboard ---------- */
+.dsh-new-h { margin: 0 0 var(--iq-s-2); }
+.dsh-new-h h2 { margin: 0; font-size: var(--iq-fs-title); line-height: var(--iq-lh-title); }
+.dsh-new-h p { margin: 2px 0 0; color: var(--iq-ink-3); }
+.dsh-tpls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--iq-gap); margin-bottom: var(--iq-gap); }
+.dsh-tpl { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 180px; padding: 0; overflow: hidden; border: 1px solid var(--iq-line); border-radius: var(--iq-r-lg); background: var(--iq-surface); color: var(--iq-ink-3); font: inherit; font-size: var(--iq-fs-small); text-align: left; cursor: pointer; }
+.dsh-tpl:hover { border-color: var(--iq-action); }
+.dsh-tpl:focus-visible { outline: 2px solid var(--iq-ring); outline-offset: 2px; }
+.dsh-tpl strong { color: var(--iq-ink); font-size: var(--iq-fs-card); font-weight: 700; }
+.dsh-tpl-t { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; }
+.dsh-tpl.is-blank { align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--iq-control-line); background: none; text-align: center; }
+.dsh-tpl.is-blank .i { width: 24px; height: 24px; color: var(--iq-action); }
+.dsh-tpl .dash-thumb { border-bottom: 1px solid var(--iq-line); }
+.dsh-list { margin-bottom: var(--iq-gap); }
+.dsh-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--iq-line); }
+.dsh-list .grow { flex-basis: 200px; }
+.dsh-list strong { font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---------- share dialog ---------- */
+.dsh-share { margin: 0 0 12px; padding: 0; border: 0; }
+.dsh-share legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.dsh-share label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
+.dsh-share label > span { display: flex; flex-direction: column; }
+.dsh-share label > span > span { color: var(--iq-ink-3); font-size: var(--iq-fs-small); }
+.dsh-share input { flex: none; margin: 3px 0 0; accent-color: var(--iq-action); }
+
+/* ---------- smaller screens ---------- */
+@container view (max-width: 1100px) {
+  .dsh-ed-cols { grid-template-columns: minmax(0, 1fr); }
+  .dsh-ed-btns [data-dsh="jump"] { display: inline-flex; }
+  .dsh-gal { position: static; max-height: none; }
+}
+@container view (max-width: 1000px) {
+  .dsh-cell:is(.w-3, .w-4) { grid-column: span 6; }
+  .dsh-cell:is(.w-6, .w-8, .w-12) { grid-column: span 12; }
+  .dsh-tpls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container view (max-width: 620px) {
+  .dsh-cell:is(.w-3, .w-4, .w-6, .w-8, .w-12) { grid-column: span 12; }
+  .dsh-grid:not(.is-editing) > .dsh-cell.w-3 { grid-column: span 6; }
+  .dsh-grid { gap: 12px; }
+  .dsh-chips { flex-wrap: nowrap; justify-content: flex-start; margin-right: calc(-1 * var(--iq-s-1)); overflow-x: auto; scrollbar-width: none; }
+  .dsh-chips .fchip { flex: none; }
+  .dsh-tpls { grid-template-columns: minmax(0, 1fr); }
+  .dsh-ed-btns { width: 100%; margin-left: 0; }
+  .dsh-ed-btns .btn { flex: 1 1 40%; justify-content: center; }
+  .dsh-vis { flex: 1 1 200px; }
+}
+@media (pointer: coarse) {
+  .dsh-tabs a, .dsh-gal li .btn, .dsh-list li .btn, .dsh-ed-btns .btn { min-height: 44px; }
+  .dsh-tool { width: 44px; height: 44px; }
+  body.iq-app #view .dsh-tools select { height: 44px; min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .dsh-tabs a[aria-current]::after { background: Highlight; }
+  .is-editing > .dnd-over { outline-color: Highlight; }
+}

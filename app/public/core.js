@@ -260,7 +260,7 @@
   App.firstName = id => App.member(id).name.split(" ")[0];
   App.isOpen = p => App.OPEN.includes(p.stage) || (!!p.stage && !App.CLOSED.includes(p.stage));
   // Server-computed capabilities (/api/auth/me). true, false, or "own" (own records only).
-  const CAP_KEYS = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap"];
+  const CAP_KEYS = ["read", "create", "edit", "delete", "import", "importPursuits", "export", "viewActivity", "editProfile", "manageUsers", "resetPasswords", "backup", "manageSchema", "editRoadmap", "viewTeam"];
   App.can = (perm, rec) => {
     const u = App.user;
     if (!u) return false;

@@ -17,7 +17,7 @@ import { permissionMatrix } from "../src/admin.js";
 // Manager (migration 005): every record right an Admin has, no Settings. Ray, the outside demo login, is seeded as one.
 const MANAGER = "manager@example.com";
 const read = (f: string) => fs.readFileSync(path.join(APP_ROOT, f), "utf8");
-const MANAGER_CAPS = { read: true, create: true, edit: true, delete: true, import: true, importPursuits: false, export: true, viewActivity: true, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: true };
+const MANAGER_CAPS = { read: true, create: true, edit: true, delete: true, import: true, importPursuits: false, export: true, viewActivity: true, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: true, viewTeam: true };
 
 async function managerSetup() {
   const { app, db } = await setup();
@@ -177,10 +177,10 @@ test("Admin, Editor, Member and Viewer keep their exact capabilities; Admins can
   const { app, db, a } = await managerSetup();
   assert.deepEqual([...ROLES], ["Admin", "Manager", "Editor", "Member", "Viewer"]);
   const expected = {
-    Admin: { read: true, create: true, edit: true, delete: true, import: true, importPursuits: true, export: true, viewActivity: true, editProfile: true, manageUsers: true, resetPasswords: true, backup: true, manageSchema: true, editRoadmap: true },
-    Editor: { read: true, create: true, edit: true, delete: true, import: true, importPursuits: false, export: true, viewActivity: true, editProfile: true, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: true },
-    Member: { read: true, create: true, edit: "own", delete: "own", import: true, importPursuits: false, export: false, viewActivity: false, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: false },
-    Viewer: { read: true, create: false, edit: false, delete: false, import: false, importPursuits: false, export: false, viewActivity: false, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: false }
+    Admin: { read: true, create: true, edit: true, delete: true, import: true, importPursuits: true, export: true, viewActivity: true, editProfile: true, manageUsers: true, resetPasswords: true, backup: true, manageSchema: true, editRoadmap: true, viewTeam: true },
+    Editor: { read: true, create: true, edit: true, delete: true, import: true, importPursuits: false, export: true, viewActivity: true, editProfile: true, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: true, viewTeam: true },
+    Member: { read: true, create: true, edit: "own", delete: "own", import: true, importPursuits: false, export: false, viewActivity: false, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: false, viewTeam: true },
+    Viewer: { read: true, create: false, edit: false, delete: false, import: false, importPursuits: false, export: false, viewActivity: false, editProfile: false, manageUsers: false, resetPasswords: false, backup: false, manageSchema: false, editRoadmap: false, viewTeam: true }
   };
   for (const role of ["Editor", "Member", "Viewer"] as const) await addUser(db, `${role.toLowerCase()}@example.com`, role);
   for (const [role, caps] of Object.entries(expected)) {
@@ -242,7 +242,7 @@ test("migration 005 keeps every user, id, session and reference, and the role CH
     INSERT INTO partners (id, name, created_by, import_batch_id) VALUES ('p1', 'Fictional Co', 2, 'b1');
     INSERT INTO responses (id, kind, title, due, created_by) VALUES ('r1', 'RFI', 'Fictional RFI', '2030-01-01T10:00', 5);`);
   const users = db.prepare("SELECT * FROM users ORDER BY id").all();
-  assert.deepEqual(migrate(db), ["005_manager_role.sql", "006_followups.sql", "007_custom_fields.sql", "008_mfa_sso.sql", "009_pipeline_phases.sql", "010_financial.sql", "011_contact_division.sql", "012_response_market_survey.sql", "013_activity_owner.sql", "014_contracts_integrations.sql", "015_partner_details.sql", "016_partner_contributions.sql", "017_qa_cutoff.sql", "018_saved_searches.sql", "019_require_pw_change.sql", "020_target_pct.sql", "021_roadmap.sql", "022_proposals.sql", "023_pursuit_import.sql", "026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql"]);
+  assert.deepEqual(migrate(db), ["005_manager_role.sql", "006_followups.sql", "007_custom_fields.sql", "008_mfa_sso.sql", "009_pipeline_phases.sql", "010_financial.sql", "011_contact_division.sql", "012_response_market_survey.sql", "013_activity_owner.sql", "014_contracts_integrations.sql", "015_partner_details.sql", "016_partner_contributions.sql", "017_qa_cutoff.sql", "018_saved_searches.sql", "019_require_pw_change.sql", "020_target_pct.sql", "021_roadmap.sql", "022_proposals.sql", "023_pursuit_import.sql", "026_clients.sql", "028_client_files.sql", "035_contact_client.sql", "036_contact_linkedin.sql", "037_chats.sql", "038_user_prefs.sql", "039_ai_memory.sql", "040_saved_views_responses.sql", "041_proposal_jobs.sql", "042_session_idle.sql", "043_ai_providers.sql", "044_notify_email.sql", "045_capture_fields.sql", "046_pwin_pgo.sql", "047_dashboards.sql"]);
   // Later migrations add columns; every value that was there before is unchanged.
   const keep = (rows: any[], like: any) => rows.map(r => Object.fromEntries(Object.keys(like).map(k => [k, r[k]])));
   assert.deepEqual(keep(db.prepare("SELECT * FROM users ORDER BY id").all(), users[0] as any), users);

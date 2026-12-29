@@ -295,15 +295,21 @@ export const can = {
   resetPasswords: (u: SessionUser) => allows(u, "resetPasswords"),
   backup: (u: SessionUser) => allows(u, "backup"),
   manageSchema: (u: SessionUser) => allows(u, "manageSchema"),
-  editRoadmap: (u: SessionUser) => allows(u, "editRoadmap")
+  editRoadmap: (u: SessionUser) => allows(u, "editRoadmap"),
+  /** Everyone's pursuits, contracts and team-wide totals. Off: only what the person created. */
+  viewTeam: (u: SessionUser) => allows(u, "viewTeam")
 };
 
 /** Who may change the company profile behind match scores. */
 export const canEditProfile = (u: SessionUser) => allows(u, "editProfile");
 
-/** True when a user is restricted to their own records (Members / roles with own-only edit rights; never the account owner). */
+/** True when a user is restricted to their own records (Members / roles with own-only edit rights or without viewTeam; never the account owner). */
 export const isOwnRecordsOnly = (u?: SessionUser | null) =>
-  !!u && !u.isOwner && (u.role === "Member" || u.caps?.edit === "own");
+  !!u && !u.isOwner && (u.role === "Member" || u.caps?.edit === "own" || !can.viewTeam(u));
+
+/** True when `u` may see a pursuit on the team-wide pages (lists, Home, Financials, search, export). Everyone may by
+ *  default; a role without viewTeam sees only pursuits it created. Client pages and AI use the stricter canSeePursuit. */
+export const seesPursuit = (u: SessionUser, rec: Rec) => can.viewTeam(u) || (rec.createdBy != null && rec.createdBy === u.id);
 
 /** True when `u` may read a pursuit (or pursuit-scoped sub-resource / linked pursuit metadata). Members may only see pursuits they created. */
 export const canSeePursuit = (u: SessionUser | null | undefined, rec?: Rec | null) =>
@@ -331,7 +337,7 @@ export type EditRecordResult =
 export function applyRecordEdit(db: DB, c: Collection, user: SessionUser, actor: Actor, id: string, rawBody: unknown, todayStr: string): EditRecordResult {
   if (!can.edit(user, { createdBy: user.id })) return { status: 403, error: "Your role cannot edit records." };
   const before = getOne(db, c, id);
-  if (!before || !can.edit(user, before)) return { status: 404, error: "Not found." };
+  if (!before || !can.edit(user, before) || (c.name === "pursuits" && !seesPursuit(user, before))) return { status: 404, error: "Not found." };
   const { values, errors } = cleanInput(c, withoutServerFields(c, rawBody), true, db, before.custom);
   if (Object.keys(errors).length) return { status: 400, error: "Please fix the highlighted fields.", fields: errors };
   const merged = { ...before, ...values };

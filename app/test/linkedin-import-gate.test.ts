@@ -148,7 +148,7 @@ test("old backup without 036_contact_linkedin.sql (no linkedin_url/connected_on/
   const backup = (await a.get("/api/backup/export")).json();
   assert.ok(backup.migrations.includes("036_contact_linkedin.sql"));
   const oldBackup = JSON.parse(JSON.stringify(backup));
-  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql" && m !== "045_capture_fields.sql" && m !== "046_pwin_pgo.sql");
+  oldBackup.migrations = oldBackup.migrations.filter((m: string) => m !== "036_contact_linkedin.sql" && m !== "037_chats.sql" && m !== "038_user_prefs.sql" && m !== "039_ai_memory.sql" && m !== "040_saved_views_responses.sql" && m !== "041_proposal_jobs.sql" && m !== "042_session_idle.sql" && m !== "043_ai_providers.sql" && m !== "044_notify_email.sql" && m !== "045_capture_fields.sql" && m !== "046_pwin_pgo.sql" && m !== "047_dashboards.sql");
   for (const c of oldBackup.tables.contacts) { delete c.linkedin_url; delete c.connected_on; }
   for (const b of oldBackup.tables.import_batches) delete b.source;
 

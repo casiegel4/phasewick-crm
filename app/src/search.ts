@@ -145,8 +145,11 @@ function searchRecords(db: DB, type: keyof typeof SPECS, q: string, terms: strin
     const visible = siloContacts(db, matched, u);
     return { type, label: s.label, total: visible.length, items: visible.slice(0, limit).map(s.map) };
   }
-  const total = (db.prepare(`SELECT COUNT(*) n FROM ${s.table} WHERE ${sql}`).get(...args) as { n: number }).n;
-  const rows = db.prepare(`SELECT ${s.select} FROM ${s.table} WHERE ${sql} ${order} LIMIT ?`).all(...args, q, limit) as any[];
+  // A role without viewTeam finds only the pursuits it created.
+  const own = type === "pursuits" && !can.viewTeam(u);
+  const where = own ? `(${sql}) AND created_by = ?` : sql, params = own ? [...args, u.id] : args;
+  const total = (db.prepare(`SELECT COUNT(*) n FROM ${s.table} WHERE ${where}`).get(...params) as { n: number }).n;
+  const rows = db.prepare(`SELECT ${s.select} FROM ${s.table} WHERE ${where} ${order} LIMIT ?`).all(...params, q, limit) as any[];
   return { type, label: s.label, total, items: rows.map(s.map) };
 }
 

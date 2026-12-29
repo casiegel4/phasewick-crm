@@ -108,18 +108,32 @@ export function cleanTaskOrder(input: unknown, partial: boolean, before?: TaskOr
 
 const label = (c: { number: string }) => `contract "${c.number}"`;
 
+/** Contracts `u` may see: all, or without viewTeam their own and those under a pursuit they created. */
+export function contractsFor(db: DB, u: SessionUser, rows: Contract[]): Contract[] {
+  if (can.viewTeam(u)) return rows;
+  const mine = new Set((db.prepare("SELECT id FROM pursuits WHERE created_by = ?").all(u.id) as { id: string }[]).map(r => r.id));
+  return rows.filter(c => c.createdBy === u.id || (!!c.pursuit && mine.has(c.pursuit)));
+}
+
 export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUser, deny, actorOf }: Helpers) {
   const pre = { preHandler: requireUser };
   const bad = (reply: FastifyReply, fields: Record<string, string>) => reply.code(400).send({ error: Object.keys(fields).length === 1 ? "Please fix the highlighted field." : "Please fix the highlighted fields.", fields });
   const notFound = (reply: FastifyReply, what = "Contract") => reply.code(404).send({ error: `${what} not found.` });
+  const visible = (u: SessionUser, id: string) => {
+    const c = getContract(db, id);
+    return c && contractsFor(db, u, [c])[0];
+  };
   const modifyMsg = (u: SessionUser, cap: "edit" | "delete" = "edit") => (can[cap](u, { createdBy: u.id }) ? `Members can ${cap} only contracts they added.` : `Your role cannot ${cap} contracts.`);
 
   app.get("/api/contracts", pre, async req => {
     const q = (req.query || {}) as Record<string, unknown>;
-    return listContracts(db).filter(c => LINKS.every(([k]) => !q[k] || c[k] === String(q[k])));
+    return contractsFor(db, req.user!, listContracts(db)).filter(c => LINKS.every(([k]) => !q[k] || c[k] === String(q[k])));
   });
 
-  app.get("/api/contracts/:id", pre, async (req, reply) => getContract(db, (req.params as any).id) ?? notFound(reply));
+  app.get("/api/contracts/:id", pre, async (req, reply) => {
+    const c = visible(req.user!, (req.params as any).id);
+    return c ?? notFound(reply);
+  });
 
   app.post("/api/contracts", pre, async (req, reply) => {
     if (!can.create(req.user!)) return deny(reply, "Your role cannot add contracts.");
@@ -137,7 +151,7 @@ export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUs
   app.put("/api/contracts/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.edit(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!));
-    const before = getContract(db, id);
+    const before = visible(req.user!, id);
     if (!before || !can.edit(req.user!, before)) return notFound(reply);
     const { values, errors } = cleanContract(db, req.body, true, before);
     if (Object.keys(errors).length) return bad(reply, errors);
@@ -155,7 +169,7 @@ export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUs
   app.delete("/api/contracts/:id", pre, async (req, reply) => {
     const id = (req.params as any).id;
     if (!can.delete(req.user!, { createdBy: req.user!.id })) return deny(reply, modifyMsg(req.user!, "delete"));
-    const before = getContract(db, id);
+    const before = visible(req.user!, id);
     if (!before || !can.delete(req.user!, before)) return notFound(reply);
     const n = before.taskOrders.length;
     db.transaction(() => {
@@ -170,7 +184,7 @@ export function registerContractRoutes(app: FastifyInstance, db: DB, { requireUs
   // ---------- task orders: part of their contract, so every write needs edit rights on the contract ----------
   const parent = (req: any, reply: FastifyReply) => {
     if (!can.edit(req.user!, { createdBy: req.user!.id })) { deny(reply, modifyMsg(req.user!)); return null; }
-    const contract = getContract(db, req.params.id);
+    const contract = visible(req.user, req.params.id);
     if (!contract || !can.edit(req.user!, contract)) { notFound(reply); return null; }
     return contract;
   };

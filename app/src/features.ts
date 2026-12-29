@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DB } from "./db.js";
 import { activityScope, diff, logActivity, seesAllActivity, type Actor } from "./activity.js";
-import { COLLECTIONS, can, canEditProfile, getOne, list, newId, type Role, type SessionUser } from "./records.js";
+import { COLLECTIONS, can, canEditProfile, getOne, list, newId, seesPursuit, type Role, type SessionUser } from "./records.js";
 import { resolveCaps } from "./permissions.js";
 import { ELIGIBILITY, cleanProfile, daysBetween, getProfile, localToday, saveProfile, withScores } from "./scoring.js";
 import { OPEN_STAGES, RESPONDED_STAGES, stageSet, valuation } from "./pipeline.js";
@@ -387,6 +387,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     const before = getProfile(db);
     const pursuits = list(db, COLLECTIONS.pursuits);
     const oldScores = new Map(withScores(db, pursuits, before).map(p => [p.id, p.score.total]));
+    const shown = new Set(pursuits.filter(p => seesPursuit(req.user!, p)).map(p => p.id));
     const changes = diff({ ...before }, { ...profile }, ["naics", "setAsides", "vehicles"]);
     const rescored = withScores(db, pursuits, profile);
     const moved = rescored.filter(p => oldScores.get(p.id) !== p.score.total).map(p => ({ id: p.id, title: p.title, from: oldScores.get(p.id), to: p.score.total }));
@@ -396,7 +397,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
         logActivity(db, actorOf(req), "profile_edit", "profile", "1", `Edited company profile: ${Object.keys(changes).join(", ")}. ${moved.length} match ${moved.length === 1 ? "score" : "scores"} changed.`, changes);
       })();
     }
-    return { profile: getProfile(db), changed: Object.keys(changes), rescored: moved, scores: Object.fromEntries(rescored.map(p => [p.id, p.score])) };
+    return { profile: getProfile(db), changed: Object.keys(changes), rescored: moved.filter(m => shown.has(m.id)), scores: Object.fromEntries(rescored.filter(p => shown.has(p.id)).map(p => [p.id, p.score])) };
   });
 
   // ---------- dashboard ----------
@@ -404,7 +405,7 @@ export function registerFeatureRoutes(app: FastifyInstance, db: DB, { requireUse
     const u = req.user!;
     const today = localToday();
     const days = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? daysBetween(today, iso) : NaN);
-    const pursuits = withScores(db, list(db, COLLECTIONS.pursuits));
+    const pursuits = withScores(db, list(db, COLLECTIONS.pursuits).filter(p => seesPursuit(u, p)));
     const open = pursuits.filter(p => OPEN_STAGES.includes(p.stage));
     const byDue = (a: any, b: any) => (days(a.due) || Infinity) - (days(b.due) || Infinity);
     const due30 = open.filter(p => !RESPONDED_STAGES.includes(p.stage) && days(p.due) >= 0 && days(p.due) <= 30).sort(byDue);

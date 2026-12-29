@@ -46,6 +46,9 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 | `iq-shell.css` | IQ Sig app shell and navigation layout: the one-row top bar with its tabs and wide search, the All pages panel, the full-width page area and the page title line. |
 | `iq-components.css` | IQ Sig component styles: its own card, table, list, button, pill, empty state, meter, legend and chart classes (`iq-*`), plus an IQ Sig restyle of the shared cards, tiles, buttons, badges, tags, list tables and segmented controls. |
 | `iq-dashboard.css` | Layout for Home (`home.js`): the strip of numbers, the next six weeks side by side, and three columns that fill the window, with tablet and phone rules. |
+| `iq-dashboards.css` | Home dashboards (`dashboards.js`): tabs, filter chips, the 12-column grid, the editor and the New dashboard page. |
+| `iq-dash-widgets.css` | The widgets on a dashboard (`dash-widgets.js`): numbers, charts, lists, groups and the roadmap. |
+| `iq-dash-builder.css` | The widget builder dialog (`dash-builder.js`). |
 | `iq-shell.js` | Marks the page as the IQ Sig product UI (`data-brand-ui="iqsig"` on `<html>`). Makes no data calls. |
 | `brand/brand-sheet.html` | The Phasewick brand sheet page (logo, colors, type), served at `/brand/brand-sheet.html`. |
 
@@ -60,10 +63,12 @@ Shared code never imports a brand folder. It goes through one interface, `app/sr
 
 These parts are shared platform code, not in the layer. Whether each is IQ Sig's or retained platform code is an open question for the ownership schedules:
 
-- The server (Fastify app, Worker, database, migrations 001 to 044, with gaps where removed features had their own tables), the API, roles, security and backups.
+- The server (Fastify app, Worker, database, migrations 001 to 047, with gaps where removed features had their own tables), the API, roles, security and backups.
 - The shared views other than the Dashboard (pipeline, pursuit record, respond-by queue, partners, contacts, calendar,
   follow-ups, proposals, financials, import, search, settings). On iqsig they are restyled by the IQ Sig sheets, but
   their code is shared.
+- Home dashboards: `app/public/dashboards.js`, `dash-widgets.js` and `dash-builder.js`, the server routes, and migration
+  `047_dashboards.sql` (saved dashboards and the daily pipeline record). Only the stylesheets above are in this layer.
 - Roadmap Flow (`app/public/roadmap-flow.js`).
 - The Phasewick logos in `app/public/brand/` (`phasewick-*`, favicons, social card): Phasewick is the platform name, and
   these are the default logo set.

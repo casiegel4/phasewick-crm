@@ -116,13 +116,13 @@ test("the permissions matrix is derived from the real rules and matches each rol
   assert.deepEqual(m, permissionMatrix());
   assert.deepEqual(m.roles, [...ROLES]);
   assert.deepEqual(m.rows.map((r: any) => r.label), ["View records", "Add records", "Edit records", "Delete records", "Import CSV", "Import opportunities", "Export CSV",
-    "View activity log", "Edit match-score profile", "Manage users and settings", "Reset passwords", "Back up and restore", "Manage custom fields", "Edit roadmap"]);
+    "View activity log", "Edit match-score profile", "Manage users and settings", "Reset passwords", "Back up and restore", "Manage custom fields", "Edit roadmap", "See everyone's pursuits"]);
 
   const sample = (role: Role): SessionUser => ({ id: 7, email: "", name: role, role });
   const record = (u: SessionUser) => (can.modify(u, { createdBy: 999 }) ? true : can.modify(u, { createdBy: u.id }) ? "own" : false);
   const expected: Record<string, (u: SessionUser) => boolean | "own"> = {
     read: can.read, create: can.create, edit: record, delete: record, import: can.import, importPursuits: can.importPursuits, export: can.export,
-    viewActivity: can.viewActivity, editProfile: canEditProfile, manageUsers: can.manageUsers, resetPasswords: can.manageUsers, backup: can.backup, manageSchema: can.manageUsers, editRoadmap: can.editRoadmap
+    viewActivity: can.viewActivity, editProfile: canEditProfile, manageUsers: can.manageUsers, resetPasswords: can.manageUsers, backup: can.backup, manageSchema: can.manageUsers, editRoadmap: can.editRoadmap, viewTeam: can.viewTeam
   };
   for (const row of m.rows) {
     for (const role of ROLES) assert.equal(row.allowed[role], expected[row.key](sample(role)), `${row.key} for ${role}`);

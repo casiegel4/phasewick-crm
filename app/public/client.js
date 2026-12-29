@@ -2371,7 +2371,7 @@
   // permission_edit entries store one cell { role, capability, from, to }, or { cells: [...] } for a reset to defaults. The stored
   // summary keeps the capability key; the log shows the Settings name instead.
   const PERM_CAPS = { __proto__: null, read: "View records", create: "Add records", edit: "Edit records", delete: "Delete records", import: "Import CSV", importPursuits: "Import opportunities", export: "Export CSV",
-    viewActivity: "View activity log", editProfile: "Edit match-score profile", manageUsers: "Manage users and settings", resetPasswords: "Reset passwords", backup: "Back up and restore", manageSchema: "Manage custom fields", editRoadmap: "Edit roadmap" };
+    viewActivity: "View activity log", editProfile: "Edit match-score profile", manageUsers: "Manage users and settings", resetPasswords: "Reset passwords", backup: "Back up and restore", manageSchema: "Manage custom fields", editRoadmap: "Edit roadmap", viewTeam: "See everyone's pursuits" };
   const permCap = k => PERM_CAPS[k] || String(k == null ? "" : k);
   const permVal = v => (v === true ? "Allowed" : v === "own" ? "Own records only" : v === false ? "Not allowed" : fmtVal(v));
   const permCells = ch => (ch && Array.isArray(ch.cells) ? ch.cells : ch && ch.role && ch.capability ? [ch] : []).filter(c => c && typeof c === "object");
@@ -2746,7 +2746,7 @@
       let m;
       try { m = await A.api("GET", "/api/permissions"); } catch (err) { box.innerHTML = `<p class="small err-text">${esc(err.message)}</p>`; return; }
       if (!box.isConnected) return;
-      const NOUN = { __proto__: null, create: "create records", edit: "edit records", delete: "delete records", import: "import CSV files", importPursuits: "import opportunities", export: "export CSV files", viewActivity: "view the activity log", editProfile: "edit the match-score profile", read: "view records", manageUsers: "manage users", resetPasswords: "reset passwords", backup: "back up and restore", manageSchema: "manage custom fields", editRoadmap: "edit the company roadmap" };
+      const NOUN = { __proto__: null, create: "create records", edit: "edit records", delete: "delete records", import: "import CSV files", importPursuits: "import opportunities", export: "export CSV files", viewActivity: "view the activity log", editProfile: "edit the match-score profile", read: "view records", manageUsers: "manage users", resetPasswords: "reset passwords", backup: "back up and restore", manageSchema: "manage custom fields", editRoadmap: "edit the company roadmap", viewTeam: "see everyone's pursuits" };
       const fid = A.uid("perm");
       const control = (r, role) => {
         const v = r.allowed[role], on = v !== false;
